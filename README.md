@@ -2,6 +2,8 @@
 
 Search for books and keep a personal reading library.
 
+[Web app](https://book-tracker-ten-swart.vercel.app) · [API docs](https://book-tracker-monorepo-api.onrender.com/api)
+
 | Workspace | Stack | Local URL |
 | --- | --- | --- |
 | `apps/web` | Next.js and Auth.js | http://localhost:3000 |

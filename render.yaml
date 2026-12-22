@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: book-tracker-api
+    name: book-tracker-monorepo-api
     runtime: node
     plan: free
     region: frankfurt
