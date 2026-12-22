@@ -1,20 +1,45 @@
-import { Test, TestingModule } from "@nestjs/testing";
+import { HttpService } from "@nestjs/axios";
+import { INestApplication } from "@nestjs/common";
+import { Test } from "@nestjs/testing";
+import { throwError } from "rxjs";
+import request from "supertest";
+import { App } from "supertest/types";
+import { JwtAuthGuard } from "../auth/jwt-auth.guard";
+import { PrismaService } from "../prisma/prisma.service";
 import { BooksController } from "./books.controller";
 import { BooksService } from "./books.service";
 
 describe("BooksController", () => {
-  let controller: BooksController;
+  let app: INestApplication<App>;
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
+  beforeAll(async () => {
+    const module = await Test.createTestingModule({
       controllers: [BooksController],
-      providers: [BooksService],
-    }).compile();
+      providers: [
+        BooksService,
+        {
+          provide: HttpService,
+          useValue: {
+            get: () => throwError(() => new Error("Catalog unavailable")),
+          },
+        },
+        { provide: PrismaService, useValue: {} },
+      ],
+    })
+      .overrideGuard(JwtAuthGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
 
-    controller = module.get<BooksController>(BooksController);
+    app = module.createNestApplication({ logger: false });
+    await app.init();
   });
 
-  it("should be defined", () => {
-    expect(controller).toBeDefined();
+  afterAll(() => app?.close());
+
+  it("reports a bad gateway when the catalog is unavailable", async () => {
+    await request(app.getHttpServer())
+      .get("/books/search")
+      .query({ q: "Солярис" })
+      .expect(502);
   });
 });

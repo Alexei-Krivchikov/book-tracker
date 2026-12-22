@@ -18,6 +18,11 @@
     "start:api": "npm run start:prod -w book-tracker-api",
     "start:web": "npm run start -w book-tracker-ui",
     "test:api": "npm run test -w book-tracker-api -- --runInBand",
+    "test:e2e": "playwright test",
     "db:migrate": "npm run db:migrate -w book-tracker-api"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "nock": "^15.0.7"
   }
 }

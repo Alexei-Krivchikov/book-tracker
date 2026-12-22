@@ -1,18 +1,41 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { HealthController } from './health.controller';
+import { INestApplication } from "@nestjs/common";
+import { Test } from "@nestjs/testing";
+import request from "supertest";
+import { App } from "supertest/types";
+import { PrismaService } from "../prisma/prisma.service";
+import { HealthController } from "./health.controller";
 
-describe('HealthController', () => {
-  let controller: HealthController;
+describe("HealthController", () => {
+  let app: INestApplication<App>;
+  const query = jest.fn();
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
+  beforeAll(async () => {
+    const module = await Test.createTestingModule({
       controllers: [HealthController],
+      providers: [{ provide: PrismaService, useValue: { $queryRaw: query } }],
     }).compile();
 
-    controller = module.get<HealthController>(HealthController);
+    app = module.createNestApplication({ logger: false });
+    await app.init();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
+  afterAll(() => app?.close());
+
+  it("reports a healthy API when the database responds", async () => {
+    query.mockResolvedValue([{ "?column?": 1 }]);
+
+    await request(app.getHttpServer())
+      .get("/health")
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body).toMatchObject({ status: "ok", db: "connected" });
+        expect(new Date(body.timestamp).toISOString()).toBe(body.timestamp);
+      });
+  });
+
+  it("returns an error when the database is unavailable", async () => {
+    query.mockRejectedValue(new Error("Database unavailable"));
+
+    await request(app.getHttpServer()).get("/health").expect(500);
   });
 });

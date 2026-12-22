@@ -21,6 +21,16 @@ Run `npm run build` to compile both workspaces. Run `npm run test:api` for the A
 
 On an empty database, create a user with `POST /auth/register` using an email and password. Then sign in through the web app. The API docs are available at [Swagger UI](http://localhost:3001/api).
 
+## Browser test
+
+1. Start Docker and make sure the existing `book-db` container publishes container port 5432 and has `POSTGRES_PASSWORD` configured.
+2. Install Chromium once with `npx playwright install chromium`.
+3. Run `npm run test:e2e` from the repository root with ports 4310 and 4311 free.
+
+Playwright starts the web app and the API. It creates a separate database in `book-db`, applies the migrations, and drops that database during teardown. If `book-db` is stopped and its published port is occupied, setup exits before starting it. If the test starts the container, it stops it during teardown.
+
+The scenario signs in through the web form, searches with a fixed Google Books response, and verifies that the saved book keeps its status and rating after reloading the library.
+
 ## Deployment
 
 1. Create a Neon database and use its connection string for `DATABASE_URL`.
