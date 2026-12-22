@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book Tracker · Prototype</title>
+<style>
+:root{--paper:#f6f1e7;--panel:#fffdf8;--ink:#1f1c18;--sub:#6e6457;--line:#c9bca7;--accent:#b23c28;--on:#fffdf8;--green:#245c47;--blue:#2c4f73;--gold:#8a6416;--focus:#1f5f9e;--serif:Georgia,serif}
+[data-theme=dark]{color-scheme:dark;--paper:#1c1b19;--panel:#292724;--ink:#fff5e3;--sub:#c9bcaa;--line:#655d51;--accent:#ff987c;--on:#321a11;--green:#92d5b3;--blue:#a4caf6;--gold:#efc575;--focus:#9ad5ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 system-ui;padding-bottom:100px}
+header{background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.wrap,main{width:min(1120px,91%);margin:auto}
+.wrap,nav,.row,.tools,button,a,form,.book,.result,.filters,aside,.brand{display:flex;align-items:center;gap:14px}
+.wrap,.row{justify-content:space-between}
+.brand{font:bold 23px var(--serif);letter-spacing:-1px;gap:9px}
+svg{width:20px;height:20px}
+.brand svg{color:var(--accent);width:32px;height:32px}
+button,input,a{font:600 14px system-ui;color:inherit;background:none;border:0;padding:0;min-height:42px;justify-content:center;text-decoration:none;cursor:pointer;gap:8px}
+button:hover,a:hover,nav [aria-current]{color:var(--accent)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+nav{gap:32px}
+nav button{height:74px;border-bottom:3px solid transparent;padding-top:3px}
+nav [aria-current]{border-color:currentColor}
+.tools{gap:8px}
+.tools>*{width:42px}
+.tools button,.filters button{border:1px solid var(--line);border-radius:24px}
+main{padding-top:32px}
+.label{font:600 12px Consolas,monospace;letter-spacing:1.2px;color:var(--accent);margin-bottom:10px}
+h1,h2,h3,p{margin:0}
+h1{font:normal clamp(34px,4vw,54px)/1.12 var(--serif);letter-spacing:-.04em}
+h2{font:normal 25px var(--serif);margin-bottom:18px}
+h3{font:bold 19px/1.2 var(--serif)}
+p,small{color:var(--sub);margin-top:5px}
+.primary,.primary:hover{color:var(--on);background:var(--accent);border-radius:9px;padding:0 20px;min-height:46px}
+.primary:hover{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.metrics,.grid,.stats,.results{display:grid;gap:24px}
+.metrics{grid-template-columns:repeat(4,1fr);margin:26px 0;padding:18px 0;border-block:1px solid var(--line)}
+.metrics div{display:flex;align-items:center;gap:12px;color:var(--sub);font-size:14px}
+.metrics b{font:32px var(--serif);color:var(--ink)}
+.filters{gap:8px;margin:26px 0 22px}
+.filters button{padding:0 17px;min-height:38px}
+.filters [aria-pressed=true]{color:var(--paper);background:var(--ink);border-color:var(--ink)}
+.grid{grid-template-columns:repeat(6,1fr)}
+.book{align-items:flex-start}
+.grid .book{display:block}
+.cover{flex:none;display:block;width:100%;height:auto;aspect-ratio:2/3;border-radius:3px 7px 7px 3px;box-shadow:1px 2px var(--panel),2px 3px #8a7967,3px 7px 11px #160e0629}
+.grid h3{margin-top:18px}
+.book p{font-size:14px}
+.status{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:600;align-items:center}
+.s1{color:var(--blue)}.s2,.ok{color:var(--green)}.s3,.stars{color:var(--gold)}
+.track{background:var(--line);border-radius:5px;height:7px;margin:10px 0}
+.track div{height:100%;background:currentColor;border-radius:inherit}
+footer{color:var(--sub);font-size:13px;margin:28px 0}
+aside{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);border-radius:32px;color:#fff;background:#252633;border:1px solid #8889a0;box-shadow:0 4px 16px #0003;gap:0;white-space:nowrap;font-size:13px;z-index:3}
+aside[hidden]{display:none}
+aside button{width:46px;font-size:21px}
+aside button:hover{color:#ffb19a}
+aside span{min-width:112px;text-align:center}
+.list .book{padding:14px 0;border-bottom:1px solid var(--line);align-items:center}
+.list .cover{width:64px}
+.list .info{display:grid;grid-template-columns:2fr 1fr;align-items:center;flex:1}
+.list .status{margin:0}
+.split{display:grid;grid-template-columns:30% 1fr;gap:42px;margin-top:24px}
+.split .grid{grid-template-columns:repeat(4,1fr)}
+.feature,.stats article,.result,.notice{padding:24px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.feature{text-align:center;align-self:start}
+.feature .cover{width:55%;margin:16px auto}
+.feature .status{justify-content:center}
+.notice{color:var(--green);padding:12px 16px;margin-top:18px}
+form{margin:26px 0 10px;max-width:720px}
+input{width:100%;min-width:0;background:var(--panel);padding:0 15px;border:1px solid var(--sub);height:46px;border-radius:9px;font-size:16px;cursor:text}
+.results,.stats{grid-template-columns:1fr 1fr;margin-top:24px}
+.result .cover{width:28%}
+.result button,.result .ok{margin-top:18px}
+.result p{font-size:14px}
+.stats .cover{width:75px}
+.stats .row{justify-content:flex-start}
+.bars{display:flex;justify-content:space-between;align-items:end;text-align:center;font-size:13px}
+.bars div{width:6%}
+.bars i{display:block;background:var(--green);border-radius:4px 4px 0 0;margin:4px auto;min-height:2px}
+.genre{display:grid;grid-template-columns:42% 1fr 16px;gap:12px;align-items:center}
+.year{background:#203e34;color:#fff2cf;text-align:center;border-radius:14px;padding:32px 16px;margin:24px auto;max-width:540px;outline:1px solid #dcb476;outline-offset:-10px}
+.year .cover{width:24%;margin:22px auto}
+.year h2{font-size:34px;margin:12px}
+.year b{font:46px var(--serif);color:#ffd693}
+@media(max-width:980px){
+.grid,.split .grid{grid-template-columns:repeat(3,1fr)}
+nav{gap:15px}.metrics div{display:block}.metrics b{display:block}
+.results{grid-template-columns:1fr}
+}
+@media(max-width:720px){
+.wrap{flex-wrap:wrap;gap:0;padding-top:8px}
+nav{order:3;width:100%;justify-content:space-between;gap:4px}
+nav button{height:48px;font-size:14px}
+main{padding-top:20px}
+.primary{padding:0 13px;font-size:14px}
+.metrics{gap:12px 16px;grid-template-columns:1fr 1fr;margin:18px 0;padding:14px 0}
+.metrics div{font-size:13px}.metrics b{font-size:26px}
+.filters{gap:4px;margin:18px 0;justify-content:space-between;flex-wrap:wrap}
+.filters button{font-size:13px;padding:0 10px}
+.grid,.split .grid{grid-template-columns:repeat(2,1fr);gap:24px 18px}
+.stats,.split,.list .info{display:block}
+.stats article,.feature{margin-bottom:14px;padding:16px}
+.feature .book{display:flex;text-align:left;align-items:center}
+.feature .status{justify-content:start}
+.feature .cover{width:32%;margin:0}
+h3{font-size:17px}
+.row{flex-wrap:wrap;gap:10px}
+.result{padding:15px;align-items:start}
+.result .cover{width:29%}
+form,.results{gap:10px}
+.result p{font-size:13px}
+.list .status{margin-top:6px}
+.stats .row{flex-wrap:nowrap}
+}
+</style>
+<header></header><main></main><aside></aside>
+<script>
+const root=document.documentElement, main=document.querySelector('main')
+const url=new URL(location.href)
+let variant=url.searchParams.get('variant')||url.hash.split('variant=')[1]||'A'
+if(!['A','B','C'].includes(variant))variant='A'
+let en=url.hash.startsWith('#/en/'), screen=url.hash.split('/')[3]?.split('?')[0]||'shelf'
+let added=false, filter=0, query=null, preview=false
+const t=(ru,eng)=>en?eng:ru
+const books=[
+['Дюна','Dune','Фрэнк Герберт','Frank Herbert',2,5,'#bc4824','#ffdc91'],
+['Мастер и Маргарита','The Master and Margarita','Михаил Булгаков','Mikhail Bulgakov',2,5,'#202330','#f2ca89'],
+['Пикник на обочине','Roadside Picnic','А. и Б. Стругацкие','Arkady and Boris Strugatsky',1,0,'#1d5147','#d6e8aa'],
+['Сто лет одиночества','One Hundred Years of Solitude','Габриэль Гарсиа Маркес','Gabriel García Márquez',3,0,'#e5ad40','#26372c'],
+['Имя розы','The Name of the Rose','Умберто Эко','Umberto Eco',2,4,'#752839','#ffdda4'],
+['Краткая история времени','A Brief History of Time','Стивен Хокинг','Stephen Hawking',3,0,'#203c60','#ddedf8'],
+['Дюна: Мессия','Dune Messiah','Фрэнк Герберт','Frank Herbert',3,0,'#793926','#ffd18a']]
+const title=i=>books[i][+en], author=i=>books[i][2+Number(en)]
+const icon=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`
+const searchIcon=icon('M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6')
+const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
+function cover(i){
+ const [,,,,,,bg,fg]=books[i]
+ const art=[
+ '<circle cx="125" cy="150" r="52"/><path fill="#ed873a" d="M0 130Q60 208 200 171V300H0"/><path fill="#742c20" d="M0 220Q90 211 200 155V300H0"/><path fill="#391f20" d="M0 193Q95 252 200 220V300H0"/>',
+ '<circle cx="100" cy="153" r="65"/><path fill="#121219" d="M0 240L46 206 42 129 77 163Q100 154 123 163L160 129 152 206 200 240V300H0"/><path d="M63 187l26 7q-20 9-26-7M137 187l-26 7q20 9 26-7"/>',
+ '<circle cx="100" cy="145" r="52"/>'+repeat(10,j=>`<path fill="#54947b" d="M0 ${165+j*9}q70 -45 200 4v45H0" stroke="#154437"/>`)+'<path fill="#0c332d" d="M0 125l30 55-16-2 22 32 22-69 27 68-15-6 15 27 86-27 21-80 8 40v137H0Z"/><path d="M45 265l98-62-75 62"/>',
+ repeat(14,j=>`<ellipse cx="100" cy="126" rx="8" ry="38" transform="rotate(${j*26} 100 179)"/>`)+'<circle cx="100" cy="179" r="23" fill="#b63d27"/>',
+ repeat(12,j=>`<ellipse cx="100" cy="145" rx="23" ry="42" transform="rotate(${j*30} 100 177)" fill="none" stroke="currentColor" stroke-width="2"/>`)+'<circle cx="100" cy="177" r="19"/>',
+ repeat(17,j=>`<ellipse cx="100" cy="170" rx="84" ry="${10+j}" transform="rotate(${j*10} 100 170)" fill="none" stroke="currentColor"/>`)+'<circle cx="100" cy="170" r="24" fill="#0e1b31"/><circle cx="167" cy="126" r="9"/>',
+ '<circle cx="100" cy="151" r="57"/><circle cx="100" cy="151" r="49" fill="#3c2125"/><path fill="#c26636" d="M0 165L200 237V300H0"/><path fill="#462327" d="M0 247L200 165V300H0"/>'
+ ]
+ const lines=title(i).split(' ').reduce((a,w)=>{if((a.at(-1)+' '+w).trim().length>(i===6?8:13))a.push(w);else a[a.length-1]=(a.at(-1)+' '+w).trim();return a},[''])
+ return `<svg class="cover" aria-hidden="true" viewBox="0 0 200 300" color="${fg}" fill="currentColor"><rect width="200" height="300" fill="${bg}"/>${art[i]}<path stroke="#0003" stroke-width="9" d="M5 0V300"/><path stroke="#ffffff42" d="M11 0V300"/><g text-anchor="middle" font-family="Georgia" font-weight="bold">${lines.map((l,j)=>`<text x="104" y="${40+j*23}" font-size="${lines.length===1?32:21}">${l}</text>`).join('')}<text x="104" y="282" font-family="Segoe UI" font-size="12" letter-spacing="1">${author(i).split(' ').at(-1).toUpperCase()}</text></g></svg>`
+}
+const statuses=()=>t(['Все','Читаю','Прочитано','В планах'],['All','Reading','Read','Want to read'])
+const track=n=>`<div class="track"><div style="width:${n}%"></div></div>`
+const find=()=>t('Найти книгу','Find a book')
+const button=(key,label)=>`<button class="primary" data-go="${key}">${label}</button>`
+function book(i){
+ const s=books[i][4],rating=books[i][5]
+ return `<article class="book">${cover(i)}<div class="info"><div><h3>${title(i)}</h3><p>${author(i)}</p></div><div><div class="status s${s}">${statuses()[s]}${rating?`<span class="stars">${'★'.repeat(rating)}${'☆'.repeat(5-rating)}</span>`:''}</div>${s===1?track(64)+'<small>64% · 118 '+t('из 184 стр.','of 184 pages')+'</small>':''}</div></div></article>`
+}
+function shelf(){
+ const counts=[18+added,2,12,4+added]
+ const ids=(added?[6,0,1,2,3,4,5]:[0,1,2,3,4,5]).filter(i=>!filter||books[i][4]===filter)
+ const filters='<div class="filters">'+statuses().map((name,i)=>`<button data-filter="${i}" aria-pressed="${i===filter}">${name}</button>`).join('')+'</div>'
+ const metrics='<div class="metrics">'+[counts[0],12,t('3 480','3,480'),t('4,3','4.3')].map((n,i)=>`<div><b>${n}</b>${t(['на полке','прочитано в 2026','страниц прочитано','средняя оценка'],['on the shelf','read in 2026','pages read','average rating'])[i]}</div>`).join('')+'</div>'
+ const heading=`<div class="row"><h1>${t('Моя полка','My shelf')}</h1>${button('search',searchIcon+find())}</div><p>${t('12 прочитано · 2 читаю · '+counts[3]+' в планах','12 read · 2 reading · '+counts[3]+' to read')}</p>`
+ const notice=added?`<div class="notice" role="status">✓ ${t('«Дюна: Мессия» добавлена в планы','Added Dune Messiah to “Want to read”')}</div>`:''
+ const grid=items=>'<div class="grid">'+items.map(book).join('')+'</div>'
+ const views={
+ A:()=>metrics+filters+grid(ids),
+ B:()=>filters+'<div class="list">'+ids.map(book).join('')+'</div>'+metrics,
+ C:()=>filters+(filter?grid(ids):`<div class="split"><section class="feature"><h2>${t('Сейчас читаю','Currently reading')}</h2>${book(2)}</section>${grid(ids.filter(i=>i!==2))}</div>`)+metrics
+ }
+ return heading+notice+views[variant]()+`<footer>${t('Показано '+ids.length+' из ','Showing '+ids.length+' of ')}${counts[filter]} · ${statuses()[filter]}</footer>`
+}
+function results(){
+ const q=(query??title(0)).trim().toLowerCase()
+ const hits=[0,6,1,2,3,4,5].filter(i=>books[i].slice(0,4).some(v=>v.toLowerCase().includes(q)))
+ return hits.map(i=>`<article class="result">${cover(i)}<div><h3>${title(i)}</h3><p>${author(i)}</p><p>${i===0?t('На Арракисе юный Пол Атрейдес оказывается в центре борьбы великих домов.','On Arrakis, young Paul Atreides is caught in a struggle between the great houses.'):i===6?t('Империя Пола держится на пророчестве, а заговоры плетутся ближе, чем кажется.','Paul’s empire rests on a prophecy, and his enemies are closer than they seem.'):''}</p>${i===6&&!added?button('add',t('＋ На полку','＋ Add to shelf')):'<div class="ok">✓ '+t('Уже на полке','On your shelf')+'</div>'}</div></article>`).join('')||t('Совпадений нет. Попробуйте «Дюна».','No matches. Try “Dune”.')
+}
+function search(){
+ return `<h1>${find()}</h1><form><input type="search" aria-label="${t('Название или автор','Title or author')}"><button class="primary">${t('Найти','Search')}</button></form><p>${t('Поиск по семи образцовым книгам','Search the seven sample books')}</p><div class="results" aria-live="polite">${results()}</div>`
+}
+function stats(){
+ const heading=`<div class="row"><h1>${t('Читательский год — 2026','2026 in books')}</h1>${button('preview',preview?t('К статистике','Back to stats'):t('Показать карточку года','Preview year in books'))}</div>`
+ if(preview)return heading+`<section class="year">BOOK TRACKER<h2>${t('Мой 2026 год в книгах','My 2026 in books')}</h2><b>12</b> ${t('книг','books')} · <b>${t('3 480','3,480')}</b> ${t('страниц','pages')}<p style="color:inherit">${t('Средняя оценка 4,3 · Фантастика','Average rating 4.3 · Sci-fi')}</p>${cover(1)}${t('Книга года','Book of the year')}<h3>${title(1)}</h3>★★★★★</section><center>${t('Только превью','Preview only')}</center>`
+ return heading+`<div class="stats">
+ <article><h2>${t('Цель года','Reading goal')} · 60%</h2><b>${t('12 из 20 книг','12 of 20 books')}</b>${track(60)}<p>${t('Осталось 8 книг · 22 дня до конца года','8 books to go · 22 days left')}</p></article>
+ <article><div class="row">${cover(1)}<div><h2>${t('Книга года','Book of the year')}</h2><h3>${title(1)}</h3><p>${author(1)}</p><span class="stars">★★★★★</span></div></div></article>
+ <article><h2>${t('Книги по месяцам','Books by month')}</h2><div class="bars">${[1,2,0,1,2,1,0,1,2,1,0,1].map((n,i)=>`<div>${n}<i style="height:${n*38}px"></i>${t('ЯФМАМИИАСОНД','JFMAMJJASOND')[i]}</div>`).join('')}</div></article>
+ <article><h2>${t('Жанры','Genres')}</h2>${[5,3,2,2].map((n,i)=>`<div class="genre">${t(['Фантастика','Классика','Нон-фикшн','Детективы'],['Sci-fi','Classics','Nonfiction','Mystery'])[i]}${track(n*20)}${n}</div>`).join('')}</article></div>`
+}
+const pages={shelf,search,stats}
+if(!Object.hasOwn(pages,screen))screen='shelf'
+const route=english=>'#/'+(english?'en':'ru')+'/demo/'+screen+'?variant='+variant
+function render(){
+ root.lang=t('ru','en')
+ const dark=root.dataset.theme==='dark'
+ if(location.hash!==route(en))location.replace(route(en))
+ document.querySelector('header').innerHTML=`<div class="wrap"><div class="brand">${icon('M12 6Q7 2 2 4v15q5-2 10 2 5-4 10-2V4q-5-2-10 2v15M17 3v9l2-2 2 2V4')}Book Tracker</div><nav>${Object.keys(pages).map((k,i)=>`<button data-go="${k}" ${screen===k?'aria-current="page"':''}>${[t('Полка','Shelf'),find(),t('Статистика','Stats')][i]}</button>`).join('')}</nav><div class="tools"><a href="${route(!en)}" hreflang="${t('en','ru')}" data-go="lang">${t('EN','RU')}</a><button data-go="theme" aria-label="${t('Переключить тему','Switch theme')}" aria-pressed="${dark}">${icon(dark?'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1':'M21 13A9 9 0 1 1 11 3a8 8 0 0 0 10 10Z')}</button></div></div>`
+ main.innerHTML='<div class="label">PROTOTYPE · '+t('образцовые данные','sample data')+'</div>'+pages[screen]()
+ if(screen==='search'){
+ const input=document.querySelector('input')
+ input.value=query??title(0)
+ input.oninput=()=>{query=input.value;document.querySelector('.results').innerHTML=results()}
+ input.form.onsubmit=e=>{e.preventDefault();input.blur();document.querySelector('.results').innerHTML=results();document.querySelector('form+p').textContent=t('Найдено книг — ','Results — ')+document.querySelectorAll('.result').length}
+ }
+ document.querySelector('aside').hidden=screen!=='shelf'
+ document.querySelector('aside').innerHTML=`<button data-go="prev" aria-label="${t('Предыдущий вариант','Previous layout')}">←</button><span>${variant} · ${t({A:'Витрина',B:'Список',C:'Сейчас читаю'},{A:'Gallery',B:'List',C:'Reading now'})[variant]}</span><button data-go="next" aria-label="${t('Следующий вариант','Next layout')}">→</button>`
+}
+function change(action){
+ if(action==='theme')root.dataset.theme=root.dataset.theme==='dark'?'light':'dark'
+ else if(action==='lang')en=!en
+ else if(action==='preview')preview=!preview
+ else if(action==='next'||action==='prev'){
+ variant='ABC'[('ABC'.indexOf(variant)+(action==='next'?1:2))%3]
+ try{const u=new URL(location.href);u.searchParams.set('variant',variant);history.replaceState(null,'',u)}catch{}
+ }else{
+ if(action==='add'){added=true;filter=0;action='shelf'}
+ screen=action;preview=false
+ }
+ render()
+ if(!['theme','lang'].includes(action))scrollTo(0,0)
+}
+document.onclick=e=>{
+ const b=e.target.closest('[data-go],[data-filter]')
+ if(!b||e.ctrlKey||e.metaKey)return
+ e.preventDefault()
+ if(b.dataset.filter){filter=+b.dataset.filter;render()}else change(b.dataset.go)
+}
+document.onkeydown=e=>{
+ if(screen!=='shelf'||e.target.matches('input,textarea,[contenteditable]')||e.altKey||e.ctrlKey||e.metaKey)return
+ if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();change(e.key==='ArrowLeft'?'prev':'next')}
+}
+root.dataset.theme=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'
+render()
+</script>
+</html>
