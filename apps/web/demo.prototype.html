@@ -23,9 +23,16 @@ nav button{height:74px;border-bottom:3px solid transparent;padding-top:3px}
 nav [aria-current]{border-color:currentColor}
 .tools{gap:8px}
 .tools button{width:42px}
-.languages{display:flex;align-items:center;border:1px solid var(--line);border-radius:24px;padding:3px}
-.languages>*{display:grid;place-items:center;min-height:36px;width:42px;font:600 14px system-ui;border-radius:20px}
-.languages span{background:var(--ink);color:var(--paper)}
+.languages{position:relative;display:flex;align-items:center;border:1px solid var(--line);border-radius:24px;padding:3px}
+.languages::before{content:"";position:absolute;inset:3px auto 3px 3px;width:42px;border-radius:20px;background:var(--ink)}
+:lang(en).languages::before{transform:translateX(100%)}
+.languages>*{position:relative;display:grid;place-items:center;min-height:36px;width:42px;font:600 14px system-ui;border-radius:20px}
+.languages span{color:var(--paper)}
+form button{position:relative}
+form[aria-busy=true] span{visibility:hidden}
+form[aria-busy=true] button::after{content:"";position:absolute;inset:0;margin:auto;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%}
+.results[aria-busy=true]{opacity:.48}
+@keyframes spin{to{transform:rotate(1turn)}}
 .tools button,.filters button{border:1px solid var(--line);border-radius:24px}
 main{padding-top:32px}
 .label{font:600 12px Consolas,monospace;letter-spacing:1.2px;color:var(--accent);margin-bottom:10px}
@@ -120,6 +127,9 @@ form,.results{gap:10px}
 .count{position:relative;font-variant-numeric:tabular-nums}
 .count,.count span{display:inline-block}
 @media(prefers-reduced-motion:no-preference){
+ .languages::before{transition:transform .25s cubic-bezier(.22,.75,.22,1),background-color .26s}
+ .results{transition:opacity .16s}
+ form[aria-busy=true] button::after{animation:spin .7s linear infinite}
  body,header,article,button,a,input,.languages,.languages span,.notice,.feature,.metrics,.track,.track div,.bars i,p,small,footer,.status,.label,.stars,.metrics div,.metrics b,.ok{
  transition:background-color .26s,color .26s,border-color .26s,box-shadow .2s,transform .18s
  }
@@ -137,6 +147,7 @@ const url=new URL(location.href)
 let variant=url.searchParams.get('variant')||url.hash.split('variant=')[1]||'A'
 if(!['A','B','C'].includes(variant))variant='A'
 let en=url.hash.startsWith('#/en/'), screen=url.hash.split('/')[3]?.split('?')[0]||'shelf'
+let completed=null,searchTimer,searching=false
 let added=false, filter=0, query=null, preview=false
 const t=(ru,eng)=>en?eng:ru
 const books=[
@@ -189,12 +200,49 @@ function shelf(){
  return heading+notice+views[variant]()+`<footer>${t('Показано '+ids.length+' из ','Showing '+ids.length+' of ')}${counts[filter]} · ${statuses()[filter]}</footer>`
 }
 function results(){
- const q=(query??title(0)).trim().toLowerCase()
+ const q=(completed??title(0)).trim().toLowerCase()
+ if(!q)return ''
  const hits=[0,6,1,2,3,4,5].filter(i=>books[i].slice(0,4).some(v=>v.toLowerCase().includes(q)))
  return hits.map(i=>`<article class="result">${cover(i)}<div><h3>${title(i)}</h3><p>${author(i)}</p><p>${i===0?t('На Арракисе юный Пол Атрейдес оказывается в центре борьбы великих домов.','On Arrakis, young Paul Atreides is caught in a struggle between the great houses.'):i===6?t('Империя Пола держится на пророчестве, а заговоры плетутся ближе, чем кажется.','Paul’s empire rests on a prophecy, and his enemies are closer than they seem.'):''}</p>${i===6&&!added?button('add',t('＋ На полку','＋ Add to shelf')):'<div class="ok">✓ '+t('Уже на полке','On your shelf')+'</div>'}</div></article>`).join('')||t('Совпадений нет. Попробуйте «Дюна».','No matches. Try “Dune”.')
 }
 function search(){
- return `<h1>${find()}</h1><form><input type="search" aria-label="${t('Название или автор','Title or author')}"><button class="primary">${t('Найти','Search')}</button></form><p>${t('Поиск по семи образцовым книгам','Search the seven sample books')}</p><div class="results" aria-live="polite">${results()}</div>`
+ return `<h1>${find()}</h1><form><input type="search" aria-label="${t('Название или автор','Title or author')}"><button class="primary" aria-label="${t('Найти','Search')}"><span>${t('Найти','Search')}</span></button></form><p role="status"></p><div class="results">${results()}</div>`
+}
+function searchStatus(){
+ const form=main.querySelector('form'), list=main.querySelector('.results')
+ form.setAttribute('aria-busy',searching)
+ list.setAttribute('aria-busy',searching)
+ list.inert=searching
+ form.nextElementSibling.textContent=searching?t('Ищем книги…','Searching…')
+ :completed?.trim()?t('Найдено книг · ','Results · ')+list.querySelectorAll('.result').length
+ :t('Поиск по семи образцовым книгам','Search the seven sample books')
+}
+function scheduleSearch(immediate){
+ clearTimeout(searchTimer)
+ searching=false
+ if(!query.trim()){
+ completed=''
+ main.querySelector('.results').replaceChildren()
+ searchStatus()
+ return
+ }
+ function start(){
+ searching=true
+ searchStatus()
+ searchTimer=setTimeout(()=>{
+ searching=false
+ completed=query
+ const list=main.querySelector('.results')
+ list.innerHTML=results()
+ searchStatus()
+ play(list,{opacity:[.48,1],transform:['translateY(4px)','none']},210)
+ },600)
+ }
+ if(immediate)start()
+ else{
+ searchStatus()
+ searchTimer=setTimeout(start,400)
+ }
 }
 function stats(){
  const heading=`<div class="row"><h1>${t('Мой 2026 год в книгах','2026 in books')}</h1>${button('preview',preview?t('К статистике','Back to stats'):t('Показать карточку года','Preview year in books'))}</div>`
@@ -213,13 +261,18 @@ function render(){
  root.lang=t('ru','en')
  const dark=root.dataset.theme==='dark'
  if(location.hash!==route(en))location.replace(route(en))
- document.querySelector('header').innerHTML=`<div class="wrap"><div class="brand">${icon('M12 6Q7 2 2 4v15q5-2 10 2 5-4 10-2V4q-5-2-10 2v15M17 3v9l2-2 2 2V4')}Book Tracker</div><nav>${Object.keys(pages).map((k,i)=>`<button data-go="${k}" ${screen===k?'aria-current="page"':''}>${[t('Полка','Shelf'),find(),t('Статистика','Stats')][i]}</button>`).join('')}</nav><div class="tools"><div class="languages">${['ru','en'].map(lang=>lang===root.lang?`<span aria-current="true">${lang.toUpperCase()}</span>`:`<a href="${route(!en)}" hreflang="${lang}" aria-label="${t('Перейти на английский','Switch to Russian')}" data-go="lang">${lang.toUpperCase()}</a>`).join('')}</div><button data-go="theme" aria-label="${t('Переключить тему','Switch theme')}" aria-pressed="${dark}">${themeIcon(dark)}</button></div></div>`
+ const header=document.querySelector('header')
+ if(!header.firstChild)header.innerHTML=`<div class="wrap"><div class="brand">${icon('M12 6Q7 2 2 4v15q5-2 10 2 5-4 10-2V4q-5-2-10 2v15M17 3v9l2-2 2 2V4')}Book Tracker</div><nav></nav><div class="tools"><div class="languages"></div><button data-go="theme" aria-label="${t('Переключить тему','Switch theme')}" aria-pressed="${dark}">${themeIcon(dark)}</button></div></div>`
+ header.querySelector('nav').innerHTML=Object.keys(pages).map((k,i)=>`<button data-go="${k}" ${screen===k?'aria-current="page"':''}>${[t('Полка','Shelf'),find(),t('Статистика','Stats')][i]}</button>`).join('')
+ header.querySelector('.languages').innerHTML=['ru','en'].map(lang=>lang===root.lang?`<span aria-current="true">${lang.toUpperCase()}</span>`:`<a href="${route(!en)}" hreflang="${lang}" aria-label="${t('Перейти на английский','Switch to Russian')}" data-go="lang">${lang.toUpperCase()}</a>`).join('')
+ header.querySelector('[data-go="theme"]').ariaLabel=t('Переключить тему','Switch theme')
  main.innerHTML='<div class="label">PROTOTYPE · '+t('образцовые данные','sample data')+'</div>'+pages[screen]()
  if(screen==='search'){
  const input=document.querySelector('input')
  input.value=query??title(0)
- input.oninput=()=>{query=input.value;document.querySelector('.results').innerHTML=results()}
- input.form.onsubmit=e=>{e.preventDefault();input.blur();document.querySelector('.results').innerHTML=results();document.querySelector('form+p').textContent=t('Найдено книг · ','Results · ')+document.querySelectorAll('.result').length}
+ searchStatus()
+ input.oninput=()=>{query=input.value;scheduleSearch(false)}
+ input.form.onsubmit=e=>{e.preventDefault();query=input.value;input.blur();scheduleSearch(true)}
  }
  document.querySelector('aside').hidden=screen!=='shelf'
  document.querySelector('aside').innerHTML=`<button data-go="prev" aria-label="${t('Предыдущий вариант','Previous layout')}">←</button><span>${variant} · ${t({A:'Витрина',B:'Список',C:'Сейчас читаю'},{A:'Gallery',B:'List',C:'Reading now'})[variant]}</span><button data-go="next" aria-label="${t('Следующий вариант','Next layout')}">→</button>`
@@ -229,11 +282,11 @@ const all=selector=>[...document.querySelectorAll(selector)]
 function play(el,frames,duration,delay=0){
  if(!reduced.matches)return el.animate(frames,{duration,delay,fill:'backwards',easing:'cubic-bezier(.22,.75,.22,1)'})
 }
-reduced.onchange=()=>{if(reduced.matches)document.getAnimations().forEach(a=>a.finish())}
+reduced.onchange=()=>{if(reduced.matches)document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).forEach(a=>a.finish())}
 function enter(action,positions){
  if(reduced.matches)return
  if(action==='lang'){
- all('h1,h2,h3,p,.status,.label,.metrics,.notice,.genre,.bars,.year,nav,.filters,button.primary,footer').forEach(el=>play(el,{opacity:[.55,1]},210))
+ all('main,nav,aside').forEach(el=>play(el,{opacity:[.65,1]},250))
  return
  }
  if(!positions)play(main,{opacity:[.4,1],transform:['translateY(8px)','none']},240)
@@ -289,6 +342,11 @@ function change(action){
  variant='ABC'[('ABC'.indexOf(variant)+(action==='next'?1:2))%3]
  try{const u=new URL(location.href);u.searchParams.set('variant',variant);history.replaceState(null,'',u)}catch{}
  }else if(action!=='filter'){
+ if(screen==='search'&&action!=='search'){
+ clearTimeout(searchTimer)
+ searching=false
+ completed=query
+ }
  if(action==='add'){added=true;filter=0;action='shelf'}
  screen=action;preview=false
  }
