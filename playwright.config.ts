@@ -20,7 +20,7 @@ export default defineConfig({
         {
           name: "API",
           command:
-            "npm run build:api && node --require ./tests/e2e/google-books.cjs apps/api/dist/src/main.js",
+            "npm run build:api && node --require ./tests/e2e/catalogs.cjs apps/api/dist/src/main.js",
           url: `${apiUrl}/health`,
           reuseExistingServer: false,
           env: {

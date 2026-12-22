@@ -6,5 +6,6 @@ export const useSearchBooksQuery = (query: string) => {
     queryKey: ["books", query],
     queryFn: () => searchBooks(query),
     enabled: !!query,
+    retry: false,
   });
 };
