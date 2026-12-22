@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { createServer } from "node:net";
+import { createServer, type Server } from "node:net";
 import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
@@ -13,31 +13,44 @@ type Container = {
   };
 };
 
-function assertPortIsFree(host: string, port: number) {
-  return new Promise<void>((done, reject) => {
-    const server = createServer();
+function connectionHost(host: string) {
+  if (host === "::") return "::1";
+  return !host || host === "0.0.0.0" ? "127.0.0.1" : host;
+}
+
+function listen(host: string, port: number, conflictMessage: string) {
+  return new Promise<Server>((done, reject) => {
+    const server = createServer((socket) => socket.destroy());
     server.once("error", (error: NodeJS.ErrnoException) => {
-      reject(
-        error.code === "EADDRINUSE"
-          ? new Error(
-              `Cannot start book-db: host port ${port} is already in use.`,
-            )
-          : error,
-      );
+      reject(error.code === "EADDRINUSE" ? new Error(conflictMessage) : error);
     });
-    server.listen({ host, port, exclusive: true }, () => {
-      server.close((error) => (error ? reject(error) : done()));
-    });
+    server.listen({ host, port, exclusive: true }, () => done(server));
   });
 }
 
-export default async function setup() {
+function close(server: Server) {
+  return new Promise<void>((done, reject) => {
+    server.close((error) => (error ? reject(error) : done()));
+  });
+}
+
+async function assertPortIsFree(host: string, port: number) {
+  const server = await listen(
+    host,
+    port,
+    `Cannot start book-db: host port ${port} is already in use.`,
+  );
+  await close(server);
+}
+
+async function prepareDatabase() {
   const [container]: Container[] = JSON.parse(
     execFileSync("docker", ["inspect", "--type", "container", "book-db"], {
       encoding: "utf8",
     }),
   );
-  const [binding] = container.HostConfig.PortBindings?.["5432/tcp"] ?? [];
+  const bindings = container.HostConfig.PortBindings?.["5432/tcp"] ?? [];
+  const binding = bindings.find(({ HostPort }) => HostPort);
   if (!binding?.HostPort) {
     throw new Error("book-db must publish PostgreSQL port 5432 to the host.");
   }
@@ -54,8 +67,7 @@ export default async function setup() {
     throw new Error("book-db has no POSTGRES_PASSWORD configured.");
 
   const database = `book_tracker_e2e_${randomUUID().replaceAll("-", "")}`;
-  const host = binding.HostIp === "::" ? "::1" : binding.HostIp || "127.0.0.1";
-  const localHost = host === "0.0.0.0" ? "127.0.0.1" : host;
+  const localHost = connectionHost(binding.HostIp);
   const address = localHost.includes(":") ? `[${localHost}]` : localHost;
   const credentials = `${encodeURIComponent(user)}:${encodeURIComponent(password)}`;
   const databaseUrl = `postgresql://${credentials}@${address}:${binding.HostPort}/${database}`;
@@ -87,12 +99,24 @@ export default async function setup() {
 
   try {
     if (!container.State.Running) {
-      const port = Number(binding.HostPort);
-      const bindHost = binding.HostIp || "0.0.0.0";
-      await assertPortIsFree(localHost, port);
-      if (bindHost !== localHost) await assertPortIsFree(bindHost, port);
-      execFileSync("docker", ["start", container.Id]);
-      startedContainer = true;
+      for (const { HostIp, HostPort } of bindings) {
+        if (!HostPort) continue;
+        const port = Number(HostPort);
+        const bindHost = HostIp || "0.0.0.0";
+        const host = connectionHost(HostIp);
+        await assertPortIsFree(host, port);
+        if (bindHost !== host) await assertPortIsFree(bindHost, port);
+      }
+
+      const running = execFileSync(
+        "docker",
+        ["inspect", "--format", "{{.State.Running}}", container.Id],
+        { encoding: "utf8" },
+      ).trim();
+      if (running === "false") {
+        execFileSync("docker", ["start", container.Id]);
+        startedContainer = true;
+      }
     }
 
     const publishedPort = spawnSync(
@@ -142,7 +166,36 @@ export default async function setup() {
     process.env.DATABASE_URL = databaseUrl;
     return cleanup;
   } catch (error) {
-    cleanup();
+    try {
+      cleanup();
+    } catch (cleanupError) {
+      throw new AggregateError(
+        [error, cleanupError],
+        "E2E database setup and cleanup both failed.",
+      );
+    }
+    throw error;
+  }
+}
+
+export default async function setup() {
+  const lock = await listen(
+    "127.0.0.1",
+    4312,
+    "Cannot run Book Tracker E2E: lock port 4312 is already in use.",
+  );
+  lock.unref();
+  try {
+    const cleanup = await prepareDatabase();
+    return async () => {
+      try {
+        cleanup();
+      } finally {
+        await close(lock);
+      }
+    };
+  } catch (error) {
+    await close(lock);
     throw error;
   }
 }

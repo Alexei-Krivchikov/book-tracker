@@ -27,7 +27,7 @@ describe("HealthController", () => {
     await request(app.getHttpServer())
       .get("/health")
       .expect(200)
-      .expect(({ body }) => {
+      .expect(({ body }: { body: { timestamp: string } }) => {
         expect(body).toMatchObject({ status: "ok", db: "connected" });
         expect(new Date(body.timestamp).toISOString()).toBe(body.timestamp);
       });

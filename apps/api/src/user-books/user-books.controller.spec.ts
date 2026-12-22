@@ -23,16 +23,14 @@ describe("UserBooksController", () => {
           provide: PrismaService,
           useValue: {
             userBook: {
-              findMany: jest
-                .fn()
-                .mockResolvedValue([
-                  {
-                    id: "saved-book",
-                    title: "Солярис",
-                    status: "completed",
-                    rating: 4,
-                  },
-                ]),
+              findMany: jest.fn().mockResolvedValue([
+                {
+                  id: "saved-book",
+                  title: "Солярис",
+                  status: "completed",
+                  rating: 4,
+                },
+              ]),
             },
           },
         },
@@ -41,7 +39,10 @@ describe("UserBooksController", () => {
       .overrideGuard(JwtAuthGuard)
       .useValue({
         canActivate(context: ExecutionContext) {
-          context.switchToHttp().getRequest().user = { userId: "reader" };
+          const request = context
+            .switchToHttp()
+            .getRequest<{ user?: { userId: string } }>();
+          request.user = { userId: "reader" };
           return true;
         },
       })

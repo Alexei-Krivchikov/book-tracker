@@ -10,7 +10,9 @@ Give each run its own PostgreSQL database in the local `book-db` container and
 apply the current Prisma migrations. Drop that database during teardown. Check
 the PostgreSQL port before starting a stopped container and stop the container
 after the run only if the test started it. This lets the test exercise database
-writes while preserving the developer's library.
+writes while preserving the developer's library. Reserve a loopback port before
+database setup so two local runs cannot start or stop the shared container at
+the same time.
 
 Keep Jest for the API so HTTP responses and service behavior can be exercised
 without starting the browser or a database.

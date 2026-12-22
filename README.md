@@ -25,7 +25,7 @@ On an empty database, create a user with `POST /auth/register` using an email an
 
 1. Start Docker and make sure the existing `book-db` container publishes container port 5432 and has `POSTGRES_PASSWORD` configured.
 2. Install Chromium once with `npx playwright install chromium`.
-3. Run `npm run test:e2e` from the repository root with ports 4310 and 4311 free.
+3. Stop any web or API dev servers from this checkout, then run `npm run test:e2e` from the repository root. Ports 4310 and 4311 are for the apps, and loopback port 4312 reserves the run.
 
 Playwright starts the web app and the API. It creates a separate database in `book-db`, applies the migrations, and drops that database during teardown. If `book-db` is stopped and its published port is occupied, setup exits before starting it. If the test starts the container, it stops it during teardown.
 
