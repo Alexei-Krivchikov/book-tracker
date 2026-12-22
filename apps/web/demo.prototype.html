@@ -117,6 +117,18 @@ form,.results{gap:10px}
 .list .status{margin-top:6px}
 .stats .row{flex-wrap:nowrap}
 }
+.count{position:relative;font-variant-numeric:tabular-nums}
+.count,.count span{display:inline-block}
+@media(prefers-reduced-motion:no-preference){
+ body,header,article,button,a,input,.languages,.languages span,.notice,.feature,.metrics,.track,.track div,.bars i,p,small,footer,.status,.label,.stars,.metrics div,.metrics b,.ok{
+ transition:background-color .26s,color .26s,border-color .26s,box-shadow .2s,transform .18s
+ }
+ button:active{transform:scale(.97)}
+ @media(hover:hover){
+ .book .cover,.result .cover{transition:transform .26s ease-out,box-shadow .26s}
+ .book:hover .cover,.result:hover .cover{transform:translateY(-5px) rotate(-1deg);box-shadow:1px 2px var(--panel),2px 3px #8a7967,4px 13px 18px #160e0645}
+ }
+}
 </style>
 <header></header><main></main><aside></aside>
 <script>
@@ -159,14 +171,14 @@ const find=()=>t('Найти книгу','Find a book')
 const button=(key,label)=>`<button class="primary" data-go="${key}">${label}</button>`
 function book(i){
  const s=books[i][4],rating=books[i][5]
- return `<article class="book">${cover(i)}<div class="info"><div><h3>${title(i)}</h3><p>${author(i)}</p></div><div><div class="status s${s}">${statuses()[s]}${rating?`<span class="stars">${'★'.repeat(rating)}${'☆'.repeat(5-rating)}</span>`:''}</div>${s===1?track(64)+'<small>64% · 118 '+t('из 184 стр.','of 184 pages')+'</small>':''}</div></div></article>`
+ return `<article class="book" data-id="${i}">${cover(i)}<div class="info"><div><h3>${title(i)}</h3><p>${author(i)}</p></div><div><div class="status s${s}">${statuses()[s]}${rating?`<span class="stars">${'★'.repeat(rating)}${'☆'.repeat(5-rating)}</span>`:''}</div>${s===1?track(64)+'<small>64% · 118 '+t('из 184 стр.','of 184 pages')+'</small>':''}</div></div></article>`
 }
 function shelf(){
  const counts=[18+added,2,12,4+added]
  const ids=(added?[6,0,1,2,3,4,5]:[0,1,2,3,4,5]).filter(i=>!filter||books[i][4]===filter)
  const filters='<div class="filters">'+statuses().map((name,i)=>`<button data-filter="${i}" aria-pressed="${i===filter}">${name}</button>`).join('')+'</div>'
- const metrics='<div class="metrics">'+[counts[0],12,t('3 480','3,480'),t('4,3','4.3')].map((n,i)=>`<div><b>${n}</b>${t(['на полке','прочитано в 2026','страниц прочитано','средняя оценка'],['on the shelf','read in 2026','pages read','average rating'])[i]}</div>`).join('')+'</div>'
- const heading=`<div class="row"><h1>${t('Моя полка','My shelf')}</h1>${button('search',searchIcon+find())}</div><p>${t('12 прочитано · 2 читаю · '+counts[3]+' в планах','12 read · 2 reading · '+counts[3]+' to read')}</p>`
+ const metrics='<div class="metrics">'+[counts[0],12,t('3 480','3,480'),t('4,3','4.3')].map((n,i)=>`<div><b class="${i===0?'count':''}">${n}</b>${t(['на полке','прочитано в 2026','страниц прочитано','средняя оценка'],['on the shelf','read in 2026','pages read','average rating'])[i]}</div>`).join('')+'</div>'
+ const heading=`<div class="row"><h1>${t('Моя полка','My shelf')}</h1>${button('search',searchIcon+find())}</div><p>${t('12 прочитано · 2 читаю · <span class="count">'+counts[3]+'</span> в планах','12 read · 2 reading · <span class="count">'+counts[3]+'</span> to read')}</p>`
  const notice=added?`<div class="notice" role="status">✓ ${t('«Дюна: Мессия» добавлена в планы','Added Dune Messiah to “Want to read”')}</div>`:''
  const grid=items=>'<div class="grid">'+items.map(book).join('')+'</div>'
  const views={
@@ -196,11 +208,12 @@ function stats(){
 const pages={shelf,search,stats}
 if(!Object.hasOwn(pages,screen))screen='shelf'
 const route=english=>'#/'+(english?'en':'ru')+'/demo/'+screen+'?variant='+variant
+const themeIcon=dark=>icon(dark?'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1':'M21 13A9 9 0 1 1 11 3a8 8 0 0 0 10 10Z')
 function render(){
  root.lang=t('ru','en')
  const dark=root.dataset.theme==='dark'
  if(location.hash!==route(en))location.replace(route(en))
- document.querySelector('header').innerHTML=`<div class="wrap"><div class="brand">${icon('M12 6Q7 2 2 4v15q5-2 10 2 5-4 10-2V4q-5-2-10 2v15M17 3v9l2-2 2 2V4')}Book Tracker</div><nav>${Object.keys(pages).map((k,i)=>`<button data-go="${k}" ${screen===k?'aria-current="page"':''}>${[t('Полка','Shelf'),find(),t('Статистика','Stats')][i]}</button>`).join('')}</nav><div class="tools"><div class="languages">${['ru','en'].map(lang=>lang===root.lang?`<span aria-current="true">${lang.toUpperCase()}</span>`:`<a href="${route(!en)}" hreflang="${lang}" aria-label="${t('Перейти на английский','Switch to Russian')}" data-go="lang">${lang.toUpperCase()}</a>`).join('')}</div><button data-go="theme" aria-label="${t('Переключить тему','Switch theme')}" aria-pressed="${dark}">${icon(dark?'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1':'M21 13A9 9 0 1 1 11 3a8 8 0 0 0 10 10Z')}</button></div></div>`
+ document.querySelector('header').innerHTML=`<div class="wrap"><div class="brand">${icon('M12 6Q7 2 2 4v15q5-2 10 2 5-4 10-2V4q-5-2-10 2v15M17 3v9l2-2 2 2V4')}Book Tracker</div><nav>${Object.keys(pages).map((k,i)=>`<button data-go="${k}" ${screen===k?'aria-current="page"':''}>${[t('Полка','Shelf'),find(),t('Статистика','Stats')][i]}</button>`).join('')}</nav><div class="tools"><div class="languages">${['ru','en'].map(lang=>lang===root.lang?`<span aria-current="true">${lang.toUpperCase()}</span>`:`<a href="${route(!en)}" hreflang="${lang}" aria-label="${t('Перейти на английский','Switch to Russian')}" data-go="lang">${lang.toUpperCase()}</a>`).join('')}</div><button data-go="theme" aria-label="${t('Переключить тему','Switch theme')}" aria-pressed="${dark}">${themeIcon(dark)}</button></div></div>`
  main.innerHTML='<div class="label">PROTOTYPE · '+t('образцовые данные','sample data')+'</div>'+pages[screen]()
  if(screen==='search'){
  const input=document.querySelector('input')
@@ -211,25 +224,83 @@ function render(){
  document.querySelector('aside').hidden=screen!=='shelf'
  document.querySelector('aside').innerHTML=`<button data-go="prev" aria-label="${t('Предыдущий вариант','Previous layout')}">←</button><span>${variant} · ${t({A:'Витрина',B:'Список',C:'Сейчас читаю'},{A:'Gallery',B:'List',C:'Reading now'})[variant]}</span><button data-go="next" aria-label="${t('Следующий вариант','Next layout')}">→</button>`
 }
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const all=selector=>[...document.querySelectorAll(selector)]
+function play(el,frames,duration,delay=0){
+ if(!reduced.matches)return el.animate(frames,{duration,delay,fill:'backwards',easing:'cubic-bezier(.22,.75,.22,1)'})
+}
+reduced.onchange=()=>{if(reduced.matches)document.getAnimations().forEach(a=>a.finish())}
+function enter(action,positions){
+ if(reduced.matches)return
+ if(action==='lang'){
+ all('h1,h2,h3,p,.status,.label,.metrics,.notice,.genre,.bars,.year,nav,.filters,button.primary,footer').forEach(el=>play(el,{opacity:[.55,1]},210))
+ return
+ }
+ if(!positions)play(main,{opacity:[.4,1],transform:['translateY(8px)','none']},240)
+ all('.book').forEach((el,i)=>{
+ const previous=positions?.get(el.dataset.id)
+ if(previous){
+ const now=el.getBoundingClientRect()
+ play(el,[{transform:`translate(${previous.x-now.x}px,${previous.y-now.y}px) scale(${previous.width/now.width})`,transformOrigin:'0 0'},{transform:'none',transformOrigin:'0 0'}],310)
+ }else if(action==='add'&&el.dataset.id==='6'){
+ play(el,[
+ {opacity:0,transform:'perspective(850px) rotateY(-46deg) translateY(-18px) scale(.86)'},
+ {opacity:1,transform:'perspective(850px) rotateY(5deg) translateY(-3px) scale(1.025)',offset:.68},
+ {opacity:1,transform:'none'}],560,40)
+ }else play(el,{opacity:[0,1],transform:['translateY(14px)','none']},285,i*35)
+ })
+ if(action==='add'){
+ all('.count').forEach(el=>{
+ const old=document.createElement('span')
+ const current=document.createElement('span')
+ current.textContent=el.textContent
+ old.textContent=Number(el.textContent)-1
+ old.setAttribute('aria-hidden','true')
+ old.style.cssText='position:absolute;inset:0;pointer-events:none'
+ el.replaceChildren(current,old)
+ play(old,{opacity:[1,0],transform:['none','translateY(-60%)']},230).onfinish=()=>old.remove()
+ play(current,{opacity:[0,1],transform:['translateY(60%)','none']},320,60)
+ })
+ play(main.querySelector('.notice'),{opacity:[0,1],transform:['translateY(-6px)','none']},280,90)
+ }
+ all('.bars i').forEach((bar,i)=>play(bar,{transformOrigin:['bottom','bottom'],transform:['scaleY(0)','none']},370,i*20))
+ all('.stats .track div').forEach((bar,i)=>play(bar,{transformOrigin:['left','left'],transform:['scaleX(0)','none']},450,i*30))
+ const card=main.querySelector('.year')
+ if(card){
+ play(card,[{transform:'perspective(1100px) rotateY(-65deg) scale(.88)',transformOrigin:'left center',opacity:0},{transform:'none',transformOrigin:'left center',opacity:1}],590)
+ play(card.querySelector('.cover'),{opacity:[0,1],transform:['translateY(12px)','none']},310,180)
+ }
+}
 function change(action){
- if(action==='theme')root.dataset.theme=root.dataset.theme==='dark'?'light':'dark'
- else if(action==='lang')en=!en
+ if(action==='theme'){
+ const dark=root.dataset.theme!=='dark'
+ root.dataset.theme=dark?'dark':'light'
+ const toggle=document.querySelector('[data-go="theme"]')
+ toggle.setAttribute('aria-pressed',dark)
+ toggle.innerHTML=themeIcon(dark)
+ play(toggle.firstElementChild,{transform:['rotate(-100deg) scale(.65)','none']},300)
+ return
+ }
+ const positions=['filter','prev','next'].includes(action)?new Map(all('.book').map(el=>[el.dataset.id,el.getBoundingClientRect()])):null
+ const original=action
+ if(action==='lang')en=!en
  else if(action==='preview')preview=!preview
  else if(action==='next'||action==='prev'){
  variant='ABC'[('ABC'.indexOf(variant)+(action==='next'?1:2))%3]
  try{const u=new URL(location.href);u.searchParams.set('variant',variant);history.replaceState(null,'',u)}catch{}
- }else{
+ }else if(action!=='filter'){
  if(action==='add'){added=true;filter=0;action='shelf'}
  screen=action;preview=false
  }
  render()
- if(!['theme','lang'].includes(action))scrollTo(0,0)
+ if(!['filter','lang'].includes(action))scrollTo(0,0)
+ enter(original,positions)
 }
 document.onclick=e=>{
  const b=e.target.closest('[data-go],[data-filter]')
  if(!b||e.ctrlKey||e.metaKey)return
  e.preventDefault()
- if(b.dataset.filter){filter=+b.dataset.filter;render()}else change(b.dataset.go)
+ if(b.dataset.filter){filter=+b.dataset.filter;change('filter')}else change(b.dataset.go)
 }
 document.onkeydown=e=>{
  if(screen!=='shelf'||e.target.matches('input,textarea,[contenteditable]')||e.altKey||e.ctrlKey||e.metaKey)return
@@ -237,5 +308,6 @@ document.onkeydown=e=>{
 }
 root.dataset.theme=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'
 render()
+enter('initial')
 </script>
 </html>
