@@ -1,35 +1,24 @@
 import {
   BadGatewayException,
-  Inject,
   Injectable,
   InternalServerErrorException,
   Logger,
 } from "@nestjs/common";
-import { HttpService } from "@nestjs/axios";
-import { firstValueFrom } from "rxjs";
 import { PrismaService } from "../prisma/prisma.service";
 import { BookSearchResponseDto } from "./dto/search.dto";
-import {
-  CatalogAttemptLog,
-  classifyCatalogError,
-  formatCatalogAttempt,
-} from "./catalog/catalog-diagnostics";
-import { CATALOG_TIMEOUTS } from "./catalog/catalog-timeouts";
-import type { CatalogTimeouts } from "./catalog/catalog-timeouts";
-import { parseGoogleBooksResponse } from "./catalog/google-books.parser";
-import { CatalogBook } from "./types/catalog-book.type";
-
-const GOOGLE_BOOKS_VOLUMES_URL = "https://www.googleapis.com/books/v1/volumes";
+import { CatalogError } from "./catalog/book-catalog";
+import { GoogleBooksCatalog } from "./catalog/google-books.catalog";
+import { OpenLibraryCatalog } from "./catalog/open-library.catalog";
+import type { CatalogBook } from "./types/catalog-book.type";
 
 @Injectable()
 export class BooksService {
   private readonly logger = new Logger(BooksService.name);
 
   constructor(
-    private readonly httpService: HttpService,
+    private readonly googleBooksCatalog: GoogleBooksCatalog,
+    private readonly openLibraryCatalog: OpenLibraryCatalog,
     private readonly prisma: PrismaService,
-    @Inject(CATALOG_TIMEOUTS)
-    private readonly timeouts: CatalogTimeouts,
   ) {}
 
   async search(
@@ -39,7 +28,7 @@ export class BooksService {
     const startTime = Date.now();
     this.logger.log(`Searching books for user: ${userId}, query: "${query}"`);
 
-    const catalogBooks = await this.searchGoogleBooks(query);
+    const catalogBooks = await this.searchCatalog(query);
 
     if (catalogBooks.length === 0) {
       this.logger.log(
@@ -58,55 +47,22 @@ export class BooksService {
     return mappedBooks;
   }
 
-  private async searchGoogleBooks(query: string): Promise<CatalogBook[]> {
-    const apiKey = process.env.GOOGLE_API_KEY;
-    if (!apiKey) {
-      this.logger.warn(
-        "GOOGLE_API_KEY is not set; Google Books requests will run without an API key",
-      );
+  private async searchCatalog(query: string): Promise<CatalogBook[]> {
+    try {
+      return await this.googleBooksCatalog.search(query);
+    } catch (error) {
+      if (error instanceof CatalogError && error.failureType === "unknown") {
+        this.logger.warn(
+          "Google Books request failed with an unknown error; trying Open Library",
+        );
+      }
     }
-
-    const startedAt = Date.now();
 
     try {
-      const response = await firstValueFrom(
-        this.httpService.get<unknown>(GOOGLE_BOOKS_VOLUMES_URL, {
-          params: {
-            maxResults: 10,
-            langRestrict: "ru",
-            q: query,
-            ...(apiKey ? { key: apiKey } : {}),
-          },
-          timeout: this.timeouts.googleBooksMs,
-        }),
-      );
-
-      const books = parseGoogleBooksResponse(response.data);
-
-      this.logCatalogAttempt({
-        catalog: "google_books",
-        outcome: "success",
-        httpStatus: response.status,
-        durationMs: Date.now() - startedAt,
-        resultCount: books.length,
-      });
-
-      return books;
-    } catch (error) {
-      this.logCatalogAttempt({
-        catalog: "google_books",
-        outcome: "failure",
-        ...classifyCatalogError(error),
-        durationMs: Date.now() - startedAt,
-        resultCount: 0,
-      });
-
+      return await this.openLibraryCatalog.search(query);
+    } catch {
       throw new BadGatewayException("Book catalog is temporarily unavailable");
     }
-  }
-
-  private logCatalogAttempt(attempt: CatalogAttemptLog) {
-    this.logger.log(formatCatalogAttempt(attempt));
   }
 
   private async loadUserBookIds(userId: string): Promise<Set<string>> {

@@ -1,5 +1,5 @@
 import { HttpModule } from "@nestjs/axios";
-import { INestApplication, Logger } from "@nestjs/common";
+import { ExecutionContext, INestApplication, Logger } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import nock from "nock";
 import request from "supertest";
@@ -13,10 +13,22 @@ import {
   CatalogTimeouts,
   DEFAULT_CATALOG_TIMEOUTS,
 } from "./catalog/catalog-timeouts";
+import { GoogleBooksCatalog } from "./catalog/google-books.catalog";
+import { OpenLibraryCatalog } from "./catalog/open-library.catalog";
 
 const GOOGLE_BOOKS_URL = "https://www.googleapis.com";
+const OPEN_LIBRARY_URL = "https://openlibrary.org";
 const SECRET_KEY = "test-google-api-key-8f3a";
 const GOOGLE_RESPONSE_BODY = "sensitive-google-response-body";
+const OPEN_LIBRARY_RESPONSE_BODY = "sensitive-open-library-response-body";
+
+const DUNE_DOC = {
+  key: "/works/OL893414W",
+  title: "Дюна",
+  author_name: ["Фрэнк Герберт"],
+  cover_i: 15202650,
+  first_publish_year: 1965,
+};
 
 type LoggerSpies = {
   log: jest.SpyInstance;
@@ -68,7 +80,33 @@ function parseAttemptLogs(messages: string[]): Record<string, unknown>[] {
   });
 }
 
-describe("GET /books/search safe foundation", () => {
+function openLibrarySuccess(query: string, docs: unknown[]) {
+  return nock(OPEN_LIBRARY_URL)
+    .get("/search.json")
+    .matchHeader("user-agent", /^BookTracker\//)
+    .query(
+      (params) =>
+        params.q === query &&
+        params.limit === "10" &&
+        params.lang === "ru" &&
+        typeof params.fields === "string",
+    )
+    .reply(200, { numFound: docs.length, docs });
+}
+
+function googleSuccess(items: unknown[]) {
+  return { totalItems: items.length, items };
+}
+
+function expectAttempt(
+  attempt: Record<string, unknown> | undefined,
+  expected: Record<string, unknown>,
+) {
+  expect(attempt).toMatchObject(expected);
+  expect(typeof attempt?.durationMs).toBe("number");
+}
+
+describe("GET /books/search catalog fallback", () => {
   let app: INestApplication<App>;
   let prismaFindMany: jest.Mock;
   let logs: ReturnType<typeof captureLogs>;
@@ -91,6 +129,8 @@ describe("GET /books/search safe foundation", () => {
       controllers: [BooksController],
       providers: [
         BooksService,
+        GoogleBooksCatalog,
+        OpenLibraryCatalog,
         { provide: CATALOG_TIMEOUTS, useValue: timeouts },
         {
           provide: PrismaService,
@@ -99,7 +139,15 @@ describe("GET /books/search safe foundation", () => {
       ],
     })
       .overrideGuard(JwtAuthGuard)
-      .useValue({ canActivate: () => true })
+      .useValue({
+        canActivate(context: ExecutionContext) {
+          const request = context
+            .switchToHttp()
+            .getRequest<{ user?: { userId: string } }>();
+          request.user = { userId: "reader" };
+          return true;
+        },
+      })
       .compile();
 
     app = module.createNestApplication({ logger: false });
@@ -129,9 +177,9 @@ describe("GET /books/search safe foundation", () => {
     });
   });
 
-  it("sends the server-side key and keeps the key and URL out of logs and response", async () => {
+  it("returns Google Books results with the server-side key and does not call Open Library", async () => {
     process.env.GOOGLE_API_KEY = SECRET_KEY;
-    const scope = nock(GOOGLE_BOOKS_URL)
+    const googleScope = nock(GOOGLE_BOOKS_URL)
       .get("/books/v1/volumes")
       .query(
         (query) =>
@@ -140,38 +188,45 @@ describe("GET /books/search safe foundation", () => {
           query.langRestrict === "ru" &&
           query.key === SECRET_KEY,
       )
-      .reply(200, {
-        totalItems: 1,
-        items: [
+      .reply(
+        200,
+        googleSuccess([
           {
             id: "google-volume-1",
             volumeInfo: {
               title: "Дюна",
               authors: ["Фрэнк Герберт"],
               description: "Описание",
-              cover: "https://books.google.com/cover.jpg",
+              imageLinks: { thumbnail: "https://books.google.com/cover.jpg" },
               publishedDate: "1965",
             },
           },
-        ],
-      });
+        ]),
+      );
+    const openLibraryScope = openLibrarySuccess("Дюна", [DUNE_DOC]);
 
     const response = await request(app.getHttpServer())
       .get("/books/search")
       .query({ q: "Дюна" })
       .expect(200);
 
-    expect(scope.isDone()).toBe(true);
+    expect(googleScope.isDone()).toBe(true);
+    expect(openLibraryScope.isDone()).toBe(false);
     expect(response.body).toEqual([
       {
         externalId: "google-volume-1",
         title: "Дюна",
         authors: ["Фрэнк Герберт"],
         description: "Описание",
+        cover: "https://books.google.com/cover.jpg",
         publishedDate: "1965",
         isAdded: false,
       },
     ]);
+    expect(prismaFindMany).toHaveBeenCalledWith({
+      where: { userId: "reader" },
+      select: { externalId: true },
+    });
 
     const serializedLogs = logs.messages().join("\n");
     expect(serializedLogs).not.toContain(SECRET_KEY);
@@ -196,15 +251,15 @@ describe("GET /books/search safe foundation", () => {
     const scope = nock(GOOGLE_BOOKS_URL)
       .get("/books/v1/volumes")
       .query((query) => !("key" in query) && query.q === "Солярис")
-      .reply(200, {
-        totalItems: 1,
-        items: [
+      .reply(
+        200,
+        googleSuccess([
           {
             id: "solaris",
             volumeInfo: { title: "Солярис", authors: ["Станислав Лем"] },
           },
-        ],
-      });
+        ]),
+      );
 
     const response = await request(app.getHttpServer())
       .get("/books/search")
@@ -225,74 +280,174 @@ describe("GET /books/search safe foundation", () => {
     expect(serializedLogs).not.toContain(GOOGLE_BOOKS_URL);
   });
 
-  it("logs a classified catalog failure without leaking the URL, key, or response body", async () => {
-    process.env.GOOGLE_API_KEY = SECRET_KEY;
-    const scope = nock(GOOGLE_BOOKS_URL)
+  it("keeps search available through Open Library when GOOGLE_API_KEY is missing and Google fails", async () => {
+    const googleScope = nock(GOOGLE_BOOKS_URL)
       .get("/books/v1/volumes")
-      .query(true)
-      .reply(429, {
-        error: {
-          message: `${GOOGLE_RESPONSE_BODY} ${SECRET_KEY}`,
-        },
-      });
+      .query((query) => !("key" in query) && query.q === "Дюна")
+      .reply(429, { error: { message: GOOGLE_RESPONSE_BODY } });
+    const openLibraryScope = openLibrarySuccess("Дюна", [DUNE_DOC]);
 
     const response = await request(app.getHttpServer())
       .get("/books/search")
       .query({ q: "Дюна" })
-      .expect(502);
+      .expect(200);
 
-    expect(scope.isDone()).toBe(true);
+    expect(googleScope.isDone()).toBe(true);
+    expect(openLibraryScope.isDone()).toBe(true);
+    expect(response.body).toEqual([
+      {
+        externalId: "openlibrary:/works/OL893414W",
+        title: "Дюна",
+        authors: ["Фрэнк Герберт"],
+        cover: "https://covers.openlibrary.org/b/id/15202650-M.jpg",
+        publishedDate: "1965",
+        isAdded: false,
+      },
+    ]);
+
+    const warnings = logs.spies.warn.mock.calls
+      .map((call: unknown[]) => call.join(" "))
+      .join("\n");
+    expect(warnings).toContain("GOOGLE_API_KEY");
+    expect(warnings).toMatch(/not set|missing|without/i);
 
     const serializedLogs = logs.messages().join("\n");
     expect(serializedLogs).not.toContain(SECRET_KEY);
     expect(serializedLogs).not.toContain(GOOGLE_BOOKS_URL);
+    expect(serializedLogs).not.toContain(OPEN_LIBRARY_URL);
+  });
+
+  it("falls back to Open Library when Google Books returns 429", async () => {
+    process.env.GOOGLE_API_KEY = SECRET_KEY;
+    const googleScope = nock(GOOGLE_BOOKS_URL)
+      .get("/books/v1/volumes")
+      .query((query) => query.q === "Дюна" && query.key === SECRET_KEY)
+      .reply(429, {
+        error: { message: `${GOOGLE_RESPONSE_BODY} ${SECRET_KEY}` },
+      });
+    const openLibraryScope = openLibrarySuccess("Дюна", [DUNE_DOC]);
+
+    const response = await request(app.getHttpServer())
+      .get("/books/search")
+      .query({ q: "Дюна" })
+      .expect(200);
+
+    expect(googleScope.isDone()).toBe(true);
+    expect(openLibraryScope.isDone()).toBe(true);
+    expect(response.body).toEqual([
+      {
+        externalId: "openlibrary:/works/OL893414W",
+        title: "Дюна",
+        authors: ["Фрэнк Герберт"],
+        cover: "https://covers.openlibrary.org/b/id/15202650-M.jpg",
+        publishedDate: "1965",
+        isAdded: false,
+      },
+    ]);
+
+    const serializedLogs = logs.messages().join("\n");
+    expect(serializedLogs).not.toContain(SECRET_KEY);
     expect(serializedLogs).not.toContain(GOOGLE_RESPONSE_BODY);
-    expect(JSON.stringify(response.body)).not.toContain(SECRET_KEY);
-    expect(JSON.stringify(response.body)).not.toContain(GOOGLE_BOOKS_URL);
-    expect(JSON.stringify(response.body)).not.toContain(GOOGLE_RESPONSE_BODY);
-    expect(prismaFindMany).not.toHaveBeenCalled();
+    expect(serializedLogs).not.toContain(GOOGLE_BOOKS_URL);
+    expect(serializedLogs).not.toContain(OPEN_LIBRARY_URL);
+    expect(serializedLogs).not.toContain("https://covers.openlibrary.org");
 
     const attempts = parseAttemptLogs(logs.messages());
-    expect(attempts).toHaveLength(1);
-    expect(attempts[0]).toMatchObject({
+    expect(attempts).toHaveLength(2);
+    expectAttempt(attempts[0], {
       catalog: "google_books",
       outcome: "failure",
       failureType: "http",
       httpStatus: 429,
       resultCount: 0,
     });
-    expect(typeof attempts[0].durationMs).toBe("number");
+    expectAttempt(attempts[1], {
+      catalog: "open_library",
+      outcome: "success",
+      httpStatus: 200,
+      resultCount: 1,
+    });
   });
 
-  it("aborts a slow catalog request at the configured timeout", async () => {
+  it.each([500, 503, 403, 404])(
+    "falls back to Open Library when Google Books returns %i",
+    async (status) => {
+      process.env.GOOGLE_API_KEY = SECRET_KEY;
+      nock(GOOGLE_BOOKS_URL)
+        .get("/books/v1/volumes")
+        .query(true)
+        .reply(status, { error: { message: GOOGLE_RESPONSE_BODY } });
+      const openLibraryScope = openLibrarySuccess("Дюна", [DUNE_DOC]);
+
+      const response = await request(app.getHttpServer())
+        .get("/books/search")
+        .query({ q: "Дюна" })
+        .expect(200);
+
+      expect(openLibraryScope.isDone()).toBe(true);
+      expect(response.body).toEqual([
+        expect.objectContaining({
+          externalId: "openlibrary:/works/OL893414W",
+          title: "Дюна",
+        }),
+      ]);
+
+      const attempts = parseAttemptLogs(logs.messages());
+      expect(attempts).toHaveLength(2);
+      expectAttempt(attempts[0], {
+        catalog: "google_books",
+        outcome: "failure",
+        failureType: "http",
+        httpStatus: status,
+        resultCount: 0,
+      });
+      expectAttempt(attempts[1], {
+        catalog: "open_library",
+        outcome: "success",
+        httpStatus: 200,
+        resultCount: 1,
+      });
+    },
+  );
+
+  it("falls back to Open Library when Google Books times out", async () => {
     process.env.GOOGLE_API_KEY = SECRET_KEY;
     nock(GOOGLE_BOOKS_URL)
       .get("/books/v1/volumes")
       .query(true)
       .delay(1_000)
-      .reply(200, { totalItems: 0 });
+      .reply(200, googleSuccess([]));
+    const openLibraryScope = openLibrarySuccess("Медленная книга", [DUNE_DOC]);
 
     const startedAt = Date.now();
-    await request(app.getHttpServer())
+    const response = await request(app.getHttpServer())
       .get("/books/search")
       .query({ q: "Медленная книга" })
-      .expect(502);
+      .expect(200);
     const elapsed = Date.now() - startedAt;
 
     expect(elapsed).toBeLessThan(800);
+    expect(openLibraryScope.isDone()).toBe(true);
+    expect(response.body).toEqual([
+      expect.objectContaining({ externalId: "openlibrary:/works/OL893414W" }),
+    ]);
 
     const attempts = parseAttemptLogs(logs.messages());
-    expect(attempts).toHaveLength(1);
-    expect(attempts[0]).toMatchObject({
+    expect(attempts).toHaveLength(2);
+    expectAttempt(attempts[0], {
       catalog: "google_books",
       outcome: "failure",
       failureType: "timeout",
       resultCount: 0,
     });
-    expect(typeof attempts[0].durationMs).toBe("number");
+    expectAttempt(attempts[1], {
+      catalog: "open_library",
+      outcome: "success",
+      resultCount: 1,
+    });
   });
 
-  it("classifies a network error without logging raw error details", async () => {
+  it("falls back to Open Library when Google Books has a network error", async () => {
     process.env.GOOGLE_API_KEY = SECRET_KEY;
     nock(GOOGLE_BOOKS_URL)
       .get("/books/v1/volumes")
@@ -305,66 +460,343 @@ describe("GET /books/search safe foundation", () => {
           { code: "ECONNREFUSED" },
         ),
       );
+    const openLibraryScope = openLibrarySuccess("Дюна", [DUNE_DOC]);
+
+    const response = await request(app.getHttpServer())
+      .get("/books/search")
+      .query({ q: "Дюна" })
+      .expect(200);
+
+    expect(openLibraryScope.isDone()).toBe(true);
+    expect(response.body).toEqual([
+      expect.objectContaining({ externalId: "openlibrary:/works/OL893414W" }),
+    ]);
+
+    const serializedLogs = logs.messages().join("\n");
+    expect(serializedLogs).not.toContain(SECRET_KEY);
+    expect(serializedLogs).not.toContain(GOOGLE_BOOKS_URL);
+
+    const attempts = parseAttemptLogs(logs.messages());
+    expect(attempts).toHaveLength(2);
+    expectAttempt(attempts[0], {
+      catalog: "google_books",
+      outcome: "failure",
+      failureType: "network",
+      resultCount: 0,
+    });
+    expectAttempt(attempts[1], {
+      catalog: "open_library",
+      outcome: "success",
+      resultCount: 1,
+    });
+  });
+
+  it("falls back to Open Library when Google Books returns an invalid response", async () => {
+    process.env.GOOGLE_API_KEY = SECRET_KEY;
+    nock(GOOGLE_BOOKS_URL)
+      .get("/books/v1/volumes")
+      .query(true)
+      .reply(200, { unexpected: "not a catalog response" });
+    const openLibraryScope = openLibrarySuccess("Дюна", [DUNE_DOC]);
+
+    const response = await request(app.getHttpServer())
+      .get("/books/search")
+      .query({ q: "Дюна" })
+      .expect(200);
+
+    expect(openLibraryScope.isDone()).toBe(true);
+    expect(response.body).toEqual([
+      expect.objectContaining({ externalId: "openlibrary:/works/OL893414W" }),
+    ]);
+
+    const attempts = parseAttemptLogs(logs.messages());
+    expect(attempts).toHaveLength(2);
+    expectAttempt(attempts[0], {
+      catalog: "google_books",
+      outcome: "failure",
+      failureType: "invalid_response",
+      resultCount: 0,
+    });
+    expectAttempt(attempts[1], {
+      catalog: "open_library",
+      outcome: "success",
+      resultCount: 1,
+    });
+  });
+
+  it("does not call Open Library when Google Books returns an empty list", async () => {
+    process.env.GOOGLE_API_KEY = SECRET_KEY;
+    nock(GOOGLE_BOOKS_URL)
+      .get("/books/v1/volumes")
+      .query(true)
+      .reply(200, { totalItems: 0 });
+    const openLibraryScope = openLibrarySuccess("Нет совпадений", [DUNE_DOC]);
+
+    const response = await request(app.getHttpServer())
+      .get("/books/search")
+      .query({ q: "Нет совпадений" })
+      .expect(200);
+
+    expect(response.body).toEqual([]);
+    expect(openLibraryScope.isDone()).toBe(false);
+    expect(prismaFindMany).not.toHaveBeenCalled();
+
+    const attempts = parseAttemptLogs(logs.messages());
+    expect(attempts).toHaveLength(1);
+    expectAttempt(attempts[0], {
+      catalog: "google_books",
+      outcome: "success",
+      httpStatus: 200,
+      resultCount: 0,
+    });
+  });
+
+  it("returns an empty list when Open Library has no matches after Google fails", async () => {
+    process.env.GOOGLE_API_KEY = SECRET_KEY;
+    nock(GOOGLE_BOOKS_URL)
+      .get("/books/v1/volumes")
+      .query(true)
+      .reply(429, { error: { message: GOOGLE_RESPONSE_BODY } });
+    const openLibraryScope = openLibrarySuccess("Нет совпадений", []);
+
+    const response = await request(app.getHttpServer())
+      .get("/books/search")
+      .query({ q: "Нет совпадений" })
+      .expect(200);
+
+    expect(response.body).toEqual([]);
+    expect(openLibraryScope.isDone()).toBe(true);
+    expect(prismaFindMany).not.toHaveBeenCalled();
+
+    const attempts = parseAttemptLogs(logs.messages());
+    expect(attempts).toHaveLength(2);
+    expectAttempt(attempts[1], {
+      catalog: "open_library",
+      outcome: "success",
+      httpStatus: 200,
+      resultCount: 0,
+    });
+  });
+
+  it("maps Open Library results and skips invalid and duplicate records", async () => {
+    process.env.GOOGLE_API_KEY = SECRET_KEY;
+    nock(GOOGLE_BOOKS_URL)
+      .get("/books/v1/volumes")
+      .query(true)
+      .reply(429, { error: { message: GOOGLE_RESPONSE_BODY } });
+    const openLibraryScope = openLibrarySuccess("Дюна", [
+      null,
+      { title: "Без ключа" },
+      { key: "/works/OL_BLANK_W", title: "   " },
+      {
+        key: "/works/OL3W",
+        title: "Дюна",
+        author_name: ["Фрэнк Герберт"],
+        cover_i: 15202650,
+        first_publish_year: 1965,
+        description: "Описание книги",
+      },
+      {
+        key: "/works/OL3W",
+        title: "Дубль",
+        author_name: ["Другой автор"],
+        cover_i: 999,
+        first_publish_year: 2001,
+      },
+      {
+        key: "/works/OL4W",
+        title: "Без автора",
+        author_name: "не массив",
+        cover_i: "not-a-number",
+      },
+    ]);
+
+    const response = await request(app.getHttpServer())
+      .get("/books/search")
+      .query({ q: "Дюна" })
+      .expect(200);
+
+    expect(openLibraryScope.isDone()).toBe(true);
+    expect(response.body).toEqual([
+      {
+        externalId: "openlibrary:/works/OL3W",
+        title: "Дюна",
+        authors: ["Фрэнк Герберт"],
+        cover: "https://covers.openlibrary.org/b/id/15202650-M.jpg",
+        publishedDate: "1965",
+        description: "Описание книги",
+        isAdded: false,
+      },
+      {
+        externalId: "openlibrary:/works/OL4W",
+        title: "Без автора",
+        authors: [],
+        isAdded: false,
+      },
+    ]);
+  });
+
+  it("marks Open Library results by exact prefixed identifier", async () => {
+    process.env.GOOGLE_API_KEY = SECRET_KEY;
+    nock(GOOGLE_BOOKS_URL)
+      .get("/books/v1/volumes")
+      .query(true)
+      .reply(429, { error: { message: GOOGLE_RESPONSE_BODY } });
+    openLibrarySuccess("Дюна", [
+      {
+        key: "/works/OL3W",
+        title: "Дюна",
+        author_name: ["Фрэнк Герберт"],
+      },
+      { key: "/works/OL4W", title: "Другая книга" },
+    ]);
+    prismaFindMany.mockResolvedValue([
+      { externalId: "openlibrary:/works/OL3W" },
+      { externalId: "/works/OL4W" },
+      { externalId: "works/OL4W" },
+    ]);
+
+    const response = await request(app.getHttpServer())
+      .get("/books/search")
+      .query({ q: "Дюна" })
+      .expect(200);
+
+    expect(prismaFindMany).toHaveBeenCalledWith({
+      where: { userId: "reader" },
+      select: { externalId: true },
+    });
+    expect(response.body).toEqual([
+      {
+        externalId: "openlibrary:/works/OL3W",
+        title: "Дюна",
+        authors: ["Фрэнк Герберт"],
+        isAdded: true,
+      },
+      {
+        externalId: "openlibrary:/works/OL4W",
+        title: "Другая книга",
+        authors: [],
+        isAdded: false,
+      },
+    ]);
+  });
+
+  it("returns 502 with a generic message when both catalogs fail", async () => {
+    process.env.GOOGLE_API_KEY = SECRET_KEY;
+    const googleScope = nock(GOOGLE_BOOKS_URL)
+      .get("/books/v1/volumes")
+      .query(true)
+      .reply(429, {
+        error: {
+          message: `${GOOGLE_RESPONSE_BODY} ${SECRET_KEY}`,
+        },
+      });
+    const openLibraryScope = nock(OPEN_LIBRARY_URL)
+      .get("/search.json")
+      .matchHeader("user-agent", /^BookTracker\//)
+      .query(true)
+      .reply(503, {
+        error: { message: `${OPEN_LIBRARY_RESPONSE_BODY} ${SECRET_KEY}` },
+      });
 
     const response = await request(app.getHttpServer())
       .get("/books/search")
       .query({ q: "Дюна" })
       .expect(502);
 
+    expect(googleScope.isDone()).toBe(true);
+    expect(openLibraryScope.isDone()).toBe(true);
+    expect(prismaFindMany).not.toHaveBeenCalled();
+    expect(response.body).toEqual({
+      statusCode: 502,
+      message: "Book catalog is temporarily unavailable",
+      error: "Bad Gateway",
+    });
+
     const serializedLogs = logs.messages().join("\n");
     expect(serializedLogs).not.toContain(SECRET_KEY);
-    expect(serializedLogs).not.toContain(GOOGLE_BOOKS_URL);
     expect(serializedLogs).not.toContain(GOOGLE_RESPONSE_BODY);
+    expect(serializedLogs).not.toContain(OPEN_LIBRARY_RESPONSE_BODY);
+    expect(serializedLogs).not.toContain(GOOGLE_BOOKS_URL);
+    expect(serializedLogs).not.toContain(OPEN_LIBRARY_URL);
+    expect(JSON.stringify(response.body)).not.toContain(SECRET_KEY);
     expect(JSON.stringify(response.body)).not.toContain(GOOGLE_RESPONSE_BODY);
+    expect(JSON.stringify(response.body)).not.toContain(
+      OPEN_LIBRARY_RESPONSE_BODY,
+    );
 
     const attempts = parseAttemptLogs(logs.messages());
-    expect(attempts).toEqual([
-      expect.objectContaining({
-        catalog: "google_books",
-        outcome: "failure",
-        failureType: "network",
-        resultCount: 0,
-      }),
-    ]);
+    expect(attempts).toHaveLength(2);
+    expectAttempt(attempts[0], {
+      catalog: "google_books",
+      outcome: "failure",
+      failureType: "http",
+      httpStatus: 429,
+      resultCount: 0,
+    });
+    expectAttempt(attempts[1], {
+      catalog: "open_library",
+      outcome: "failure",
+      failureType: "http",
+      httpStatus: 503,
+      resultCount: 0,
+    });
   });
 
-  it("classifies an invalid catalog response", async () => {
+  it("returns 502 when Open Library times out after Google fails", async () => {
     process.env.GOOGLE_API_KEY = SECRET_KEY;
     nock(GOOGLE_BOOKS_URL)
       .get("/books/v1/volumes")
       .query(true)
-      .reply(200, { unexpected: "not a catalog response" });
+      .reply(429, { error: { message: GOOGLE_RESPONSE_BODY } });
+    nock(OPEN_LIBRARY_URL)
+      .get("/search.json")
+      .matchHeader("user-agent", /^BookTracker\//)
+      .query(true)
+      .delay(1_000)
+      .reply(200, { numFound: 0, docs: [] });
 
+    const startedAt = Date.now();
     await request(app.getHttpServer())
       .get("/books/search")
       .query({ q: "Дюна" })
       .expect(502);
+    const elapsed = Date.now() - startedAt;
+
+    expect(elapsed).toBeLessThan(800);
 
     const attempts = parseAttemptLogs(logs.messages());
-    expect(attempts).toEqual([
-      expect.objectContaining({
-        catalog: "google_books",
-        outcome: "failure",
-        failureType: "invalid_response",
-        resultCount: 0,
-      }),
-    ]);
+    expect(attempts).toHaveLength(2);
+    expectAttempt(attempts[0], {
+      catalog: "google_books",
+      outcome: "failure",
+      failureType: "http",
+      httpStatus: 429,
+      resultCount: 0,
+    });
+    expectAttempt(attempts[1], {
+      catalog: "open_library",
+      outcome: "failure",
+      failureType: "timeout",
+      resultCount: 0,
+    });
   });
 
-  it("returns 500 for a database error instead of masking it as a catalog failure", async () => {
+  it("returns 500 for a database error without trying the fallback", async () => {
     process.env.GOOGLE_API_KEY = SECRET_KEY;
     nock(GOOGLE_BOOKS_URL)
       .get("/books/v1/volumes")
       .query(true)
-      .reply(200, {
-        totalItems: 1,
-        items: [
+      .reply(
+        200,
+        googleSuccess([
           {
             id: "solaris",
             volumeInfo: { title: "Солярис", authors: ["Станислав Лем"] },
           },
-        ],
-      });
+        ]),
+      );
+    const openLibraryScope = openLibrarySuccess("Солярис", [DUNE_DOC]);
     prismaFindMany.mockRejectedValue(
       new Error(`database unavailable at ${SECRET_KEY}`),
     );
@@ -374,6 +806,7 @@ describe("GET /books/search safe foundation", () => {
       .query({ q: "Солярис" })
       .expect(500);
 
+    expect(openLibraryScope.isDone()).toBe(false);
     expect(JSON.stringify(response.body)).not.toContain(SECRET_KEY);
     expect(JSON.stringify(response.body)).not.toMatch(/database unavailable/i);
 
@@ -382,39 +815,12 @@ describe("GET /books/search safe foundation", () => {
     expect(messages.join("\n")).not.toContain(SECRET_KEY);
 
     const attempts = parseAttemptLogs(messages);
-    expect(attempts).toEqual([
-      expect.objectContaining({
-        catalog: "google_books",
-        outcome: "success",
-        httpStatus: 200,
-        resultCount: 1,
-      }),
-    ]);
-  });
-
-  it("returns an empty list without querying the database when the catalog finds nothing", async () => {
-    process.env.GOOGLE_API_KEY = SECRET_KEY;
-    nock(GOOGLE_BOOKS_URL)
-      .get("/books/v1/volumes")
-      .query(true)
-      .reply(200, { totalItems: 0 });
-
-    const response = await request(app.getHttpServer())
-      .get("/books/search")
-      .query({ q: "Нет совпадений" })
-      .expect(200);
-
-    expect(response.body).toEqual([]);
-    expect(prismaFindMany).not.toHaveBeenCalled();
-
-    const attempts = parseAttemptLogs(logs.messages());
-    expect(attempts).toEqual([
-      expect.objectContaining({
-        catalog: "google_books",
-        outcome: "success",
-        httpStatus: 200,
-        resultCount: 0,
-      }),
-    ]);
+    expect(attempts).toHaveLength(1);
+    expectAttempt(attempts[0], {
+      catalog: "google_books",
+      outcome: "success",
+      httpStatus: 200,
+      resultCount: 1,
+    });
   });
 });

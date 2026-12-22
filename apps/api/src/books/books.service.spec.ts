@@ -7,6 +7,8 @@ import {
   CATALOG_TIMEOUTS,
   DEFAULT_CATALOG_TIMEOUTS,
 } from "./catalog/catalog-timeouts";
+import { GoogleBooksCatalog } from "./catalog/google-books.catalog";
+import { OpenLibraryCatalog } from "./catalog/open-library.catalog";
 
 describe("BooksService", () => {
   let service: BooksService;
@@ -16,6 +18,8 @@ describe("BooksService", () => {
     const module = await Test.createTestingModule({
       providers: [
         BooksService,
+        GoogleBooksCatalog,
+        OpenLibraryCatalog,
         {
           provide: CATALOG_TIMEOUTS,
           useValue: DEFAULT_CATALOG_TIMEOUTS,

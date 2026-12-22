@@ -29,7 +29,7 @@ On an empty database, create a user with `POST /auth/register` using an email an
 
 Playwright starts the web app and the API. It creates a separate database in `book-db`, applies the migrations, and drops that database during teardown. If `book-db` is stopped and its published port is occupied, setup exits before starting it. If the test starts the container, it stops it during teardown.
 
-The scenario signs in through the web form, searches with a fixed Google Books response, and verifies that the saved book keeps its status and rating after reloading the library.
+The library scenario signs in through the web form, searches with a fixed Google Books response, and verifies that the saved book keeps its status and rating after reloading the library. The fallback scenario receives a `429` from Google Books, gets «Дюна» from Open Library, adds it to the library, and verifies that it is still present after reloading the library.
 
 ## Deployment
 
