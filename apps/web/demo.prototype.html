@@ -22,7 +22,10 @@ nav{gap:32px}
 nav button{height:74px;border-bottom:3px solid transparent;padding-top:3px}
 nav [aria-current]{border-color:currentColor}
 .tools{gap:8px}
-.tools>*{width:42px}
+.tools button{width:42px}
+.languages{display:flex;align-items:center;border:1px solid var(--line);border-radius:24px;padding:3px}
+.languages>*{display:grid;place-items:center;min-height:36px;width:42px;font:600 14px system-ui;border-radius:20px}
+.languages span{background:var(--ink);color:var(--paper)}
 .tools button,.filters button{border:1px solid var(--line);border-radius:24px}
 main{padding-top:32px}
 .label{font:600 12px Consolas,monospace;letter-spacing:1.2px;color:var(--accent);margin-bottom:10px}
@@ -75,9 +78,10 @@ input{width:100%;min-width:0;background:var(--panel);padding:0 15px;border:1px s
 .result p{font-size:14px}
 .stats .cover{width:75px}
 .stats .row{justify-content:flex-start}
-.bars{display:flex;justify-content:space-between;align-items:end;text-align:center;font-size:13px}
-.bars div{width:6%}
-.bars i{display:block;background:var(--green);border-radius:4px 4px 0 0;margin:4px auto;min-height:2px}
+.bars{display:grid;grid-template-columns:repeat(12,1fr);align-items:end;text-align:center;font-size:13px;row-gap:16px}
+.stats article{container-type:inline-size}
+@container(max-width:440px){.bars{grid-template-columns:repeat(6,1fr)}}
+.bars i{display:block;width:68%;background:var(--green);border-radius:4px 4px 0 0;margin:4px auto;min-height:2px}
 .genre{display:grid;grid-template-columns:42% 1fr 16px;gap:12px;align-items:center}
 .year{background:#203e34;color:#fff2cf;text-align:center;border-radius:14px;padding:32px 16px;margin:24px auto;max-width:540px;outline:1px solid #dcb476;outline-offset:-10px}
 .year .cover{width:24%;margin:22px auto}
@@ -96,8 +100,8 @@ main{padding-top:20px}
 .primary{padding:0 13px;font-size:14px}
 .metrics{gap:12px 16px;grid-template-columns:1fr 1fr;margin:18px 0;padding:14px 0}
 .metrics div{font-size:13px}.metrics b{font-size:26px}
-.filters{gap:4px;margin:18px 0;justify-content:space-between;flex-wrap:wrap}
-.filters button{font-size:13px;padding:0 10px}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0}
+.filters button{font-size:15px;min-height:46px;border-radius:10px;background:var(--panel)}
 .grid,.split .grid{grid-template-columns:repeat(2,1fr);gap:24px 18px}
 .stats,.split,.list .info{display:block}
 .stats article,.feature{margin-bottom:14px;padding:16px}
@@ -181,12 +185,12 @@ function search(){
  return `<h1>${find()}</h1><form><input type="search" aria-label="${t('Название или автор','Title or author')}"><button class="primary">${t('Найти','Search')}</button></form><p>${t('Поиск по семи образцовым книгам','Search the seven sample books')}</p><div class="results" aria-live="polite">${results()}</div>`
 }
 function stats(){
- const heading=`<div class="row"><h1>${t('Читательский год — 2026','2026 in books')}</h1>${button('preview',preview?t('К статистике','Back to stats'):t('Показать карточку года','Preview year in books'))}</div>`
+ const heading=`<div class="row"><h1>${t('Мой 2026 год в книгах','2026 in books')}</h1>${button('preview',preview?t('К статистике','Back to stats'):t('Показать карточку года','Preview year in books'))}</div>`
  if(preview)return heading+`<section class="year">BOOK TRACKER<h2>${t('Мой 2026 год в книгах','My 2026 in books')}</h2><b>12</b> ${t('книг','books')} · <b>${t('3 480','3,480')}</b> ${t('страниц','pages')}<p style="color:inherit">${t('Средняя оценка 4,3 · Фантастика','Average rating 4.3 · Sci-fi')}</p>${cover(1)}${t('Книга года','Book of the year')}<h3>${title(1)}</h3>★★★★★</section><center>${t('Только превью','Preview only')}</center>`
  return heading+`<div class="stats">
  <article><h2>${t('Цель года','Reading goal')} · 60%</h2><b>${t('12 из 20 книг','12 of 20 books')}</b>${track(60)}<p>${t('Осталось 8 книг · 22 дня до конца года','8 books to go · 22 days left')}</p></article>
  <article><div class="row">${cover(1)}<div><h2>${t('Книга года','Book of the year')}</h2><h3>${title(1)}</h3><p>${author(1)}</p><span class="stars">★★★★★</span></div></div></article>
- <article><h2>${t('Книги по месяцам','Books by month')}</h2><div class="bars">${[1,2,0,1,2,1,0,1,2,1,0,1].map((n,i)=>`<div>${n}<i style="height:${n*38}px"></i>${t('ЯФМАМИИАСОНД','JFMAMJJASOND')[i]}</div>`).join('')}</div></article>
+ <article><h2>${t('Прочитано по месяцам','Books read by month')}</h2><div class="bars">${[1,2,0,1,2,1,0,1,2,1,0,1].map((n,i)=>`<div>${n}<i style="height:${n*38}px"></i>${t('Янв Фев Мар Апр Май Июн Июл Авг Сен Окт Ноя Дек','Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec').split(' ')[i]}</div>`).join('')}</div></article>
  <article><h2>${t('Жанры','Genres')}</h2>${[5,3,2,2].map((n,i)=>`<div class="genre">${t(['Фантастика','Классика','Нон-фикшн','Детективы'],['Sci-fi','Classics','Nonfiction','Mystery'])[i]}${track(n*20)}${n}</div>`).join('')}</article></div>`
 }
 const pages={shelf,search,stats}
@@ -196,13 +200,13 @@ function render(){
  root.lang=t('ru','en')
  const dark=root.dataset.theme==='dark'
  if(location.hash!==route(en))location.replace(route(en))
- document.querySelector('header').innerHTML=`<div class="wrap"><div class="brand">${icon('M12 6Q7 2 2 4v15q5-2 10 2 5-4 10-2V4q-5-2-10 2v15M17 3v9l2-2 2 2V4')}Book Tracker</div><nav>${Object.keys(pages).map((k,i)=>`<button data-go="${k}" ${screen===k?'aria-current="page"':''}>${[t('Полка','Shelf'),find(),t('Статистика','Stats')][i]}</button>`).join('')}</nav><div class="tools"><a href="${route(!en)}" hreflang="${t('en','ru')}" data-go="lang">${t('EN','RU')}</a><button data-go="theme" aria-label="${t('Переключить тему','Switch theme')}" aria-pressed="${dark}">${icon(dark?'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1':'M21 13A9 9 0 1 1 11 3a8 8 0 0 0 10 10Z')}</button></div></div>`
+ document.querySelector('header').innerHTML=`<div class="wrap"><div class="brand">${icon('M12 6Q7 2 2 4v15q5-2 10 2 5-4 10-2V4q-5-2-10 2v15M17 3v9l2-2 2 2V4')}Book Tracker</div><nav>${Object.keys(pages).map((k,i)=>`<button data-go="${k}" ${screen===k?'aria-current="page"':''}>${[t('Полка','Shelf'),find(),t('Статистика','Stats')][i]}</button>`).join('')}</nav><div class="tools"><div class="languages">${['ru','en'].map(lang=>lang===root.lang?`<span aria-current="true">${lang.toUpperCase()}</span>`:`<a href="${route(!en)}" hreflang="${lang}" aria-label="${t('Перейти на английский','Switch to Russian')}" data-go="lang">${lang.toUpperCase()}</a>`).join('')}</div><button data-go="theme" aria-label="${t('Переключить тему','Switch theme')}" aria-pressed="${dark}">${icon(dark?'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1':'M21 13A9 9 0 1 1 11 3a8 8 0 0 0 10 10Z')}</button></div></div>`
  main.innerHTML='<div class="label">PROTOTYPE · '+t('образцовые данные','sample data')+'</div>'+pages[screen]()
  if(screen==='search'){
  const input=document.querySelector('input')
  input.value=query??title(0)
  input.oninput=()=>{query=input.value;document.querySelector('.results').innerHTML=results()}
- input.form.onsubmit=e=>{e.preventDefault();input.blur();document.querySelector('.results').innerHTML=results();document.querySelector('form+p').textContent=t('Найдено книг — ','Results — ')+document.querySelectorAll('.result').length}
+ input.form.onsubmit=e=>{e.preventDefault();input.blur();document.querySelector('.results').innerHTML=results();document.querySelector('form+p').textContent=t('Найдено книг · ','Results · ')+document.querySelectorAll('.result').length}
  }
  document.querySelector('aside').hidden=screen!=='shelf'
  document.querySelector('aside').innerHTML=`<button data-go="prev" aria-label="${t('Предыдущий вариант','Previous layout')}">←</button><span>${variant} · ${t({A:'Витрина',B:'Список',C:'Сейчас читаю'},{A:'Gallery',B:'List',C:'Reading now'})[variant]}</span><button data-go="next" aria-label="${t('Следующий вариант','Next layout')}">→</button>`
