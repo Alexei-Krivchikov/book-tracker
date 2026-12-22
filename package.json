@@ -11,12 +11,12 @@
   ],
   "scripts": {
     "dev:api": "npm run dev -w book-tracker-api",
-    "dev:web": "npm run dev -w book-tracker-ui",
+    "dev:web": "npm run dev -w book-tracker-ui -- --port 38470",
     "build": "npm run build:api && npm run build:web",
     "build:api": "npm run prisma:gen -w book-tracker-api && npm run build -w book-tracker-api",
     "build:web": "npm run build -w book-tracker-ui",
     "start:api": "npm run start:prod -w book-tracker-api",
-    "start:web": "npm run start -w book-tracker-ui",
+    "start:web": "npm run start -w book-tracker-ui -- --port 38470",
     "test:api": "npm run test -w book-tracker-api -- --runInBand",
     "test:e2e": "playwright test",
     "db:migrate": "npm run db:migrate -w book-tracker-api"
