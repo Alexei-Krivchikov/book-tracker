@@ -6,8 +6,8 @@ Search for books and keep a personal reading library.
 
 | Workspace | Stack | Local URL |
 | --- | --- | --- |
-| `apps/web` | Next.js and Auth.js | http://localhost:3000 |
-| `apps/api` | NestJS, Prisma and PostgreSQL | http://localhost:3001 |
+| `apps/web` | Next.js and Auth.js | http://localhost:38470 |
+| `apps/api` | NestJS, Prisma and PostgreSQL | http://localhost:38471 |
 
 ## Local setup
 
@@ -19,7 +19,7 @@ Search for books and keep a personal reading library.
 
 Run `npm run build` to compile both workspaces. Run `npm run test:api` for the API unit tests.
 
-On an empty database, create a user with `POST /auth/register` using an email and password. Then sign in through the web app. The API docs are available at [Swagger UI](http://localhost:3001/api).
+On an empty database, create a user with `POST /auth/register` using an email and password. Then sign in through the web app. The API docs are available at [Swagger UI](http://localhost:38471/api).
 
 ## Browser test
 

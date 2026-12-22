@@ -34,10 +34,10 @@ async function bootstrap() {
   );
   app.use(cookieParser());
   app.enableCors({
-    origin: process.env.UI_URL ?? "http://localhost:3000",
+    origin: process.env.UI_URL ?? "http://localhost:38470",
     credentials: true,
   });
 
-  await app.listen(process.env.PORT || 3001, "0.0.0.0");
+  await app.listen(process.env.PORT || 38471, "0.0.0.0");
 }
 bootstrap();
