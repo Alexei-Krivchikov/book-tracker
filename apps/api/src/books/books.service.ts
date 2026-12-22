@@ -1,9 +1,25 @@
-import { BadGatewayException, Injectable, Logger } from "@nestjs/common";
+import {
+  BadGatewayException,
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+} from "@nestjs/common";
 import { HttpService } from "@nestjs/axios";
 import { firstValueFrom } from "rxjs";
 import { PrismaService } from "../prisma/prisma.service";
 import { BookSearchResponseDto } from "./dto/search.dto";
-import { GoogleBook, GoogleBooksResponse } from "./types/google-book.type";
+import {
+  CatalogAttemptLog,
+  classifyCatalogError,
+  formatCatalogAttempt,
+} from "./catalog/catalog-diagnostics";
+import { CATALOG_TIMEOUTS } from "./catalog/catalog-timeouts";
+import type { CatalogTimeouts } from "./catalog/catalog-timeouts";
+import { parseGoogleBooksResponse } from "./catalog/google-books.parser";
+import { CatalogBook } from "./types/catalog-book.type";
+
+const GOOGLE_BOOKS_VOLUMES_URL = "https://www.googleapis.com/books/v1/volumes";
 
 @Injectable()
 export class BooksService {
@@ -12,97 +28,115 @@ export class BooksService {
   constructor(
     private readonly httpService: HttpService,
     private readonly prisma: PrismaService,
+    @Inject(CATALOG_TIMEOUTS)
+    private readonly timeouts: CatalogTimeouts,
   ) {}
 
-  async search(query: string, userId: string) {
+  async search(
+    query: string,
+    userId: string,
+  ): Promise<BookSearchResponseDto[]> {
     const startTime = Date.now();
     this.logger.log(`Searching books for user: ${userId}, query: "${query}"`);
 
-    try {
-      const key = process.env.GOOGLE_API_KEY
-        ? `&key=${process.env.GOOGLE_API_KEY}`
-        : "";
-      const url = `https://www.googleapis.com/books/v1/volumes?maxResults=10&langRestrict=ru&q=${encodeURIComponent(query)}${key}`;
+    const catalogBooks = await this.searchGoogleBooks(query);
 
-      this.logger.debug(`Google Books API URL: ${url}`);
-
-      const response = await firstValueFrom(
-        this.httpService.get<GoogleBooksResponse>(url),
-      );
-
-      const totalItems = response.data.totalItems || 0;
+    if (catalogBooks.length === 0) {
       this.logger.log(
-        `Google Books API returned ${totalItems} items for query: "${query}"`,
+        `Search completed in ${Date.now() - startTime}ms, returned 0 books`,
+      );
+      return [];
+    }
+
+    const userBookIds = await this.loadUserBookIds(userId);
+    const mappedBooks = this.withLibraryFlags(catalogBooks, userBookIds);
+
+    this.logger.log(
+      `Search completed in ${Date.now() - startTime}ms, returned ${mappedBooks.length} books`,
+    );
+
+    return mappedBooks;
+  }
+
+  private async searchGoogleBooks(query: string): Promise<CatalogBook[]> {
+    const apiKey = process.env.GOOGLE_API_KEY;
+    if (!apiKey) {
+      this.logger.warn(
+        "GOOGLE_API_KEY is not set; Google Books requests will run without an API key",
+      );
+    }
+
+    const startedAt = Date.now();
+
+    try {
+      const response = await firstValueFrom(
+        this.httpService.get<unknown>(GOOGLE_BOOKS_VOLUMES_URL, {
+          params: {
+            maxResults: 10,
+            langRestrict: "ru",
+            q: query,
+            ...(apiKey ? { key: apiKey } : {}),
+          },
+          timeout: this.timeouts.googleBooksMs,
+        }),
       );
 
-      if (totalItems === 0) {
-        this.logger.warn(`No books found for query: "${query}"`);
-        return [];
-      }
+      const books = parseGoogleBooksResponse(response.data);
 
+      this.logCatalogAttempt({
+        catalog: "google_books",
+        outcome: "success",
+        httpStatus: response.status,
+        durationMs: Date.now() - startedAt,
+        resultCount: books.length,
+      });
+
+      return books;
+    } catch (error) {
+      this.logCatalogAttempt({
+        catalog: "google_books",
+        outcome: "failure",
+        ...classifyCatalogError(error),
+        durationMs: Date.now() - startedAt,
+        resultCount: 0,
+      });
+
+      throw new BadGatewayException("Book catalog is temporarily unavailable");
+    }
+  }
+
+  private logCatalogAttempt(attempt: CatalogAttemptLog) {
+    this.logger.log(formatCatalogAttempt(attempt));
+  }
+
+  private async loadUserBookIds(userId: string): Promise<Set<string>> {
+    try {
       const userBooks = await this.prisma.userBook.findMany({
         where: { userId },
         select: { externalId: true },
       });
 
-      const userBookIds = new Set(
-        userBooks.map((book) => book.externalId).filter((id) => id !== null),
+      return new Set(
+        userBooks
+          .map((book) => book.externalId)
+          .filter((id): id is string => id !== null),
       );
-
-      this.logger.debug(`User has ${userBookIds.size} books in library`);
-
-      const mappedBooks = this.mapBooks(response.data.items || [], userBookIds);
-
-      const duration = Date.now() - startTime;
-      this.logger.log(
-        `Search completed in ${duration}ms, returned ${mappedBooks.length} books`,
-      );
-
-      return mappedBooks;
-    } catch (e) {
-      const duration = Date.now() - startTime;
+    } catch {
       this.logger.error(
-        `Google Books API error after ${duration}ms: ${e.message}`,
+        "Database error while loading the user's library for book search",
       );
-
-      if (e.response) {
-        this.logger.error(`API Response status: ${e.response.status}`);
-        this.logger.error(
-          `API Response data: ${JSON.stringify(e.response.data)}`,
-        );
-      }
-
-      throw new BadGatewayException("Google Books API error");
+      throw new InternalServerErrorException("Book search failed");
     }
   }
 
-  private mapBooks(
-    items: GoogleBook[],
+  private withLibraryFlags(
+    books: CatalogBook[],
     userBookIds: Set<string>,
   ): BookSearchResponseDto[] {
-    this.logger.debug(`Mapping ${items.length} books from Google API`);
-
-    const mappedBooks = items.map((item) => {
-      const volume = item.volumeInfo;
-
-      const book = {
-        externalId: item.id,
-        title: volume.title,
-        authors: volume.authors || [],
-        description: volume.description,
-        cover: volume.imageLinks?.thumbnail,
-        publishedDate: volume.publishedDate,
-        isAdded: userBookIds.has(item.id),
-      };
-
-      if (book.isAdded) {
-        this.logger.debug(
-          `Book already in library: ${book.title} (${book.externalId})`,
-        );
-      }
-
-      return book;
-    });
+    const mappedBooks = books.map((book) => ({
+      ...book,
+      isAdded: userBookIds.has(book.externalId),
+    }));
 
     const addedCount = mappedBooks.filter((book) => book.isAdded).length;
     this.logger.debug(

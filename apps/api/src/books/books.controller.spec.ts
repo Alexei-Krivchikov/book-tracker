@@ -8,6 +8,10 @@ import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { PrismaService } from "../prisma/prisma.service";
 import { BooksController } from "./books.controller";
 import { BooksService } from "./books.service";
+import {
+  CATALOG_TIMEOUTS,
+  DEFAULT_CATALOG_TIMEOUTS,
+} from "./catalog/catalog-timeouts";
 
 describe("BooksController", () => {
   let app: INestApplication<App>;
@@ -17,6 +21,10 @@ describe("BooksController", () => {
       controllers: [BooksController],
       providers: [
         BooksService,
+        {
+          provide: CATALOG_TIMEOUTS,
+          useValue: DEFAULT_CATALOG_TIMEOUTS,
+        },
         {
           provide: HttpService,
           useValue: {
