@@ -61,30 +61,7 @@ A modern backend API for managing books, users and personal libraries.
 
 ## 🚀 Getting Started
 
-Install dependencies:
-yarn install
-
-Start development server:
-yarn dev
-
-Open API:
-http://localhost:3001
-
----
-
-## 🗄 Database
-
-Start database (Docker):
-yarn db:up
-
-Stop database:
-yarn db:stop
-
-Run migrations:
-yarn prisma:migrate
-
-Generate Prisma client:
-yarn prisma:gen
+Follow the [monorepo setup](../../README.md#local-setup) to install dependencies, configure PostgreSQL and start the API.
 
 ---
 

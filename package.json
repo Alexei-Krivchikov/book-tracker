@@ -1,0 +1,23 @@
+{
+  "name": "book-tracker",
+  "private": true,
+  "packageManager": "npm@11.11.1",
+  "engines": {
+    "node": "24.x"
+  },
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w book-tracker-api",
+    "dev:web": "npm run dev -w book-tracker-ui",
+    "build": "npm run build:api && npm run build:web",
+    "build:api": "npm run prisma:gen -w book-tracker-api && npm run build -w book-tracker-api",
+    "build:web": "npm run build -w book-tracker-ui",
+    "start:api": "npm run start:prod -w book-tracker-api",
+    "start:web": "npm run start -w book-tracker-ui",
+    "test:api": "npm run test -w book-tracker-api -- --runInBand",
+    "db:migrate": "npm run db:migrate -w book-tracker-api"
+  }
+}

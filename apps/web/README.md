@@ -59,23 +59,7 @@ A modern application for searching books and building a personal library.
 
 ## 🚀 Getting Started
 
-Install dependencies:
-
-```bash
-bun install
-```
-
-Run development server:
-
-```bash
-bun run dev
-```
-
-Open:
-
-```txt
-http://localhost:3000
-```
+Follow the [monorepo setup](../../README.md#local-setup) to install dependencies, configure authentication and start the web app.
 
 ---
 

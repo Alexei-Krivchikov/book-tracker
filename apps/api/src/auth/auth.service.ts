@@ -54,9 +54,6 @@ export class AuthService {
     });
 
     this.logger.log(`User logged in successfully: ${user.email} (${user.id})`);
-    this.logger.debug(
-      `Tokens generated - Access: ${accessToken.substring(0, 20)}..., Refresh: ${refreshToken.substring(0, 20)}...`,
-    );
 
     return {
       user,
@@ -86,6 +83,11 @@ export class AuthService {
         email,
         password: hashedPassword,
       },
+      select: {
+        id: true,
+        email: true,
+        createdAt: true,
+      },
     });
 
     this.logger.log(`User registered successfully: ${user.email} (${user.id})`);
@@ -110,10 +112,6 @@ export class AuthService {
         {
           expiresIn: "60m",
         },
-      );
-
-      this.logger.debug(
-        `New access token generated: ${accessToken.substring(0, 20)}...`,
       );
 
       return {
