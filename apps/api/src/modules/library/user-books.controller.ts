@@ -10,9 +10,9 @@ import {
 } from "@nestjs/common";
 import { UserBooksService } from "./user-books.service";
 import { AddUserBookDto } from "./dto/add-user-book.dto";
-import { JwtAuthGuard } from "../auth/jwt-auth.guard";
+import { JwtAuthGuard } from "../../auth/jwt-auth.guard";
 import { UpdateUserBookDto } from "./dto/update-user-book.dto";
-import { CurrentUser } from "../common/decorators/current-user.decorator";
+import { CurrentUser } from "../../common/decorators/current-user.decorator";
 
 import {
   ApiBearerAuth,

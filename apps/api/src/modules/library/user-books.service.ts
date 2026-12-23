@@ -5,7 +5,7 @@ import {
   Logger,
 } from "@nestjs/common";
 import { AddUserBookDto } from "./dto/add-user-book.dto";
-import { PrismaService } from "../prisma/prisma.service";
+import { PrismaService } from "../../prisma/prisma.service";
 import { UpdateUserBookDto } from "./dto/update-user-book.dto";
 import { UserBook } from "@prisma/client";
 

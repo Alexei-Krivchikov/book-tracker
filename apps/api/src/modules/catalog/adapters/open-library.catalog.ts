@@ -6,8 +6,8 @@ import {
   type CatalogAttemptLog,
   formatCatalogAttempt,
 } from "./catalog-diagnostics";
-import { CATALOG_TIMEOUTS } from "./catalog-timeouts";
-import type { CatalogTimeouts } from "./catalog-timeouts";
+import { CATALOG_TIMEOUTS } from "../catalog-timeouts";
+import type { CatalogTimeouts } from "../catalog-timeouts";
 import { parseOpenLibraryResponse } from "./open-library.parser";
 import type { CatalogBook } from "../types/catalog-book.type";
 
