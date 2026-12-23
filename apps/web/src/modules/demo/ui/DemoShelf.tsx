@@ -1,9 +1,9 @@
 "use client";
 
-import { bookMessages } from "@entities/demo-book/model/messages";
-import { SampleBookCard } from "@entities/demo-book/ui/SampleBookCard";
+import { bookMessages } from "../model/book-messages";
+import { SampleBookCard } from "./SampleBookCard";
 import { otherLocale, type Locale } from "@shared/config/locale";
-import { shelfMessages } from "../model/messages";
+import { shelfMessages } from "../model/shelf-messages";
 import { formatMessage } from "@shared/i18n/formatMessage";
 import { LocalizedText } from "@shared/i18n/LocalizedText";
 

@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { sampleBooks } from "@entities/demo-book/model/sample-books";
-import { SampleBookCard } from "@entities/demo-book/ui/SampleBookCard";
-
+import { DemoShelfSampleCard } from "@modules/demo";
 import { showcasePath } from "@shared/config/locale";
 
 import styles from "./design-kit.module.scss";
@@ -51,7 +49,7 @@ export default function DesignKit() {
               aria-label="Reading progress"
             />
             <div className={styles.book}>
-              <SampleBookCard book={sampleBooks[0]} locale="en" />
+              <DemoShelfSampleCard locale="en" />
             </div>
             <Link href={showcasePath("en", "demo")} className="paper-link">
               View sample shelf

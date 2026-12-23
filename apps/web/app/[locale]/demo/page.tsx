@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 
-import { DemoShelf } from "@features/demo-shelf/ui/DemoShelf";
+import { DemoShelf } from "@modules/demo";
+import { shelfMessages } from "@modules/demo/copy";
 import { isLocale } from "@shared/config/locale";
-import { shelfMessages } from "@features/demo-shelf/model/messages";
 import { localizedMetadata } from "@shared/i18n/metadata";
 
 type Props = { params: Promise<{ locale: string }> };

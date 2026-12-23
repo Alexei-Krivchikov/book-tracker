@@ -1,5 +1,5 @@
 import { otherLocale, type Locale } from "@shared/config/locale";
-import { bookMessages } from "../model/messages";
+import { bookMessages } from "../model/book-messages";
 import { formatMessage } from "@shared/i18n/formatMessage";
 import { LocalizedText } from "@shared/i18n/LocalizedText";
 

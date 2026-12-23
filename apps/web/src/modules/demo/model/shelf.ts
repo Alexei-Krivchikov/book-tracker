@@ -1,4 +1,4 @@
-import { sampleBooks } from "@entities/demo-book/model/sample-books";
+import { sampleBooks } from "./sample-books";
 
 export const shelfFilters = ["all", "reading", "read", "planned"] as const;
 export type ShelfFilter = (typeof shelfFilters)[number];
