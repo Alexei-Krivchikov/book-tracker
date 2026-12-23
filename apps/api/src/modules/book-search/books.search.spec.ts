@@ -1,20 +1,17 @@
-import { HttpModule } from "@nestjs/axios";
 import { ExecutionContext, INestApplication, Logger } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
+import type { Request } from "express";
 import nock from "nock";
 import request from "supertest";
 import { App } from "supertest/types";
-import { JwtAuthGuard } from "../auth/jwt-auth.guard";
-import { PrismaService } from "../prisma/prisma.service";
-import { BooksController } from "./books.controller";
-import { BooksService } from "./books.service";
+import { JwtAuthGuard } from "../../auth/jwt-auth.guard";
+import { PrismaService } from "../../prisma/prisma.service";
 import {
   CATALOG_TIMEOUTS,
-  CatalogTimeouts,
   DEFAULT_CATALOG_TIMEOUTS,
-} from "./catalog/catalog-timeouts";
-import { GoogleBooksCatalog } from "./catalog/google-books.catalog";
-import { OpenLibraryCatalog } from "./catalog/open-library.catalog";
+  type CatalogTimeouts,
+} from "../catalog";
+import { BookSearchModule } from "./book-search.module";
 
 const GOOGLE_BOOKS_URL = "https://www.googleapis.com";
 const OPEN_LIBRARY_URL = "https://openlibrary.org";
@@ -125,26 +122,22 @@ describe("GET /books/search catalog fallback", () => {
     prismaFindMany = jest.fn().mockResolvedValue([]);
 
     const module = await Test.createTestingModule({
-      imports: [HttpModule],
-      controllers: [BooksController],
-      providers: [
-        BooksService,
-        GoogleBooksCatalog,
-        OpenLibraryCatalog,
-        { provide: CATALOG_TIMEOUTS, useValue: timeouts },
-        {
-          provide: PrismaService,
-          useValue: { userBook: { findMany: prismaFindMany } },
-        },
-      ],
+      imports: [BookSearchModule],
     })
+      .overrideProvider(CATALOG_TIMEOUTS)
+      .useValue(timeouts)
+      .overrideProvider(PrismaService)
+      .useValue({ userBook: { findMany: prismaFindMany } })
       .overrideGuard(JwtAuthGuard)
       .useValue({
         canActivate(context: ExecutionContext) {
           const request = context
             .switchToHttp()
-            .getRequest<{ user?: { userId: string } }>();
-          request.user = { userId: "reader" };
+            .getRequest<Request & { user?: { userId: string } }>();
+          const userId = request.headers["x-test-reader"];
+          request.user = {
+            userId: typeof userId === "string" ? userId : "reader",
+          };
           return true;
         },
       })
@@ -678,6 +671,42 @@ describe("GET /books/search catalog fallback", () => {
         authors: [],
         isAdded: false,
       },
+    ]);
+  });
+
+  it("marks the same result only for the reader who saved it", async () => {
+    process.env.GOOGLE_API_KEY = SECRET_KEY;
+    nock(GOOGLE_BOOKS_URL)
+      .get("/books/v1/volumes")
+      .query(true)
+      .twice()
+      .reply(
+        200,
+        googleSuccess([{ id: "solaris", volumeInfo: { title: "Солярис" } }]),
+      );
+    prismaFindMany.mockImplementation(
+      ({ where }: { where: { userId: string } }) =>
+        Promise.resolve(
+          where.userId === "owner" ? [{ externalId: "solaris" }] : [],
+        ),
+    );
+
+    const saved = await request(app.getHttpServer())
+      .get("/books/search")
+      .set("x-test-reader", "owner")
+      .query({ q: "Солярис" })
+      .expect(200);
+    const unsaved = await request(app.getHttpServer())
+      .get("/books/search")
+      .set("x-test-reader", "visitor")
+      .query({ q: "Солярис" })
+      .expect(200);
+
+    expect(saved.body).toEqual([
+      { externalId: "solaris", title: "Солярис", authors: [], isAdded: true },
+    ]);
+    expect(unsaved.body).toEqual([
+      { externalId: "solaris", title: "Солярис", authors: [], isAdded: false },
     ]);
   });
 

@@ -4,7 +4,7 @@
 
 ## Целевая архитектура
 
-Решения приняты в [#13](https://github.com/Alexei-Krivchikov/book-tracker/issues/13). Переход разбит на сценарии из [продуктового плана](product/plan.md). [Текущая реализация](#текущая-реализация) учитывает выделение модуля Demo в #15.
+Решения приняты в [#13](https://github.com/Alexei-Krivchikov/book-tracker/issues/13). Переход разбит на сценарии из [продуктового плана](product/plan.md). [Текущая реализация](#текущая-реализация) учитывает выделение Demo в #15 и разделение Catalog и Library в #16.
 
 ```mermaid
 flowchart LR
@@ -57,7 +57,7 @@ flowchart TD
 | Statistics, Phase 1 | Получить показатели за период и прогресс цели | Агрегация данных чтения через интерфейс Library |
 | YearCard, Phase 1 | Получить превью или экспорт по готовым показателям | Представление данных и отрисовка карточки |
 
-Например, серверный сценарий поиска объединяет результаты Catalog с ответом Library по `externalId` и возвращает `isAdded`. Сегодня [BooksService](../apps/api/src/books/books.service.ts) читает Prisma напрямую. При переходе переносим чтение идентификаторов в Library, сохраняя различие между пустой выдачей, ошибкой каталога и ошибкой БД.
+Серверный сценарий BookSearch объединяет результаты Catalog с ответом Library по `externalId` и возвращает `isAdded`. Catalog отвечает за выбор источника, Library — за чтение данных читателя. [Сценарий поиска](../apps/api/src/modules/book-search/books.service.ts)
 
 ### Состояние и согласованность
 
@@ -109,21 +109,21 @@ flowchart TD
 
 ### Поиск в личном кабинете
 
-1. При входе Auth.js передаёт учётные данные в `POST /auth/login`. Для последующих запросов к защищённым маршрутам `clientFetch` берёт access token из сессии и отправляет его как Bearer token. Контроллер поиска получает идентификатор читателя из проверенного JWT. [Конфигурация входа](../apps/web/src/shared/auth/config.ts) · [clientFetch](../apps/web/src/shared/api/clientFetch.ts) · [Контроллер поиска](../apps/api/src/books/books.controller.ts)
-2. По одному вызову `GET /books/search?q=…` клиент получает список книг с признаком `isAdded`. За этим интерфейсом [модуль поиска](../apps/api/src/books/books.service.ts) выбирает каталог и, для непустой выдачи, сопоставляет внешние идентификаторы с записями текущего читателя.
-3. Место подстановки каталога (seam) — [BookCatalog](../apps/api/src/books/catalog/book-catalog.ts). Два адаптера реализуют `search(query)` и приводят ответы к типу `CatalogBook[]`. Сначала вызывается Google Books. Пустая выдача завершает поиск. При ошибке выполняется одна попытка через Open Library. Если оба запроса завершились ошибкой, клиент получает HTTP 502. Сбой чтения библиотеки при вычислении `isAdded` даёт HTTP 500. [Адаптеры и парсеры](../apps/api/src/books/catalog) · [ADR 003](adr/003-book-catalog-fallback.md)
+1. При входе Auth.js передаёт учётные данные в `POST /auth/login`. Для последующих запросов к защищённым маршрутам `clientFetch` берёт access token из сессии и отправляет его как Bearer token. Контроллер поиска получает идентификатор читателя из проверенного JWT. [Конфигурация входа](../apps/web/src/shared/auth/config.ts) · [clientFetch](../apps/web/src/shared/api/clientFetch.ts) · [Контроллер поиска](../apps/api/src/modules/book-search/books.controller.ts)
+2. По одному вызову `GET /books/search?q=…` клиент получает список книг с признаком `isAdded`. Модуль BookSearch вызывает `CatalogService.search(query)`. Для непустой выдачи он запрашивает у Library набор идентификаторов текущего читателя через `LibraryBookLookup.findSavedExternalIds(userId)` и по нему выставляет `isAdded`. [BookSearch](../apps/api/src/modules/book-search/books.service.ts) · [Интерфейс чтения Library](../apps/api/src/modules/library/library-book-lookup.ts)
+3. Место подстановки каталога (seam) — [BookCatalog](../apps/api/src/modules/catalog/adapters/book-catalog.ts). Два адаптера реализуют `search(query)` и приводят ответы к типу `CatalogBook[]`. Сначала вызывается Google Books. Пустая выдача завершает поиск. При ошибке выполняется одна попытка через Open Library. Если оба запроса завершились ошибкой, клиент получает HTTP 502. Сбой чтения библиотеки при вычислении `isAdded` даёт HTTP 500. [Адаптеры и парсеры](../apps/api/src/modules/catalog/adapters) · [ADR 003](adr/003-book-catalog-fallback.md)
 
 ### Запись в личную библиотеку
 
-Добавление проходит через `POST /user-books`. Клиент передаёт `externalId` и метаданные выбранной книги. Модуль библиотеки получает владельца из контекста входа, проверяет повторное добавление и сохраняет запись через Prisma. Уникальность пары `userId + externalId` закреплена в PostgreSQL. У Google Books и Open Library разные пространства идентификаторов, поэтому одно произведение из двух каталогов может дать две записи. [Контроллер библиотеки](../apps/api/src/user-books/user-books.controller.ts) · [Схема данных](../apps/api/prisma/schema.prisma)
+Добавление проходит через `POST /user-books`. Клиент передаёт `externalId` и метаданные выбранной книги. Модуль библиотеки получает владельца из контекста входа, проверяет повторное добавление и сохраняет запись через Prisma. Уникальность пары `userId + externalId` закреплена в PostgreSQL. У Google Books и Open Library разные пространства идентификаторов, поэтому одно произведение из двух каталогов может дать две записи. [Контроллер библиотеки](../apps/api/src/modules/library/user-books.controller.ts) · [Схема данных](../apps/api/prisma/schema.prisma)
 
-После сохранения клиент использует внутренний `UserBook.id` для `PATCH /user-books/:id` и `DELETE /user-books/:id`. Обе операции учитывают владельца и возвращают 404, если у читателя нет такой записи. При повторном открытии полки `GET /user-books` читает сохранённые метаданные, статус и оценку из базы без обращения к каталогу. [Модуль библиотеки](../apps/api/src/user-books/user-books.service.ts) · [Клиентские операции](../apps/web/src/entities/user-book/api)
+После сохранения клиент использует внутренний `UserBook.id` для `PATCH /user-books/:id` и `DELETE /user-books/:id`. Обе операции учитывают владельца и возвращают 404, если у читателя нет такой записи. При повторном открытии полки `GET /user-books` читает сохранённые метаданные, статус и оценку из базы без обращения к каталогу. [Модуль библиотеки](../apps/api/src/modules/library/user-books.service.ts) · [Клиентские операции](../apps/web/src/entities/user-book/api)
 
 ### Где проверить изменение
 
 | Если меняется | Проверка через интерфейс |
 | --- | --- |
 | Срок жизни фильтра, локализованные ссылки, тема | [Публичные сценарии](../tests/showcase/public.spec.ts) проходят маршруты витрины в браузере |
-| Выбор каталога или обработка ошибок | [Тесты поиска](../apps/api/src/books/books.search.spec.ts) проверяют ответы модуля. [Сценарии состояний поиска](../tests/e2e/search-states.spec.ts) проверяют, что увидит читатель |
+| Выбор каталога или обработка ошибок | [Тесты поиска](../apps/api/src/modules/book-search/books.search.spec.ts) проверяют ответы модуля. [Сценарии состояний поиска](../tests/e2e/search-states.spec.ts) проверяют, что увидит читатель |
 | Связь поисковой выдачи с сохранённой книгой | [Сценарий резервного каталога](../tests/e2e/catalog-fallback.spec.ts) проходит от отказа Google Books до повторного открытия полки |
 | Сохранение статуса и оценки | [Сценарий библиотеки](../tests/e2e/library.spec.ts) проверяет результат после перезагрузки через реальные web, NestJS и отдельную базу в контейнере `book-db`. Внешний каталог отвечает фиксированными данными. [ADR 002](adr/002-library-browser-test.md) |

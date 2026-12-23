@@ -1,14 +1,9 @@
 import { HttpService } from "@nestjs/axios";
 import { Test } from "@nestjs/testing";
 import { of } from "rxjs";
-import { PrismaService } from "../prisma/prisma.service";
+import { PrismaService } from "../../prisma/prisma.service";
+import { BookSearchModule } from "./book-search.module";
 import { BooksService } from "./books.service";
-import {
-  CATALOG_TIMEOUTS,
-  DEFAULT_CATALOG_TIMEOUTS,
-} from "./catalog/catalog-timeouts";
-import { GoogleBooksCatalog } from "./catalog/google-books.catalog";
-import { OpenLibraryCatalog } from "./catalog/open-library.catalog";
 
 describe("BooksService", () => {
   let service: BooksService;
@@ -16,27 +11,17 @@ describe("BooksService", () => {
 
   beforeEach(async () => {
     const module = await Test.createTestingModule({
-      providers: [
-        BooksService,
-        GoogleBooksCatalog,
-        OpenLibraryCatalog,
-        {
-          provide: CATALOG_TIMEOUTS,
-          useValue: DEFAULT_CATALOG_TIMEOUTS,
+      imports: [BookSearchModule],
+    })
+      .overrideProvider(HttpService)
+      .useValue({ get })
+      .overrideProvider(PrismaService)
+      .useValue({
+        userBook: {
+          findMany: jest.fn().mockResolvedValue([{ externalId: "solaris" }]),
         },
-        { provide: HttpService, useValue: { get } },
-        {
-          provide: PrismaService,
-          useValue: {
-            userBook: {
-              findMany: jest
-                .fn()
-                .mockResolvedValue([{ externalId: "solaris" }]),
-            },
-          },
-        },
-      ],
-    }).compile();
+      })
+      .compile();
 
     service = module.get(BooksService);
   });

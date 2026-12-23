@@ -1,24 +1,20 @@
 import {
-  BadGatewayException,
   Injectable,
   InternalServerErrorException,
   Logger,
 } from "@nestjs/common";
-import { PrismaService } from "../prisma/prisma.service";
+
+import { CatalogService, type CatalogBook } from "../catalog";
+import { LibraryBookLookup } from "../library";
 import { BookSearchResponseDto } from "./dto/search.dto";
-import { CatalogError } from "./catalog/book-catalog";
-import { GoogleBooksCatalog } from "./catalog/google-books.catalog";
-import { OpenLibraryCatalog } from "./catalog/open-library.catalog";
-import type { CatalogBook } from "./types/catalog-book.type";
 
 @Injectable()
 export class BooksService {
   private readonly logger = new Logger(BooksService.name);
 
   constructor(
-    private readonly googleBooksCatalog: GoogleBooksCatalog,
-    private readonly openLibraryCatalog: OpenLibraryCatalog,
-    private readonly prisma: PrismaService,
+    private readonly catalog: CatalogService,
+    private readonly library: LibraryBookLookup,
   ) {}
 
   async search(
@@ -28,7 +24,7 @@ export class BooksService {
     const startTime = Date.now();
     this.logger.log(`Searching books for user: ${userId}, query: "${query}"`);
 
-    const catalogBooks = await this.searchCatalog(query);
+    const catalogBooks = await this.catalog.search(query);
 
     if (catalogBooks.length === 0) {
       this.logger.log(
@@ -47,36 +43,9 @@ export class BooksService {
     return mappedBooks;
   }
 
-  private async searchCatalog(query: string): Promise<CatalogBook[]> {
+  private async loadUserBookIds(userId: string): Promise<ReadonlySet<string>> {
     try {
-      return await this.googleBooksCatalog.search(query);
-    } catch (error) {
-      if (error instanceof CatalogError && error.failureType === "unknown") {
-        this.logger.warn(
-          "Google Books request failed with an unknown error; trying Open Library",
-        );
-      }
-    }
-
-    try {
-      return await this.openLibraryCatalog.search(query);
-    } catch {
-      throw new BadGatewayException("Book catalog is temporarily unavailable");
-    }
-  }
-
-  private async loadUserBookIds(userId: string): Promise<Set<string>> {
-    try {
-      const userBooks = await this.prisma.userBook.findMany({
-        where: { userId },
-        select: { externalId: true },
-      });
-
-      return new Set(
-        userBooks
-          .map((book) => book.externalId)
-          .filter((id): id is string => id !== null),
-      );
+      return await this.library.findSavedExternalIds(userId);
     } catch {
       this.logger.error(
         "Database error while loading the user's library for book search",
@@ -87,7 +56,7 @@ export class BooksService {
 
   private withLibraryFlags(
     books: CatalogBook[],
-    userBookIds: Set<string>,
+    userBookIds: ReadonlySet<string>,
   ): BookSearchResponseDto[] {
     const mappedBooks = books.map((book) => ({
       ...book,

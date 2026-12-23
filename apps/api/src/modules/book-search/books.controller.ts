@@ -1,7 +1,7 @@
 import { Controller, Get, Query, UseGuards } from "@nestjs/common";
 import { BooksService } from "./books.service";
-import { JwtAuthGuard } from "../auth/jwt-auth.guard";
-import { CurrentUser } from "../common/decorators/current-user.decorator";
+import { JwtAuthGuard } from "../../auth/jwt-auth.guard";
+import { CurrentUser } from "../../common/decorators/current-user.decorator";
 
 import {
   ApiBearerAuth,

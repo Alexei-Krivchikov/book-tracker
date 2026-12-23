@@ -6,8 +6,8 @@ import {
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { App } from "supertest/types";
-import { JwtAuthGuard } from "../auth/jwt-auth.guard";
-import { PrismaService } from "../prisma/prisma.service";
+import { JwtAuthGuard } from "../../auth/jwt-auth.guard";
+import { PrismaService } from "../../prisma/prisma.service";
 import { UserBooksController } from "./user-books.controller";
 import { UserBooksService } from "./user-books.service";
 
