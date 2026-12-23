@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AddUserBookDto, UserBookStatus } from "@entities/user-book/model/models";
+import { NewUserBook, UserBookStatus } from "@entities/user-book/model/models";
 import { addUserBook, deleteUserBook, updateUserBook } from "@entities/user-book/api";
 import { userBookKeys } from "@entities/user-book/model/keys";
 import { mutationKeys } from "@shared/model/mutationKeys";
@@ -8,7 +8,7 @@ export const useAddUserBookMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (dto: AddUserBookDto) => addUserBook(dto),
+    mutationFn: (book: NewUserBook) => addUserBook(book),
     mutationKey: [userBookKeys.all, mutationKeys.add],
     onSuccess: () => {
       void queryClient.invalidateQueries({

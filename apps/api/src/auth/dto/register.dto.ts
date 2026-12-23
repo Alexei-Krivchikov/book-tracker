@@ -3,6 +3,7 @@ import { ApiProperty } from "@nestjs/swagger";
 
 export class RegisterDto {
   @ApiProperty({
+    format: "email",
     example: "user@mail.com",
     description: "User email",
   })

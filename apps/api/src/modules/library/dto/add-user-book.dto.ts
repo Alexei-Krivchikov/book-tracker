@@ -18,8 +18,9 @@ export class AddUserBookDto {
   @IsString()
   title: string;
 
-  @ApiPropertyOptional({
+  @ApiProperty({
     example: "M6rFDQAAQBAJ",
+    minLength: 1,
     description: "External provider ID (Google Books etc.)",
   })
   @IsOptional()
@@ -36,15 +37,18 @@ export class AddUserBookDto {
   authors: string[];
 
   @ApiPropertyOptional({
+    type: "string",
+    nullable: true,
     example: "https://books.google.com/cover.jpg",
     description: "Book cover URL",
   })
   @IsOptional()
   @IsString()
-  cover?: string;
+  cover?: string | null;
 
   @ApiProperty({
     enum: UserBookStatus,
+    enumName: "UserBookStatus",
     example: UserBookStatus.PLANNED,
     description: "Current reading status",
   })
@@ -52,22 +56,26 @@ export class AddUserBookDto {
   status: UserBookStatus;
 
   @ApiPropertyOptional({
-    example: 8,
-    description: "Book rating from 1 to 10",
+    type: "integer",
+    nullable: true,
+    example: 4,
+    description: "Book rating from 1 to 5",
     minimum: 1,
-    maximum: 10,
+    maximum: 5,
   })
   @IsOptional()
   @IsInt()
   @Min(1)
-  @Max(10)
-  rating?: number;
+  @Max(5)
+  rating?: number | null;
 
   @ApiPropertyOptional({
+    type: "string",
+    nullable: true,
     example: "A fantasy novel about a young wizard.",
     description: "Book description",
   })
   @IsOptional()
   @IsString()
-  description?: string;
+  description?: string | null;
 }

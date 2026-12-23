@@ -5,6 +5,7 @@ import { ApiPropertyOptional } from "@nestjs/swagger";
 export class UpdateUserBookDto {
   @ApiPropertyOptional({
     enum: UserBookStatus,
+    enumName: "UserBookStatus",
     example: UserBookStatus.READING,
     description: "Updated reading status",
   })
@@ -13,8 +14,10 @@ export class UpdateUserBookDto {
   status?: UserBookStatus;
 
   @ApiPropertyOptional({
+    type: "integer",
+    nullable: true,
     example: 4,
-    description: "Updated book rating from 1 to 10",
+    description: "Updated book rating from 1 to 5",
     minimum: 1,
     maximum: 5,
   })
@@ -22,5 +25,5 @@ export class UpdateUserBookDto {
   @IsInt()
   @Min(1)
   @Max(5)
-  rating?: number;
+  rating?: number | null;
 }
