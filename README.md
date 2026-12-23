@@ -2,6 +2,8 @@
 
 Search for books and keep a personal reading library.
 
+[Архитектура Book Tracker](docs/architecture.md)
+
 [Web app](https://book-tracker-ten-swart.vercel.app) · [API docs](https://book-tracker-monorepo-api.onrender.com/api)
 
 | Workspace | Stack | Local URL |
