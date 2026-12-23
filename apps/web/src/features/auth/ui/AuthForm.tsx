@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { useForm } from "react-hook-form";
@@ -9,82 +9,77 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Input } from "@shared/ui/input";
 import { Button } from "@shared/ui/button";
 import { registerUser } from "@entities/user/api/registerUser";
+import { ApiError } from "@shared/api/api-error";
+import { errorMessage, fieldErrorMessage } from "@shared/api/error-messages";
+import { defaultLocale, type Locale } from "@shared/config/locale";
+import { readSignInError } from "@shared/auth/sign-in-error";
 
 type Mode = "login" | "register";
 
-const authSchema = z.object({
-  email: z.email("Некорректный email"),
-  password: z.string().min(6, "Минимум 6 символов").max(100, "Слишком длинный пароль"),
-});
+function authSchema(locale: Locale) {
+  return z.object({
+    email: z.email(fieldErrorMessage("INVALID_EMAIL", locale)),
+    password: z
+      .string()
+      .min(6, fieldErrorMessage("TOO_SHORT", locale))
+      .max(100, fieldErrorMessage("TOO_LONG", locale)),
+  });
+}
 
-type AuthFormValues = z.infer<typeof authSchema>;
+type AuthFormValues = z.infer<ReturnType<typeof authSchema>>;
 
-export const AuthForm = () => {
+export const AuthForm = ({ locale = defaultLocale }: { locale?: Locale }) => {
   const router = useRouter();
-
+  const fieldErrorId = useId();
   const [mode, setMode] = useState<Mode>("login");
   const [loading, setLoading] = useState(false);
-  const [serverError, setServerError] = useState<string | null>(null);
 
   const isLogin = mode === "login";
 
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors },
     clearErrors,
   } = useForm<AuthFormValues>({
-    resolver: zodResolver(authSchema),
+    resolver: zodResolver(authSchema(locale)),
     defaultValues: {
       email: "",
       password: "",
     },
   });
 
-  const onSubmit = async (values: AuthFormValues) => {
+  function showError(error: unknown) {
+    let hasFieldError = false;
+    if (error instanceof ApiError && error.code === "VALIDATION_FAILED") {
+      for (const name of ["email", "password"] as const) {
+        const problem = error.fields.find(({ field }) => field === name);
+        if (!problem) continue;
+        setError(name, { type: "server", message: fieldErrorMessage(problem.code, locale) });
+        hasFieldError = true;
+      }
+    }
+
+    if (!hasFieldError) {
+      setError("root.server", { type: "server", message: errorMessage(error, locale) });
+    }
+  }
+
+  const onSubmit = async ({ email, password }: AuthFormValues) => {
     setLoading(true);
-    setServerError(null);
-
     try {
-      const { email, password } = values;
+      if (!isLogin) await registerUser({ email, password });
+      const result = await signIn("credentials", { email, password, redirect: false });
 
-      if (isLogin) {
-        const result = await signIn("credentials", {
-          email,
-          password,
-          redirect: false,
-        });
-
-        if (result?.error) {
-          setServerError("Неверный email или пароль");
-          return;
-        }
-
-        router.replace("/books");
+      if (result?.error) {
+        showError(result.error === "CredentialsSignin" ? readSignInError(result.code) : undefined);
         return;
       }
 
-      const result = await registerUser({
-        email,
-        password,
-      });
-
-      if (!result) {
-        setServerError("Ошибка регистрации");
-        return;
-      }
-
-      const login = await signIn("credentials", {
-        email,
-        password,
-        redirect: false,
-      });
-
-      if (!login?.error) {
-        router.replace("/books");
-      }
-    } catch {
-      setServerError("Что-то пошло не так");
+      router.replace("/books");
+    } catch (error) {
+      showError(error);
     } finally {
       setLoading(false);
     }
@@ -95,18 +90,41 @@ export const AuthForm = () => {
       <div className="text-lg font-semibold">{isLogin ? "Вход" : "Регистрация"}</div>
 
       <div className="flex flex-col gap-1">
-        <Input placeholder="Почта" {...register("email")} />
+        <Input
+          placeholder="Почта"
+          aria-invalid={Boolean(errors.email)}
+          aria-describedby={errors.email ? `${fieldErrorId}-email` : undefined}
+          {...register("email")}
+        />
 
-        {errors.email && <div className="text-sm text-red-500">{errors.email.message}</div>}
+        {errors.email && (
+          <div id={`${fieldErrorId}-email`} role="alert" className="text-sm text-red-500">
+            {errors.email.message}
+          </div>
+        )}
       </div>
 
       <div className="flex flex-col gap-1">
-        <Input type="password" placeholder="Пароль" {...register("password")} />
+        <Input
+          type="password"
+          placeholder="Пароль"
+          aria-invalid={Boolean(errors.password)}
+          aria-describedby={errors.password ? `${fieldErrorId}-password` : undefined}
+          {...register("password")}
+        />
 
-        {errors.password && <div className="text-sm text-red-500">{errors.password.message}</div>}
+        {errors.password && (
+          <div id={`${fieldErrorId}-password`} role="alert" className="text-sm text-red-500">
+            {errors.password.message}
+          </div>
+        )}
       </div>
 
-      {serverError && <div className="text-sm text-red-500">{serverError}</div>}
+      {errors.root?.server && (
+        <div role="alert" className="text-sm text-red-500">
+          {errors.root.server.message}
+        </div>
+      )}
 
       <Button type="submit" disabled={loading}>
         {loading
@@ -122,7 +140,6 @@ export const AuthForm = () => {
         type="button"
         onClick={() => {
           setMode(isLogin ? "register" : "login");
-          setServerError(null);
           clearErrors();
         }}
         className="text-sm text-muted-foreground hover:text-foreground transition"

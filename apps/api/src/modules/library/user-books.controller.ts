@@ -13,6 +13,7 @@ import { AddUserBookDto } from "./dto/add-user-book.dto";
 import { JwtAuthGuard } from "../../auth/jwt-auth.guard";
 import { UpdateUserBookDto } from "./dto/update-user-book.dto";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
+import { ApiProblemResponse } from "../../common/http-errors/api-problem-response";
 
 import {
   ApiBearerAuth,
@@ -28,6 +29,7 @@ import {
 
 @ApiTags("user-books")
 @ApiBearerAuth("access-token")
+@ApiProblemResponse(401, "Authentication required")
 @Controller("user-books")
 @UseGuards(JwtAuthGuard)
 export class UserBooksController {
@@ -56,10 +58,8 @@ export class UserBooksController {
     type: UserBookResponseDto,
     description: "Book successfully added",
   })
-  @ApiResponse({
-    status: 400,
-    description: "Invalid input or book already exists",
-  })
+  @ApiProblemResponse(400, "Invalid input")
+  @ApiProblemResponse(409, "Book already exists")
   add(@Body() dto: AddUserBookDto, @CurrentUser("userId") userId: string) {
     return this.userBooksService.add(userId, dto);
   }
@@ -77,14 +77,8 @@ export class UserBooksController {
     type: UserBookResponseDto,
     description: "Book successfully updated",
   })
-  @ApiResponse({
-    status: 400,
-    description: "Invalid input",
-  })
-  @ApiResponse({
-    status: 404,
-    description: "Book not found",
-  })
+  @ApiProblemResponse(400, "Invalid input")
+  @ApiProblemResponse(404, "Book not found")
   update(
     @Param("id") id: string,
     @Body() dto: UpdateUserBookDto,
@@ -106,10 +100,7 @@ export class UserBooksController {
     type: DeleteUserBookResponseDto,
     description: "Book successfully deleted",
   })
-  @ApiResponse({
-    status: 404,
-    description: "Book not found",
-  })
+  @ApiProblemResponse(404, "Book not found")
   remove(@Param("id") id: string, @CurrentUser("userId") userId: string) {
     return this.userBooksService.remove(userId, id);
   }

@@ -2,6 +2,7 @@ import { Controller, Get, Query, UseGuards } from "@nestjs/common";
 import { BooksService } from "./books.service";
 import { JwtAuthGuard } from "../../auth/jwt-auth.guard";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
+import { ApiProblemResponse } from "../../common/http-errors/api-problem-response";
 
 import {
   ApiBearerAuth,
@@ -36,10 +37,8 @@ export class BooksController {
     status: 200,
     description: "List of books returned successfully",
   })
-  @ApiResponse({
-    status: 400,
-    description: "Invalid query parameter",
-  })
+  @ApiProblemResponse(401, "Authentication required")
+  @ApiProblemResponse(502, "Book catalogs unavailable")
   async search(
     @Query("q") query: string,
     @CurrentUser("userId") userId: string,

@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from "@nestjs/common";
+import { NotFoundException } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { PrismaService } from "../../prisma/prisma.service";
 import { UserBookStatus } from "./types/user-book.type";
@@ -33,7 +33,7 @@ describe("UserBooksService", () => {
         authors: ["Станислав Лем"],
         status: UserBookStatus.PLANNED,
       }),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toMatchObject({ code: "BOOK_ALREADY_ADDED" });
   });
 
   it("rejects adding an Open Library book already saved under its prefixed identifier", async () => {
@@ -46,7 +46,7 @@ describe("UserBooksService", () => {
         authors: ["Фрэнк Герберт"],
         status: UserBookStatus.PLANNED,
       }),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toMatchObject({ code: "BOOK_ALREADY_ADDED" });
 
     expect(findFirst).toHaveBeenCalledWith({
       where: { userId: "reader", externalId: "openlibrary:/works/OL893414W" },

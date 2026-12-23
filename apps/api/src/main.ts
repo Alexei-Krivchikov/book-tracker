@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module";
-import { ValidationPipe } from "@nestjs/common";
+import { configureHttpErrors } from "./common/http-errors/configure-http-errors";
 import cookieParser from "cookie-parser";
 import { SwaggerModule } from "@nestjs/swagger";
 import { createOpenApiDocument } from "./openapi/create-document";
@@ -11,13 +11,7 @@ async function bootstrap() {
 
   SwaggerModule.setup("api", app, createOpenApiDocument(app));
 
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
+  configureHttpErrors(app);
   app.use(cookieParser());
   app.enableCors({
     origin: process.env.UI_URL ?? "http://localhost:38470",

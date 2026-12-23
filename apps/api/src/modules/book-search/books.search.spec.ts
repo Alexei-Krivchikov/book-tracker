@@ -6,6 +6,7 @@ import request from "supertest";
 import { App } from "supertest/types";
 import { JwtAuthGuard } from "../../auth/jwt-auth.guard";
 import { PrismaService } from "../../prisma/prisma.service";
+import { configureHttpErrors } from "../../common/http-errors/configure-http-errors";
 import {
   CATALOG_TIMEOUTS,
   DEFAULT_CATALOG_TIMEOUTS,
@@ -144,6 +145,7 @@ describe("GET /books/search catalog fallback", () => {
       .compile();
 
     app = module.createNestApplication({ logger: false });
+    configureHttpErrors(app);
     await app.init();
     for (const spy of Object.values(logs.spies)) {
       spy.mockClear();
@@ -736,10 +738,16 @@ describe("GET /books/search catalog fallback", () => {
     expect(googleScope.isDone()).toBe(true);
     expect(openLibraryScope.isDone()).toBe(true);
     expect(prismaFindMany).not.toHaveBeenCalled();
-    expect(response.body).toEqual({
-      statusCode: 502,
-      message: "Book catalog is temporarily unavailable",
-      error: "Bad Gateway",
+    expect(response.headers["content-type"]).toMatch(
+      /application\/problem\+json/,
+    );
+    const { requestId, ...problem } = response.body as Record<string, unknown>;
+    expect(requestId).toEqual(expect.any(String));
+    expect(problem).toEqual({
+      type: "/problems/catalog-unavailable",
+      title: "Book catalog is temporarily unavailable",
+      status: 502,
+      code: "CATALOG_UNAVAILABLE",
     });
 
     const serializedLogs = logs.messages().join("\n");
@@ -833,8 +841,17 @@ describe("GET /books/search catalog fallback", () => {
     const response = await request(app.getHttpServer())
       .get("/books/search")
       .query({ q: "Солярис" })
-      .expect(500);
+      .expect(500)
+      .expect("Content-Type", /application\/problem\+json/);
 
+    const { requestId, ...problem } = response.body as Record<string, unknown>;
+    expect(requestId).toEqual(expect.any(String));
+    expect(problem).toEqual({
+      type: "about:blank",
+      title: "Internal Server Error",
+      status: 500,
+      code: "INTERNAL_ERROR",
+    });
     expect(openLibraryScope.isDone()).toBe(false);
     expect(JSON.stringify(response.body)).not.toContain(SECRET_KEY);
     expect(JSON.stringify(response.body)).not.toMatch(/database unavailable/i);

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { errorMessage, retryMessage } from "@shared/api/error-messages";
+import { defaultLocale, type Locale } from "@shared/config/locale";
 import { Button } from "@shared/ui/button";
 import { Input } from "@shared/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
@@ -8,7 +10,7 @@ import Image from "next/image";
 import { AddToLibraryButton } from "@features/book-search/ui/AddToLibraryButton";
 import { useSearchBooksQuery } from "@entities/book/api/queries";
 
-export const BookSearch = () => {
+export const BookSearch = ({ locale = defaultLocale }: { locale?: Locale }) => {
   const [query, setQuery] = useState("");
   const [submittedQuery, setSubmittedQuery] = useState("");
 
@@ -59,9 +61,11 @@ export const BookSearch = () => {
 
       {isFailure && (
         <div className="flex flex-col items-start gap-2">
-          <div className="text-sm text-destructive">Поиск временно недоступен</div>
+          <div role="alert" className="text-sm text-destructive">
+            {errorMessage(error, locale)}
+          </div>
           <Button variant="outline" size="sm" onClick={handleRetry}>
-            Повторить
+            {retryMessage(locale)}
           </Button>
         </div>
       )}
@@ -107,7 +111,7 @@ export const BookSearch = () => {
                       </div>
                     )}
 
-                    <AddToLibraryButton book={book} />
+                    <AddToLibraryButton book={book} locale={locale} />
                   </CardContent>
                 </div>
               </div>

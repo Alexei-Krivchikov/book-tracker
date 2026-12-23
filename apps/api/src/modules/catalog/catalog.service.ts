@@ -1,4 +1,5 @@
-import { BadGatewayException, Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
+import { ApiProblem } from "../../common/http-errors/api-problem";
 
 import { CatalogError } from "./adapters/book-catalog";
 import { GoogleBooksCatalog } from "./adapters/google-books.catalog";
@@ -28,7 +29,7 @@ export class CatalogService {
     try {
       return await this.openLibraryCatalog.search(query);
     } catch {
-      throw new BadGatewayException("Book catalog is temporarily unavailable");
+      throw new ApiProblem("CATALOG_UNAVAILABLE");
     }
   }
 }
