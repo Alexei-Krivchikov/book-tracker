@@ -2,8 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { headerMessages } from "../../apps/web/src/widgets/showcase-header/model/messages";
 import { showcaseMessages } from "../../apps/web/src/pages/showcase/model/messages";
-import { shelfMessages } from "../../apps/web/src/features/demo-shelf/model/messages";
-import { bookMessages } from "../../apps/web/src/entities/demo-book/model/messages";
+import { bookMessages, shelfMessages } from "../../apps/web/src/modules/demo/copy";
 
 const roles = [
   ["text", "bg", 4.5],

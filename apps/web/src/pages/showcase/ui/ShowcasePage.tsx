@@ -1,8 +1,7 @@
 import Link from "next/link";
 
-import { sampleBooks } from "@entities/demo-book/model/sample-books";
-import { BookCover } from "@entities/demo-book/ui/BookCover";
-import { shelfMessages } from "@features/demo-shelf/model/messages";
+import { DemoShelfCoverPreview } from "@modules/demo";
+import { shelfMessages } from "@modules/demo/copy";
 import { otherLocale, showcasePath, type Locale } from "@shared/config/locale";
 import { repositoryUrl, swaggerUrl } from "@shared/config/site";
 import { showcaseMessages } from "../model/messages";
@@ -55,9 +54,7 @@ export function ShowcasePage({ locale }: { locale: Locale }) {
             </span>
           </div>
           <div className={styles.previewCovers} aria-hidden="true">
-            {sampleBooks.slice(0, 3).map((book) => (
-              <BookCover key={book.id} book={book} locale={locale} />
-            ))}
+            <DemoShelfCoverPreview locale={locale} />
           </div>
         </div>
       </section>

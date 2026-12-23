@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useLayoutEffect, type ReactNode } from "react";
 
-import { DemoShelfProvider } from "@features/demo-shelf/model/DemoShelfProvider";
+import { DemoShelfProvider } from "@modules/demo/client";
 import { defaultLocale, getShowcaseRoute } from "@shared/config/locale";
 import { ShowcaseHeader } from "@widgets/showcase-header/ui/ShowcaseHeader";
 
