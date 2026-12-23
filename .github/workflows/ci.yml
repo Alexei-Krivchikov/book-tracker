@@ -1,0 +1,31 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Architecture, contracts, builds and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: package.json
+          cache: npm
+      - run: npm ci
+      - name: Check web imports and lint
+        run: npm run lint:web
+      - name: Build API and check OpenAPI artifacts
+        run: npm run openapi:check
+      - name: Build web
+        run: npm run build:web
+      - name: Run API tests (Jest)
+        run: npm run test:api
+      - name: Run web tests (Vitest)
+        run: npm run test:web
