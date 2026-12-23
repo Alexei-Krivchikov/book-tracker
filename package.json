@@ -17,6 +17,7 @@
     "build:web": "npm run build -w book-tracker-ui",
     "start:api": "npm run start:prod -w book-tracker-api",
     "start:web": "npm run start -w book-tracker-ui -- --port 38470",
+    "lint:web": "npm run lint -w book-tracker-ui",
     "test:api": "npm run test -w book-tracker-api -- --runInBand",
     "test:web": "npm run test -w book-tracker-ui",
     "test:e2e": "playwright test",
