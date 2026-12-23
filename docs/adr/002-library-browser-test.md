@@ -16,3 +16,8 @@ the same time.
 
 Keep Jest for the API so HTTP responses and service behavior can be exercised
 without starting the browser or a database.
+
+Run Vitest and React Testing Library for fast checks of web modules through
+their public interfaces. These tests run in jsdom without the app servers,
+external catalogs or PostgreSQL. Playwright covers navigation, layout and the
+full persistence path.

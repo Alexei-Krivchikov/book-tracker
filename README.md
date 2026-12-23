@@ -29,6 +29,10 @@ From the repository root, run `npm run openapi:generate` after changing an API c
 
 Run `npm run openapi:check` to verify both committed artifacts before pushing. The check reports differences without rewriting the files.
 
+## Web unit and component tests
+
+Run `npm run test:web` from the repository root for one Vitest run. In CI, run `npm ci` and then the same command. React Testing Library tests exercise public web module interfaces with jsdom. The test run does not start Next.js, NestJS or PostgreSQL.
+
 ## Browser test
 
 1. Start Docker and make sure the existing `book-db` container publishes container port 5432 and has `POSTGRES_PASSWORD` configured.
