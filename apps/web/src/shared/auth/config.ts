@@ -1,8 +1,10 @@
-import type { NextAuthConfig } from "next-auth";
+import { CredentialsSignin, type NextAuthConfig } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import type { JWT } from "next-auth/jwt";
+import { readApiError } from "@shared/api/api-error";
 import type { paths } from "@shared/api/openapi.generated";
 import { API_URL } from "@shared/config/api";
+import { signInApiCode } from "./sign-in-error";
 
 type Login = paths["/auth/login"]["post"];
 type LoginRequest = Login["requestBody"]["content"]["application/json"];
@@ -72,9 +74,15 @@ export const authConfig = {
           body: JSON.stringify({ email, password } satisfies LoginRequest),
         });
 
-        const data: LoginResponse = await res.json();
+        if (res.status === 401) return null;
+        if (!res.ok) {
+          const problem = await readApiError(res);
+          const failure = new CredentialsSignin();
+          failure.code = signInApiCode(problem.requestId);
+          throw failure;
+        }
 
-        if (!res.ok) return null;
+        const data: LoginResponse = await res.json();
 
         return {
           id: data.user.id,

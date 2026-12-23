@@ -5,9 +5,10 @@ import {
   HttpStatus,
   Res,
   HttpCode,
-  UnauthorizedException,
 } from "@nestjs/common";
 import { AuthService } from "./auth.service";
+import { ApiProblem } from "../common/http-errors/api-problem";
+import { ApiProblemResponse } from "../common/http-errors/api-problem-response";
 import { LoginDto } from "./dto/login.dto";
 import { RegisterDto } from "./dto/register.dto";
 import { RefreshDto } from "./dto/refresh.dto";
@@ -22,9 +23,7 @@ import type { Response } from "express";
 import {
   ApiTags,
   ApiOperation,
-  ApiBadRequestResponse,
   ApiCreatedResponse,
-  ApiUnauthorizedResponse,
   ApiOkResponse,
 } from "@nestjs/swagger";
 
@@ -39,13 +38,13 @@ export class AuthController {
     type: LoginResponseDto,
     description: "User successfully logged in",
   })
-  @ApiBadRequestResponse({ description: "Invalid input data" })
-  @ApiUnauthorizedResponse({ description: "Invalid credentials" })
+  @ApiProblemResponse(400, "Invalid input data")
+  @ApiProblemResponse(401, "Invalid credentials")
   async login(@Body() dto: LoginDto) {
     const user = await this.authService.validateUser(dto.email, dto.password);
 
     if (!user) {
-      throw new UnauthorizedException();
+      throw new ApiProblem("INVALID_CREDENTIALS");
     }
 
     return this.authService.login(user);
@@ -57,7 +56,7 @@ export class AuthController {
     type: AuthUserDto,
     description: "User successfully registered",
   })
-  @ApiBadRequestResponse({ description: "Invalid input data" })
+  @ApiProblemResponse(400, "Invalid input data")
   async register(@Body() registerDto: RegisterDto) {
     return this.authService.register(registerDto);
   }
@@ -79,8 +78,8 @@ export class AuthController {
     type: RefreshResponseDto,
     description: "Access token refreshed",
   })
-  @ApiBadRequestResponse({ description: "Invalid input data" })
-  @ApiUnauthorizedResponse({ description: "Invalid refresh token" })
+  @ApiProblemResponse(400, "Invalid input data")
+  @ApiProblemResponse(401, "Invalid refresh token")
   refresh(@Body() dto: RefreshDto) {
     return this.authService.refresh(dto.refreshToken);
   }

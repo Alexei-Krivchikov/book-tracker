@@ -26,6 +26,16 @@ test("the published contract describes auth, search and library responses", asyn
     createdAt: expect.any(String),
   });
 
+  const invalidLogin = await request.post(`${apiUrl}/auth/login`, {
+    data: { ...credentials, password: randomUUID() },
+  });
+  expect(invalidLogin.status()).toBe(401);
+  expect(await invalidLogin.json()).toMatchObject({
+    status: 401,
+    code: "INVALID_CREDENTIALS",
+    requestId: expect.any(String),
+  });
+
   const login = await request.post(`${apiUrl}/auth/login`, {
     data: credentials,
   });
@@ -77,6 +87,21 @@ test("the published contract describes auth, search and library responses", asyn
     cover: null,
     rating: null,
     createdAt: expect.any(String),
+  });
+
+  const duplicate = await request.post(`${apiUrl}/user-books`, {
+    headers,
+    data: { ...book, status: "planned" },
+  });
+  expect(duplicate.status()).toBe(409);
+  expect(duplicate.headers()["content-type"]).toContain(
+    "application/problem+json",
+  );
+  expect(await duplicate.json()).toMatchObject({
+    type: "/problems/book-already-added",
+    status: 409,
+    code: "BOOK_ALREADY_ADDED",
+    requestId: expect.any(String),
   });
 
   const bookUrl = `${apiUrl}/user-books/${saved.id}`;

@@ -1,13 +1,9 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-  Logger,
-} from "@nestjs/common";
+import { Injectable, NotFoundException, Logger } from "@nestjs/common";
 import { AddUserBookDto } from "./dto/add-user-book.dto";
 import { PrismaService } from "../../prisma/prisma.service";
 import { UpdateUserBookDto } from "./dto/update-user-book.dto";
-import { UserBook } from "@prisma/client";
+import { Prisma, type UserBook } from "@prisma/client";
+import { ApiProblem } from "../../common/http-errors/api-problem";
 
 @Injectable()
 export class UserBooksService {
@@ -37,7 +33,9 @@ export class UserBooksService {
       this.logger.warn(
         `Add book failed - missing externalId for user: ${userId}`,
       );
-      throw new BadRequestException("externalId обязателен");
+      throw new ApiProblem("VALIDATION_FAILED", [
+        { field: "externalId", code: "REQUIRED" },
+      ]);
     }
 
     const existing = await this.prisma.userBook.findFirst({
@@ -51,31 +49,41 @@ export class UserBooksService {
       this.logger.warn(
         `Add book failed - book already exists for user: ${userId}, externalId: ${externalId}, title: ${title}`,
       );
-      throw new BadRequestException("Книга уже добавлена");
+      throw new ApiProblem("BOOK_ALREADY_ADDED");
     }
 
     this.logger.log(
       `Creating book: ${title} (externalId: ${externalId}) for user: ${userId}`,
     );
 
-    const book = await this.prisma.userBook.create({
-      data: {
-        userId,
-        externalId,
-        title,
-        authors,
-        description,
-        cover,
-        status,
-        rating,
-      },
-    });
+    try {
+      const book = await this.prisma.userBook.create({
+        data: {
+          userId,
+          externalId,
+          title,
+          authors,
+          description,
+          cover,
+          status,
+          rating,
+        },
+      });
 
-    this.logger.log(
-      `Book created successfully: ${book.id} - ${title} for user: ${userId}`,
-    );
+      this.logger.log(
+        `Book created successfully: ${book.id} - ${title} for user: ${userId}`,
+      );
 
-    return book;
+      return book;
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2002"
+      ) {
+        throw new ApiProblem("BOOK_ALREADY_ADDED");
+      }
+      throw error;
+    }
   }
 
   async update(

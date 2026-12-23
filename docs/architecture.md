@@ -4,7 +4,7 @@
 
 ## Целевая архитектура
 
-Решения приняты в [#13](https://github.com/Alexei-Krivchikov/book-tracker/issues/13). Переход разбит на сценарии из [продуктового плана](product/plan.md). [Текущая реализация](#текущая-реализация) учитывает выделение Demo в #15, разделение Catalog и Library в #16 и генерацию HTTP-типов в #17.
+Решения приняты в [#13](https://github.com/Alexei-Krivchikov/book-tracker/issues/13). Переход разбит на сценарии из [продуктового плана](product/plan.md). [Текущая реализация](#текущая-реализация) учитывает выделение Demo в #15, разделение Catalog и Library в #16, генерацию HTTP-типов в #17 и Problem Details в #19.
 
 ```mermaid
 flowchart LR
@@ -77,7 +77,7 @@ flowchart TD
 | --- | --- | --- |
 | [#15](https://github.com/Alexei-Krivchikov/book-tracker/issues/15) → [#6](https://github.com/Alexei-Krivchikov/book-tracker/issues/6) и [#7](https://github.com/Alexei-Krivchikov/book-tracker/issues/7) | Выделяем модель существующей полки в Demo и включаем правила импортов. Поиск, добавление и статистику реализуем в продуктовых задачах | Для #15 проверяем фильтр при смене языка и темы, сброс по F5 с заблокированным NestJS, разрешённый импорт и отклонение внутренних импортов и циклов. В #6 и #7 добавляем проверки поиска, добавления и превью |
 | [#16](https://github.com/Alexei-Krivchikov/book-tracker/issues/16) | Разделяем Catalog и Library. Сценарий поиска получает идентификаторы читателя через интерфейс Library | Jest проверяет результаты и ошибки поиска и изоляцию читателей. Playwright проходит резервный каталог и сохранение книги в библиотеке |
-| [#17](https://github.com/Alexei-Krivchikov/book-tracker/issues/17) → [#19](https://github.com/Alexei-Krivchikov/book-tracker/issues/19) | Сверяем DTO с ответами и генерируем типы. Выпускаем клиент с поддержкой обоих форматов ошибок до перехода NestJS на Problem Details | Сборки используют сгенерированные типы. Jest проверяет HTTP-ответы, клиентские проверки покрывают оба формата и обе локали |
+| [#17](https://github.com/Alexei-Krivchikov/book-tracker/issues/17) → [#19](https://github.com/Alexei-Krivchikov/book-tracker/issues/19) | Сверяем DTO с ответами и генерируем типы. NestJS выдаёт Problem Details по умолчанию. Клиент понимает оба формата ошибок при независимом выпуске приложений | Сборки используют сгенерированные типы. Jest проверяет HTTP-ответы, клиентские проверки покрывают оба формата и обе локали |
 | [#18](https://github.com/Alexei-Krivchikov/book-tracker/issues/18) | Подключаем Vitest и React Testing Library для проверок через интерфейс Demo | Фильтрация модели и выбор фильтра через доступное имя проверяются без сети и БД |
 | [#20](https://github.com/Alexei-Krivchikov/book-tracker/issues/20), после #15, #19 и [#8](https://github.com/Alexei-Krivchikov/book-tracker/issues/8) | Переводим веб-запросы на свой origin и переносим токены в серверный модуль Session. Сохраняем локализованный вход | Проверяем два экземпляра BFF, одно обновление токенов, временный сбой, возврат после входа и выход во время обновления |
 | [#21](https://github.com/Alexei-Krivchikov/book-tracker/issues/21), после #16, #18, #20 и [#9](https://github.com/Alexei-Krivchikov/book-tracker/issues/9) | Переносим синхронизацию кеша из кнопки в сценарий поиска | После добавления и удаления обе сохранённые выдачи отражают состояние библиотеки без вызова каталога. Смена аккаунта очищает кеш читателя |
@@ -122,6 +122,8 @@ flowchart TD
 ### HTTP-контракты
 
 Swagger в NestJS и команда `npm run openapi:generate` используют [одну сборку документа](../apps/api/src/openapi/create-document.ts). HTTP-адаптеры web берут типы из [сгенерированного файла](../apps/web/src/shared/api/openapi.generated.ts) и возвращают предметные модели. Команда `npm run openapi:check` сверяет [спецификацию](../apps/api/openapi.json) и типы с текущими DTO, без запуска API и подключения к PostgreSQL.
+
+NestJS выдаёт Problem Details с машинным кодом, идентификатором запроса и ошибками полей. HTTP-адаптер web понимает и прежние ответы NestJS. Поиск показывает ошибку добавления рядом с кнопкой и сохраняет запрос для повтора, форма регистрации связывает ошибки с полями. [ADR 008](adr/008-http-contracts.md)
 
 ### Где проверить изменение
 

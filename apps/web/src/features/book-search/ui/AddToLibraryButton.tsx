@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { errorMessage } from "@shared/api/error-messages";
+import { defaultLocale, type Locale } from "@shared/config/locale";
 import type { Book } from "@entities/book/model/book";
 import { Button } from "@shared/ui/button";
 import { UserBookStatus } from "@entities/user-book/model/models";
@@ -10,9 +12,16 @@ import { useAddUserBookMutation } from "@entities/user-book/api";
 
 type Props = {
   book: Book;
+  locale?: Locale;
 };
 
-export const AddToLibraryButton = ({ book }: Props) => {
+const buttonCopy = {
+  ru: { add: "В библиотеку", adding: "Добавляем...", added: "В библиотеке" },
+  en: { add: "Add to library", adding: "Adding...", added: "In library" },
+};
+
+export const AddToLibraryButton = ({ book, locale = defaultLocale }: Props) => {
+  const copy = buttonCopy[locale];
   const [isAddedLocally, setIsAddedLocally] = useState(book.isAdded);
 
   const addBook = useAddUserBookMutation();
@@ -44,18 +53,25 @@ export const AddToLibraryButton = ({ book }: Props) => {
   };
 
   const getButtonText = () => {
-    if (isAdded) return "В библиотеке";
-    if (addBook.isPending) return "Добавляем...";
-    return "В библиотеку";
+    if (isAdded) return copy.added;
+    if (addBook.isPending) return copy.adding;
+    return copy.add;
   };
 
   return (
-    <Button
-      onClick={handleAdd}
-      disabled={addBook.isPending || isAdded}
-      variant={isAdded ? "outline" : "secondary"}
-    >
-      {getButtonText()}
-    </Button>
+    <div className="flex flex-col gap-1">
+      <Button
+        onClick={handleAdd}
+        disabled={addBook.isPending || isAdded}
+        variant={isAdded ? "outline" : "secondary"}
+      >
+        {getButtonText()}
+      </Button>
+      {addBook.error && !isAdded && (
+        <p role="alert" className="text-sm text-destructive">
+          {errorMessage(addBook.error, locale)}
+        </p>
+      )}
+    </div>
   );
 };

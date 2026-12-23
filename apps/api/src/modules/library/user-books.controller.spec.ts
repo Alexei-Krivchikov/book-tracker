@@ -1,18 +1,20 @@
-import {
-  ExecutionContext,
-  INestApplication,
-  ValidationPipe,
-} from "@nestjs/common";
+import { ExecutionContext, INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
+import { Prisma } from "@prisma/client";
 import request from "supertest";
 import { App } from "supertest/types";
 import { JwtAuthGuard } from "../../auth/jwt-auth.guard";
 import { PrismaService } from "../../prisma/prisma.service";
+import { configureHttpErrors } from "../../common/http-errors/configure-http-errors";
 import { UserBooksController } from "./user-books.controller";
 import { UserBooksService } from "./user-books.service";
 
 describe("UserBooksController", () => {
   let app: INestApplication<App>;
+  const findFirst = jest.fn().mockResolvedValue(null);
+  const create = jest.fn(({ data }: { data: { rating?: number | null } }) =>
+    Promise.resolve({ id: "new-book", ...data }),
+  );
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
@@ -23,11 +25,8 @@ describe("UserBooksController", () => {
           provide: PrismaService,
           useValue: {
             userBook: {
-              findFirst: jest.fn().mockResolvedValue(null),
-              create: jest.fn(
-                ({ data }: { data: { rating?: number | null } }) =>
-                  Promise.resolve({ id: "new-book", ...data }),
-              ),
+              findFirst,
+              create,
               findMany: jest.fn().mockResolvedValue([
                 {
                   id: "saved-book",
@@ -54,13 +53,7 @@ describe("UserBooksController", () => {
       .compile();
 
     app = module.createNestApplication();
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-      }),
-    );
+    configureHttpErrors(app);
     await app.init();
   });
 
@@ -88,6 +81,44 @@ describe("UserBooksController", () => {
       .expect(201, { id: "new-book", ...newBook, rating, userId: "reader" });
   });
 
+  it("returns Problem Details with a conflict code for a duplicate book", async () => {
+    findFirst.mockResolvedValueOnce({ id: "saved-book" });
+
+    const response = await request(app.getHttpServer())
+      .post("/user-books")
+      .send(newBook)
+      .expect(409)
+      .expect("Content-Type", /application\/problem\+json/);
+
+    const { requestId, ...problem } = response.body as Record<string, unknown>;
+    expect(requestId).toEqual(expect.any(String));
+    expect(problem).toEqual({
+      type: "/problems/book-already-added",
+      title: "Book already added",
+      status: 409,
+      code: "BOOK_ALREADY_ADDED",
+    });
+  });
+
+  it("returns the same conflict when another request saved the book first", async () => {
+    create.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+        code: "P2002",
+        clientVersion: "test",
+      }),
+    );
+
+    const response = await request(app.getHttpServer())
+      .post("/user-books")
+      .send(newBook)
+      .expect(409);
+
+    expect(response.body).toMatchObject({
+      status: 409,
+      code: "BOOK_ALREADY_ADDED",
+    });
+  });
+
   it("rejects a rating above five stars when adding a book", async () => {
     await request(app.getHttpServer())
       .post("/user-books")
@@ -96,9 +127,20 @@ describe("UserBooksController", () => {
   });
 
   it("rejects a rating above five stars", async () => {
-    await request(app.getHttpServer())
+    const response = await request(app.getHttpServer())
       .patch("/user-books/saved-book")
       .send({ rating: 6 })
-      .expect(400);
+      .expect(400)
+      .expect("Content-Type", /application\/problem\+json/);
+
+    const { requestId, ...problem } = response.body as Record<string, unknown>;
+    expect(requestId).toEqual(expect.any(String));
+    expect(problem).toEqual({
+      type: "/problems/validation-failed",
+      title: "Invalid request",
+      status: 400,
+      code: "VALIDATION_FAILED",
+      errors: [{ field: "rating", code: "OUT_OF_RANGE" }],
+    });
   });
 });

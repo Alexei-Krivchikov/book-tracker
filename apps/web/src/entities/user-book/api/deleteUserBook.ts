@@ -8,7 +8,6 @@ export const deleteUserBook = async (id: string) => {
   const res = await clientFetch(`/user-books/${id}`, {
     method: "DELETE",
   });
-  if (!res.ok) throw new Error("Failed to delete book");
 
   const result: DeleteBookResponse = await res.json();
   return result;
