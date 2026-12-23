@@ -32,6 +32,7 @@ export class BooksController {
   })
   @ApiResponse({
     type: BookSearchResponseDto,
+    isArray: true,
     status: 200,
     description: "List of books returned successfully",
   })

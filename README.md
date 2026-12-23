@@ -23,6 +23,12 @@ Run `npm run build` to compile both workspaces. Run `npm run test:api` for the A
 
 On an empty database, create a user with `POST /auth/register` using an email and password. Then sign in through the web app. The API docs are available at [Swagger UI](http://localhost:38471/api).
 
+## OpenAPI contracts
+
+From the repository root, run `npm run openapi:generate` after changing an API contract. It updates [the OpenAPI document](apps/api/openapi.json) and [the web adapter types](apps/web/src/shared/api/openapi.generated.ts) together. The generator and the API's Swagger endpoint use the same document builder. Generation needs neither an API server nor a database connection.
+
+Run `npm run openapi:check` to verify both committed artifacts before pushing. The check reports differences without rewriting the files.
+
 ## Browser test
 
 1. Start Docker and make sure the existing `book-db` container publishes container port 5432 and has `POSTGRES_PASSWORD` configured.

@@ -23,12 +23,17 @@ describe("UserBooksController", () => {
           provide: PrismaService,
           useValue: {
             userBook: {
+              findFirst: jest.fn().mockResolvedValue(null),
+              create: jest.fn(
+                ({ data }: { data: { rating?: number | null } }) =>
+                  Promise.resolve({ id: "new-book", ...data }),
+              ),
               findMany: jest.fn().mockResolvedValue([
                 {
                   id: "saved-book",
                   title: "Солярис",
                   status: "completed",
-                  rating: 4,
+                  rating: 8,
                 },
               ]),
             },
@@ -61,12 +66,33 @@ describe("UserBooksController", () => {
 
   afterAll(() => app?.close());
 
-  it("returns saved status and rating when listing the library", async () => {
+  it("returns a saved legacy rating unchanged", async () => {
     await request(app.getHttpServer())
       .get("/user-books")
       .expect(200, [
-        { id: "saved-book", title: "Солярис", status: "completed", rating: 4 },
+        { id: "saved-book", title: "Солярис", status: "completed", rating: 8 },
       ]);
+  });
+
+  const newBook = {
+    externalId: "google-volume",
+    title: "Солярис",
+    authors: ["Станислав Лем"],
+    status: "planned",
+  };
+
+  it.each([1, 5, null])("accepts a new book with rating %s", async (rating) => {
+    await request(app.getHttpServer())
+      .post("/user-books")
+      .send({ ...newBook, rating })
+      .expect(201, { id: "new-book", ...newBook, rating, userId: "reader" });
+  });
+
+  it("rejects a rating above five stars when adding a book", async () => {
+    await request(app.getHttpServer())
+      .post("/user-books")
+      .send({ ...newBook, rating: 6 })
+      .expect(400);
   });
 
   it("rejects a rating above five stars", async () => {

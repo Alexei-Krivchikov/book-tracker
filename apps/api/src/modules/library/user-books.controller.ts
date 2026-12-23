@@ -21,7 +21,10 @@ import {
   ApiResponse,
   ApiTags,
 } from "@nestjs/swagger";
-import { UserBookResponseDto } from "./dto/user-book-response.dto";
+import {
+  DeleteUserBookResponseDto,
+  UserBookResponseDto,
+} from "./dto/user-book-response.dto";
 
 @ApiTags("user-books")
 @ApiBearerAuth("access-token")
@@ -50,11 +53,12 @@ export class UserBooksController {
   })
   @ApiResponse({
     status: 201,
+    type: UserBookResponseDto,
     description: "Book successfully added",
   })
   @ApiResponse({
-    status: 409,
-    description: "Book already exists",
+    status: 400,
+    description: "Invalid input or book already exists",
   })
   add(@Body() dto: AddUserBookDto, @CurrentUser("userId") userId: string) {
     return this.userBooksService.add(userId, dto);
@@ -70,7 +74,12 @@ export class UserBooksController {
   })
   @ApiResponse({
     status: 200,
+    type: UserBookResponseDto,
     description: "Book successfully updated",
+  })
+  @ApiResponse({
+    status: 400,
+    description: "Invalid input",
   })
   @ApiResponse({
     status: 404,
@@ -94,6 +103,7 @@ export class UserBooksController {
   })
   @ApiResponse({
     status: 200,
+    type: DeleteUserBookResponseDto,
     description: "Book successfully deleted",
   })
   @ApiResponse({

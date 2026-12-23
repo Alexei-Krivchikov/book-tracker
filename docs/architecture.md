@@ -4,7 +4,7 @@
 
 ## Целевая архитектура
 
-Решения приняты в [#13](https://github.com/Alexei-Krivchikov/book-tracker/issues/13). Переход разбит на сценарии из [продуктового плана](product/plan.md). [Текущая реализация](#текущая-реализация) учитывает выделение Demo в #15 и разделение Catalog и Library в #16.
+Решения приняты в [#13](https://github.com/Alexei-Krivchikov/book-tracker/issues/13). Переход разбит на сценарии из [продуктового плана](product/plan.md). [Текущая реализация](#текущая-реализация) учитывает выделение Demo в #15, разделение Catalog и Library в #16 и генерацию HTTP-типов в #17.
 
 ```mermaid
 flowchart LR
@@ -118,6 +118,10 @@ flowchart TD
 Добавление проходит через `POST /user-books`. Клиент передаёт `externalId` и метаданные выбранной книги. Модуль библиотеки получает владельца из контекста входа, проверяет повторное добавление и сохраняет запись через Prisma. Уникальность пары `userId + externalId` закреплена в PostgreSQL. У Google Books и Open Library разные пространства идентификаторов, поэтому одно произведение из двух каталогов может дать две записи. [Контроллер библиотеки](../apps/api/src/modules/library/user-books.controller.ts) · [Схема данных](../apps/api/prisma/schema.prisma)
 
 После сохранения клиент использует внутренний `UserBook.id` для `PATCH /user-books/:id` и `DELETE /user-books/:id`. Обе операции учитывают владельца и возвращают 404, если у читателя нет такой записи. При повторном открытии полки `GET /user-books` читает сохранённые метаданные, статус и оценку из базы без обращения к каталогу. [Модуль библиотеки](../apps/api/src/modules/library/user-books.service.ts) · [Клиентские операции](../apps/web/src/entities/user-book/api)
+
+### HTTP-контракты
+
+Swagger в NestJS и команда `npm run openapi:generate` используют [одну сборку документа](../apps/api/src/openapi/create-document.ts). HTTP-адаптеры web берут типы из [сгенерированного файла](../apps/web/src/shared/api/openapi.generated.ts) и возвращают предметные модели. Команда `npm run openapi:check` сверяет [спецификацию](../apps/api/openapi.json) и типы с текущими DTO, без запуска API и подключения к PostgreSQL.
 
 ### Где проверить изменение
 

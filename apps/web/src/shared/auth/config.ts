@@ -1,21 +1,31 @@
 import type { NextAuthConfig } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import type { JWT } from "next-auth/jwt";
+import type { paths } from "@shared/api/openapi.generated";
 import { API_URL } from "@shared/config/api";
+
+type Login = paths["/auth/login"]["post"];
+type LoginRequest = Login["requestBody"]["content"]["application/json"];
+type LoginResponse = Login["responses"][201]["content"]["application/json"];
+
+type Refresh = paths["/auth/refresh"]["post"];
+type RefreshRequest = Refresh["requestBody"]["content"]["application/json"];
+type RefreshResponse = Refresh["responses"][201]["content"]["application/json"];
 
 async function refreshAccessToken(token: JWT): Promise<JWT> {
   try {
+    const { refreshToken } = token;
+    if (typeof refreshToken !== "string") throw new Error("Missing refresh token");
+
     const response = await fetch(`${API_URL}/auth/refresh`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        refreshToken: token.refreshToken,
-      }),
+      body: JSON.stringify({ refreshToken } satisfies RefreshRequest),
     });
 
-    const data = await response.json();
+    const data: RefreshResponse = await response.json();
 
     if (!response.ok) {
       return {
@@ -53,16 +63,16 @@ export const authConfig = {
       },
 
       async authorize(credentials) {
+        const { email, password } = credentials;
+        if (typeof email !== "string" || typeof password !== "string") return null;
+
         const res = await fetch(`${API_URL}/auth/login`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            email: credentials?.email,
-            password: credentials?.password,
-          }),
+          body: JSON.stringify({ email, password } satisfies LoginRequest),
         });
 
-        const data = await res.json();
+        const data: LoginResponse = await res.json();
 
         if (!res.ok) return null;
 

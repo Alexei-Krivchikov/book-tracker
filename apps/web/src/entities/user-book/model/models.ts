@@ -1,26 +1,28 @@
-export enum UserBookStatus {
-  PLANNED = "planned",
-  READING = "reading",
-  COMPLETED = "completed",
-  DROPPED = "dropped",
-}
+export const UserBookStatus = {
+  PLANNED: "planned",
+  READING: "reading",
+  COMPLETED: "completed",
+  DROPPED: "dropped",
+} as const;
 
-export type AddUserBookDto = {
+export type UserBookStatus = (typeof UserBookStatus)[keyof typeof UserBookStatus];
+
+export type NewUserBook = {
   externalId: string;
   title: string;
   authors: string[];
-  description?: string;
-  cover?: string;
+  description?: string | null;
+  cover?: string | null;
   status: UserBookStatus;
-  rating?: number;
+  rating?: number | null;
 };
 
 export type UserBook = {
   id: string;
   title: string;
   authors: string[];
-  cover?: string;
+  cover?: string | null;
   status: UserBookStatus;
-  rating?: number;
-  description?: string;
+  rating?: number | null;
+  description?: string | null;
 };

@@ -78,6 +78,7 @@ const eslintConfig = defineConfig([
     "dist/**",
     "node_modules/**",
     "next-env.d.ts",
+    "src/shared/api/openapi.generated.ts",
     "**/*.min.js",
     "coverage/**",
     ".git/**",

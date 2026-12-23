@@ -11,12 +11,19 @@ import { AuthService } from "./auth.service";
 import { LoginDto } from "./dto/login.dto";
 import { RegisterDto } from "./dto/register.dto";
 import { RefreshDto } from "./dto/refresh.dto";
+import {
+  AuthUserDto,
+  LoginResponseDto,
+  LogoutResponseDto,
+  RefreshResponseDto,
+} from "./dto/auth-response.dto";
 import type { Response } from "express";
 
 import {
   ApiTags,
   ApiOperation,
   ApiBadRequestResponse,
+  ApiCreatedResponse,
   ApiUnauthorizedResponse,
   ApiOkResponse,
 } from "@nestjs/swagger";
@@ -28,7 +35,11 @@ export class AuthController {
 
   @Post("login")
   @ApiOperation({ summary: "Login user" })
-  @ApiOkResponse({ description: "User successfully logged in" })
+  @ApiCreatedResponse({
+    type: LoginResponseDto,
+    description: "User successfully logged in",
+  })
+  @ApiBadRequestResponse({ description: "Invalid input data" })
   @ApiUnauthorizedResponse({ description: "Invalid credentials" })
   async login(@Body() dto: LoginDto) {
     const user = await this.authService.validateUser(dto.email, dto.password);
@@ -42,7 +53,10 @@ export class AuthController {
 
   @Post("register")
   @ApiOperation({ summary: "Register new user" })
-  @ApiOkResponse({ description: "User successfully registered" })
+  @ApiCreatedResponse({
+    type: AuthUserDto,
+    description: "User successfully registered",
+  })
   @ApiBadRequestResponse({ description: "Invalid input data" })
   async register(@Body() registerDto: RegisterDto) {
     return this.authService.register(registerDto);
@@ -51,14 +65,21 @@ export class AuthController {
   @Post("logout")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Logout user" })
-  @ApiOkResponse({ description: "User successfully logged out" })
+  @ApiOkResponse({
+    type: LogoutResponseDto,
+    description: "User successfully logged out",
+  })
   logout(@Res() res: Response) {
     return this.authService.logout(res);
   }
 
   @Post("refresh")
   @ApiOperation({ summary: "Refresh access token" })
-  @ApiOkResponse({ description: "Access token refreshed" })
+  @ApiCreatedResponse({
+    type: RefreshResponseDto,
+    description: "Access token refreshed",
+  })
+  @ApiBadRequestResponse({ description: "Invalid input data" })
   @ApiUnauthorizedResponse({ description: "Invalid refresh token" })
   refresh(@Body() dto: RefreshDto) {
     return this.authService.refresh(dto.refreshToken);
