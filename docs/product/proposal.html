@@ -1,0 +1,1713 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proposal: Book Tracker как витрина для найма</title>
+<style>
+  :root {
+    --paper: #f6f1e7;
+    --surface: #fffdf8;
+    --surface-2: #fbf7ef;
+    --ink: #1f1c18;
+    --ink-2: #49423a;
+    --muted: #6e6457;
+    --line: #e2d8c8;
+    --line-strong: #c9bca7;
+    --accent: #b23c28;
+    --accent-hover: #93301f;
+    --accent-wash: #f7e4dd;
+    --green: #245c47;
+    --green-wash: #e2efe8;
+    --gold: #8a6416;
+    --gold-wash: #f6edd6;
+    --blue: #2c4f73;
+    --blue-wash: #e4edf6;
+    --danger: #a4261d;
+    --focus: #1f5f9e;
+
+    --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+    --t-xs: 12px;
+    --t-sm: 14px;
+    --t-md: 16px;
+    --t-lg: 19px;
+    --t-xl: 26px;
+    --t-2xl: 36px;
+    --t-hero: clamp(34px, 4.6vw, 56px);
+
+    --sp-1: 4px;
+    --sp-2: 8px;
+    --sp-3: 12px;
+    --sp-4: 16px;
+    --sp-5: 24px;
+    --sp-6: 32px;
+    --sp-7: 48px;
+    --sp-8: 72px;
+
+    --r-xs: 4px;
+    --r-sm: 7px;
+    --r-md: 11px;
+    --r-lg: 16px;
+    --r-xl: 24px;
+    --r-pill: 999px;
+
+    --shadow-1: 0 1px 2px rgba(31, 28, 24, .05), 0 6px 18px rgba(31, 28, 24, .05);
+    --shadow-2: 0 12px 34px rgba(31, 28, 24, .12), 0 2px 6px rgba(31, 28, 24, .06);
+    --dur-1: 140ms;
+    --dur-2: 240ms;
+    --ease: cubic-bezier(.2, .7, .2, 1);
+    --z-sticky: 20;
+    --z-toast: 40;
+
+    --control-h: 44px;
+    --page-max: 1180px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: var(--t-md);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, h4 { font-family: var(--font-display); margin: 0; line-height: 1.12; letter-spacing: -.01em; }
+  p { margin: 0; }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  a:hover { color: var(--accent-hover); }
+  button, input { font: inherit; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  .page { width: min(100% - 32px, var(--page-max)); margin-inline: auto; }
+
+  /* Masthead */
+  .masthead { padding: var(--sp-7) 0 var(--sp-5); border-bottom: 1px solid var(--line-strong); }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: var(--sp-2);
+    font-size: var(--t-xs); font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--accent);
+  }
+  .eyebrow::before { content: ""; width: 22px; height: 2px; background: var(--accent); }
+  .masthead h1 { font-size: var(--t-hero); max-width: 20ch; margin-top: var(--sp-4); font-weight: 700; }
+  .masthead .lede { max-width: 68ch; margin-top: var(--sp-4); color: var(--ink-2); font-size: var(--t-lg); line-height: 1.5; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-5); }
+  .meta-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: var(--r-pill);
+    border: 1px solid var(--line-strong); background: var(--surface); font-size: var(--t-xs); color: var(--ink-2);
+    font-weight: 600;
+  }
+  .meta-chip strong { color: var(--ink); }
+
+  /* Verdict */
+  .verdict {
+    margin-top: var(--sp-6); display: grid; grid-template-columns: 1.15fr .85fr; gap: var(--sp-5);
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+    padding: var(--sp-5); box-shadow: var(--shadow-1);
+  }
+  .verdict h2 { font-size: var(--t-xl); margin-bottom: var(--sp-3); }
+  .verdict p + p { margin-top: var(--sp-3); }
+  .verdict .callout {
+    background: var(--accent-wash); border-left: 3px solid var(--accent); border-radius: 0 var(--r-md) var(--r-md) 0;
+    padding: var(--sp-4); align-self: start;
+  }
+  .verdict .callout strong { display: block; font-family: var(--font-display); font-size: var(--t-lg); line-height: 1.25; margin-bottom: var(--sp-2); }
+  .verdict ul { margin: var(--sp-2) 0 0; padding-left: 1.1em; }
+  .verdict li + li { margin-top: var(--sp-1); }
+  .stat-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); margin-top: var(--sp-4); }
+  .stat-strip .stat { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--sp-3); }
+  .stat b { display: block; font-family: var(--font-display); font-size: 28px; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .stat span { display: block; margin-top: 6px; font-size: var(--t-xs); color: var(--muted); line-height: 1.35; }
+
+  /* TOC */
+  .toc { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding: var(--sp-4) 0; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: var(--z-sticky); background: rgba(246, 241, 231, .94); backdrop-filter: blur(8px); }
+  .toc a {
+    text-decoration: none; color: var(--ink-2); font-size: var(--t-xs); font-weight: 700; letter-spacing: .02em;
+    border: 1px solid var(--line); background: var(--surface); padding: 6px 10px; border-radius: var(--r-pill);
+  }
+  .toc a:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Sections */
+  .section { padding: var(--sp-7) 0 0; scroll-margin-top: 76px; }
+  #proto { scroll-margin-top: 76px; }
+  .section-head { display: flex; align-items: baseline; gap: var(--sp-3); margin-bottom: var(--sp-4); flex-wrap: wrap; }
+  .section-num { font-family: var(--font-mono); font-size: var(--t-xs); color: var(--accent); font-weight: 700; letter-spacing: .08em; }
+  .section h2 { font-size: var(--t-2xl); }
+  .section .sub { color: var(--muted); max-width: 76ch; margin-top: calc(-1 * var(--sp-2)); margin-bottom: var(--sp-5); }
+  .section h3 { font-size: var(--t-lg); margin-top: var(--sp-5); margin-bottom: var(--sp-3); }
+  .section h4 { font-size: var(--t-md); margin: var(--sp-3) 0 var(--sp-1); }
+  .section > p { max-width: 78ch; }
+  .section > p + p { margin-top: var(--sp-3); }
+
+  .panel {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+    padding: var(--sp-5); box-shadow: var(--shadow-1);
+  }
+  .panel + .panel { margin-top: var(--sp-4); }
+  .panel h3:first-child, .panel h4:first-child { margin-top: 0; }
+  .muted { color: var(--muted); }
+  .small { font-size: var(--t-sm); }
+  .xs { font-size: var(--t-xs); }
+  .note { background: var(--surface-2); border: 1px dashed var(--line-strong); border-radius: var(--r-md); padding: var(--sp-3) var(--sp-4); font-size: var(--t-sm); color: var(--ink-2); }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+  th, td { text-align: left; vertical-align: top; padding: 11px 12px; border-bottom: 1px solid var(--line); }
+  th { font-size: var(--t-xs); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); background: var(--surface-2); font-weight: 700; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  td.id { font-family: var(--font-mono); font-size: var(--t-xs); color: var(--muted); white-space: nowrap; }
+  .wide { min-width: 820px; }
+  .wide-md { min-width: 700px; }
+  .nowrap { white-space: nowrap; }
+
+  .kind { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: var(--r-pill); font-size: 11px; font-weight: 700; line-height: 1.3; white-space: nowrap; border: 1px solid transparent; }
+  .kind::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .kind.observed { color: var(--green); background: var(--green-wash); }
+  .kind.reported { color: var(--blue); background: var(--blue-wash); }
+  .kind.owner { color: var(--accent); background: var(--accent-wash); }
+  .kind.inference { color: var(--gold); background: var(--gold-wash); }
+  .kind.assumption { color: var(--muted); background: var(--surface-2); border-color: var(--line); }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+
+  /* Alternative cards */
+  .alt-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-4); }
+  .alt {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--sp-4);
+    display: flex; flex-direction: column; gap: var(--sp-2);
+  }
+  .alt .alt-top { display: flex; justify-content: space-between; gap: var(--sp-2); align-items: baseline; }
+  .alt h3 { font-size: var(--t-lg); margin: 0; }
+  .alt .price { font-size: var(--t-xs); font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+  .alt .pos { font-size: var(--t-xs); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
+  .alt p { font-size: var(--t-sm); color: var(--ink-2); }
+  .alt .plus, .alt .minus { font-size: var(--t-sm); }
+  .alt .plus b { color: var(--green); }
+  .alt .minus b { color: var(--accent); }
+  .alt .src { margin-top: auto; font-size: var(--t-xs); color: var(--muted); }
+
+  /* Score bars */
+  .score { display: inline-flex; flex-direction: column; gap: 4px; align-items: flex-start; font-variant-numeric: tabular-nums; font-weight: 700; font-size: var(--t-sm); }
+  .score::before { content: ""; width: 46px; height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--bar, var(--accent)) calc(var(--s) * 20%), var(--line) 0); }
+  td.ours, th.ours { background: var(--accent-wash); }
+  .seg-scores td:not(:first-child), .seg-scores th:not(:first-child) { text-align: center; }
+  .seg-scores td:not(:first-child) .score { align-items: center; }
+
+  /* Chart */
+  .chart-wrap { overflow-x: auto; }
+  .value-chart { min-width: 680px; width: 100%; height: auto; display: block; }
+  .chart-legend { display: flex; flex-wrap: wrap; gap: var(--sp-4); font-size: var(--t-xs); color: var(--ink-2); margin: var(--sp-3) 0 var(--sp-2); }
+  .chart-legend span { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; }
+  .chart-legend i { width: 18px; height: 3px; border-radius: 2px; display: inline-block; }
+
+  /* Directions */
+  .directions { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: var(--sp-4); align-items: stretch; }
+  .direction { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-3); }
+  .direction.recommended { border: 2px solid var(--accent); box-shadow: var(--shadow-2); }
+  .direction .tag { align-self: flex-start; font-size: var(--t-xs); font-weight: 700; letter-spacing: .07em; text-transform: uppercase; padding: 4px 9px; border-radius: var(--r-pill); background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+  .direction.recommended .tag { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .direction h3 { margin: 0; font-size: var(--t-xl); }
+  .direction p, .direction li { font-size: var(--t-sm); color: var(--ink-2); }
+  .direction ul { margin: 0; padding-left: 1.1em; }
+  .direction li + li { margin-top: 3px; }
+  .direction .facts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); margin-top: auto; padding-top: var(--sp-3); border-top: 1px solid var(--line); }
+  .direction .facts div { background: var(--surface-2); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-3); }
+  .direction .facts b { display: block; font-size: var(--t-sm); }
+  .direction .facts span { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
+  .direction .label { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-bottom: 2px; }
+
+  /* Impact grid */
+  .grid-matrix { display: grid; grid-template-columns: 92px repeat(3, 1fr); border: 1px solid var(--line-strong); border-radius: var(--r-md); overflow: hidden; background: var(--surface); }
+  .grid-matrix > div { padding: var(--sp-3); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); min-height: 122px; }
+  .grid-matrix > div:nth-child(4n) { border-right: 0; }
+  .grid-matrix > div:nth-last-child(-n+4) { border-bottom: 0; }
+  .gh { font-size: var(--t-xs); text-transform: uppercase; letter-spacing: .07em; font-weight: 700; color: var(--muted); background: var(--surface-2); display: flex; align-items: center; justify-content: center; text-align: center; }
+  .gc { font-family: var(--font-display); font-size: var(--t-md); font-weight: 700; background: var(--surface-2); display: flex; align-items: center; }
+  .gcell { display: flex; flex-direction: column; gap: 5px; }
+  .gcell.do-first { background: var(--accent-wash); }
+  .gitem { font-size: var(--t-xs); line-height: 1.35; padding: 4px 7px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-xs); color: var(--ink-2); }
+  .gcell.do-first .gitem { background: var(--surface); border-color: var(--accent); color: var(--ink); font-weight: 600; }
+  .ghead-do { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
+  .gitem small { color: var(--muted); font-weight: 500; }
+
+  /* Roadmap */
+  .roadmap { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-4); }
+  .phase { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--sp-5); box-shadow: var(--shadow-1); position: relative; }
+  .phase.now { border-color: var(--accent); }
+  .phase .p-top { display: flex; justify-content: space-between; gap: var(--sp-3); align-items: baseline; flex-wrap: wrap; margin-bottom: var(--sp-2); }
+  .phase .p-tag { font-family: var(--font-mono); font-size: var(--t-xs); font-weight: 700; color: var(--accent); }
+  .phase .hours { font-size: var(--t-xs); font-weight: 700; color: var(--ink-2); background: var(--surface-2); border: 1px solid var(--line); padding: 4px 8px; border-radius: var(--r-pill); white-space: nowrap; }
+  .phase h3 { margin: 0 0 var(--sp-1); font-size: var(--t-xl); }
+  .phase .goal { font-size: var(--t-sm); color: var(--muted); margin-bottom: var(--sp-3); }
+  .phase ul { margin: 0; padding-left: 1.15em; font-size: var(--t-sm); color: var(--ink-2); }
+  .phase li + li { margin-top: 5px; }
+  .phase .done { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--line); font-size: var(--t-sm); }
+  .phase .done b { color: var(--green); }
+  .total-line { margin-top: var(--sp-4); font-size: var(--t-sm); color: var(--ink-2); }
+
+  /* Jobs map */
+  .jobs td:first-child { font-family: var(--font-mono); font-size: var(--t-xs); color: var(--accent); font-weight: 700; }
+
+  /* Prototype */
+  .proto-shell { background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-lg); box-shadow: var(--shadow-2); overflow: hidden; }
+  .proto-top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--surface-2); flex-wrap: wrap; }
+  .proto-top .proto-title { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+  .proto-top .proto-title strong { font-family: var(--font-display); font-size: var(--t-lg); }
+  .proto-steps { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .proto-step { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .proto-step i { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); display: inline-block; }
+  .proto-step.active { color: var(--accent); }
+  .proto-step.active i { background: var(--accent); }
+  .proto-step.done i { background: var(--green); }
+  .proto-actions { display: flex; gap: var(--sp-2); align-items: center; }
+  .proto-urlbar { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-bottom: 1px solid var(--line); background: #f2ede3; }
+  .proto-dots { display: inline-flex; gap: 5px; }
+  .proto-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--line-strong); display: inline-block; }
+  .proto-url { flex: 1; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 4px 12px; font-size: var(--t-xs); color: var(--muted); font-family: var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .proto-viewport { position: relative; background: var(--paper); min-height: 560px; }
+  .proto-toast {
+    position: absolute; left: 50%; bottom: 18px; transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
+    background: var(--ink); color: #fff; padding: 9px 16px; border-radius: var(--r-pill); font-size: var(--t-sm); font-weight: 600;
+    box-shadow: var(--shadow-2); transition: opacity var(--dur-2) var(--ease), transform var(--dur-2) var(--ease); z-index: var(--z-toast);
+  }
+  .proto-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* prototype buttons (app UI) */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 0 16px;
+    border-radius: 8px; border: 1px solid transparent; font-weight: 700; font-size: var(--t-sm); line-height: 1.1;
+    cursor: pointer; text-decoration: none; transition: background var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+    font-family: var(--font-ui); white-space: nowrap;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-hover); color: #fff; }
+  .btn-secondary { background: var(--surface); color: var(--ink); border-color: var(--line-strong); }
+  .btn-secondary:hover { border-color: var(--ink-2); color: var(--ink); }
+  .btn-ghost { background: transparent; color: var(--ink-2); border-color: transparent; }
+  .btn-ghost:hover { background: var(--surface-2); color: var(--ink); }
+  .btn-sm { min-height: 34px; padding: 0 12px; font-size: var(--t-xs); }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn-lg { min-height: 46px; padding: 0 20px; font-size: var(--t-md); }
+
+  .screen { padding: 24px 28px 28px; min-height: 560px; background: #fbf8f2; color: var(--ink); }
+  .screen[hidden] { display: none; }
+  .app-header { display: flex; align-items: center; gap: var(--sp-4); padding-bottom: 16px; border-bottom: 1px solid var(--line); margin-bottom: 22px; flex-wrap: wrap; }
+  .brand { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-display); font-weight: 700; font-size: var(--t-lg); color: var(--ink); text-decoration: none; }
+  .brand svg { width: 24px; height: 24px; color: var(--accent); flex: none; }
+  .app-nav { display: flex; gap: 4px; margin-left: 8px; flex-wrap: wrap; }
+  .nav-btn {
+    border: 0; background: transparent; color: var(--ink-2); font-weight: 600; font-size: var(--t-sm); padding: 8px 11px;
+    border-radius: 7px; cursor: pointer; font-family: var(--font-ui);
+  }
+  .nav-btn:hover { background: var(--surface); color: var(--ink); }
+  .nav-btn[aria-current="page"] { color: var(--ink); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+  .app-header .spacer { flex: 1; }
+  .demo-chip { font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--gold); background: var(--gold-wash); border-radius: var(--r-pill); padding: 4px 9px; white-space: nowrap; }
+
+  /* landing mock */
+  .landing-hero { display: grid; grid-template-columns: 1.05fr .95fr; gap: 28px; align-items: center; }
+  .landing-badge { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--green); background: var(--green-wash); border-radius: var(--r-pill); padding: 4px 9px; }
+  .landing-hero h2 { font-size: clamp(28px, 3.4vw, 42px); line-height: 1.08; margin: 12px 0 12px; max-width: 15ch; }
+  .landing-hero .sub { font-size: var(--t-md); color: var(--ink-2); max-width: 46ch; line-height: 1.5; }
+  .landing-cta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; align-items: center; }
+  .landing-note { font-size: var(--t-xs); color: var(--muted); margin-top: 10px; }
+  .landing-preview { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px; box-shadow: var(--shadow-2); transform: rotate(.6deg); }
+  .lp-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  .lp-head b { font-family: var(--font-display); font-size: var(--t-lg); }
+  .lp-head span { font-size: 11px; color: var(--muted); }
+  .lp-books { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .lp-stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .lp-stat-row div { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 10px; }
+  .lp-stat-row b { display: block; font-family: var(--font-display); font-size: 22px; line-height: 1; }
+  .lp-stat-row span { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; font-weight: 700; }
+  .landing-features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 22px; }
+  .landing-feature { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px 14px; }
+  .landing-feature b { display: block; font-family: var(--font-display); font-size: var(--t-md); margin-bottom: 3px; }
+  .landing-feature p { font-size: var(--t-xs); color: var(--muted); line-height: 1.45; }
+  .landing-stack { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; align-items: center; }
+  .landing-stack span { font-size: 11px; font-weight: 600; color: var(--ink-2); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 3px 9px; }
+  .landing-stack b { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-right: 4px; }
+  .landing-foot { display: flex; gap: 14px; flex-wrap: wrap; font-size: var(--t-xs); color: var(--muted); margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .landing-foot a { color: var(--ink-2); }
+
+  /* covers */
+  .cover {
+    position: relative; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
+    aspect-ratio: 2 / 3; width: 100%; padding: 10px 9px 9px 15px; border-radius: 3px 7px 7px 3px;
+    color: #fff; font-family: var(--font-display); font-weight: 700; line-height: 1.1;
+    box-shadow: 0 6px 14px rgba(31, 28, 24, .18), inset 0 0 0 1px rgba(255, 255, 255, .12);
+  }
+  .cover::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 6px; background: rgba(0, 0, 0, .26); }
+  .cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(120deg, rgba(255, 255, 255, .14), transparent 42%); pointer-events: none; }
+  .cover .ct { font-size: clamp(11px, 1.3vw, 15px); letter-spacing: .01em; position: relative; z-index: 1; text-wrap: balance; overflow-wrap: anywhere; }
+  .cover .ca { font-family: var(--font-ui); font-weight: 600; font-size: clamp(7px, .8vw, 9px); opacity: .82; letter-spacing: .02em; position: relative; z-index: 1; }
+  .cover--sm { aspect-ratio: 2 / 3; padding: 7px 6px 6px 11px; }
+  .cover--sm .ct { font-size: 11px; }
+  .cover--sm .ca { font-size: 8px; }
+  .cover-dune { background: radial-gradient(circle at 72% 26%, #f0b45c 0 12%, transparent 13%), linear-gradient(160deg, #d2833b, #8a4521 52%, #4a2212); }
+  .cover-master { background: radial-gradient(circle at 24% 78%, #c99a3d 0 9%, transparent 10%), linear-gradient(150deg, #24484a, #122528 58%, #0a1416); }
+  .cover-picnic { background: linear-gradient(160deg, #67784a, #3f4e2d 55%, #1d2614); }
+  .cover-solitude { background: linear-gradient(155deg, #d0a13b, #a8711d 55%, #6e4410); }
+  .cover-rose { background: linear-gradient(150deg, #6d252d, #41141a 60%, #25090d); }
+  .cover-time { background: linear-gradient(155deg, #2f547d, #1b3553 60%, #0c1b2d); }
+  .cover-messiah { background: radial-gradient(circle at 30% 24%, #e8c478 0 11%, transparent 12%), linear-gradient(155deg, #5d7a52, #33492d 55%, #182412); }
+
+  /* library screen */
+  .lib-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
+  .lib-head h2 { font-size: clamp(24px, 3vw, 34px); }
+  .lib-head .lib-sub { font-size: var(--t-sm); color: var(--muted); margin-top: 5px; }
+  .lib-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .stat-band { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+  .stat-band div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 9px 12px; }
+  .stat-band b { display: block; font-family: var(--font-display); font-size: 24px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .stat-band span { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; margin-top: 4px; }
+  .shelf-filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .filter-btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-size: var(--t-xs); font-weight: 700; border-radius: var(--r-pill); padding: 6px 11px; cursor: pointer; font-family: var(--font-ui); }
+  .filter-btn[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .book-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+  .book-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .book-card[hidden] { display: none; }
+  .book-meta h4 { margin: 0; font-size: var(--t-sm); line-height: 1.2; }
+  .book-meta .author { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .book-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 7px; }
+  .chip { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: var(--r-pill); font-size: 10px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
+  .chip-read { background: var(--green-wash); color: var(--green); }
+  .chip-reading { background: var(--blue-wash); color: var(--blue); }
+  .chip-planned { background: var(--gold-wash); color: var(--gold); }
+  .stars { color: #b57a14; font-size: 11px; letter-spacing: 1px; white-space: nowrap; }
+  .progress-line { height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 6px; }
+  .progress-line i { display: block; height: 100%; background: var(--blue); border-radius: 3px; }
+  .progress-text { font-size: 10px; color: var(--muted); margin-top: 4px; }
+  .shelf-foot { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 12px; font-size: var(--t-xs); color: var(--muted); }
+
+  /* search screen */
+  .search-head { margin-bottom: 14px; }
+  .search-head h2 { font-size: clamp(24px, 3vw, 32px); }
+  .back-link { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 4px 0; color: var(--ink-2); font-size: var(--t-sm); font-weight: 600; cursor: pointer; font-family: var(--font-ui); margin-bottom: 8px; }
+  .back-link:hover { color: var(--accent); }
+  .search-bar { display: flex; gap: 8px; margin: 12px 0 8px; }
+  .input { flex: 1; min-width: 0; height: 44px; padding: 0 13px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: var(--t-sm); }
+  .input::placeholder { color: var(--muted); }
+  .search-hint { font-size: var(--t-xs); color: var(--muted); }
+  .results { display: grid; gap: 10px; margin-top: 14px; }
+  .result-card { display: flex; gap: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px; align-items: flex-start; }
+  .result-cover { width: 84px; flex: none; }
+  .result-cover .ct { font-size: 10px; }
+  .result-cover .ca { font-size: 7px; }
+  .result-body { flex: 1; min-width: 0; }
+  .result-body h4 { margin: 0; font-size: var(--t-md); }
+  .result-body .author { font-size: var(--t-xs); color: var(--muted); margin-top: 2px; }
+  .result-body .desc { font-size: var(--t-xs); color: var(--ink-2); margin-top: 6px; line-height: 1.45; }
+  .result-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 9px; }
+  .source-chip { font-size: 10px; font-weight: 700; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 2px 8px; }
+
+  /* stats screen */
+  .stats-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .stats-head h2 { font-size: clamp(24px, 3vw, 32px); }
+  .stats-head p { font-size: var(--t-sm); color: var(--muted); margin-top: 4px; }
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 14px; }
+  .stat-card h4 { margin: 0 0 10px; font-size: var(--t-sm); font-family: var(--font-ui); font-weight: 700; color: var(--ink-2); }
+  .goal-row { display: flex; align-items: center; gap: 14px; }
+  .goal-ring { width: 76px; height: 76px; border-radius: 50%; background: conic-gradient(var(--accent) 0 60%, var(--line) 60% 100%); display: grid; place-items: center; flex: none; }
+  .goal-ring span { width: 56px; height: 56px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: var(--t-md); }
+  .goal-copy b { display: block; font-family: var(--font-display); font-size: var(--t-lg); line-height: 1.15; }
+  .goal-copy span { font-size: var(--t-xs); color: var(--muted); }
+  .bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; align-items: end; height: 108px; padding-top: 10px; border-bottom: 1px solid var(--line); }
+  .bar-col { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 2px; }
+  .bar-col .bar { width: 100%; max-width: 16px; background: var(--accent); border-radius: 3px 3px 0 0; height: calc(var(--h) * 1%); min-height: 2px; }
+  .bar-col .bar.zero { background: var(--line); }
+  .bars-x { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; margin-top: 5px; font-size: 9px; color: var(--muted); text-align: center; font-weight: 600; }
+  .genre-list { display: grid; gap: 8px; }
+  .genre-row { display: grid; grid-template-columns: 100px 1fr 20px; gap: 8px; align-items: center; font-size: var(--t-xs); color: var(--ink-2); }
+  .genre-bar { height: 7px; border-radius: 4px; background: var(--line); overflow: hidden; }
+  .genre-bar i { display: block; height: 100%; background: var(--green); border-radius: 4px; width: var(--w); }
+  .genre-row b { text-align: right; font-variant-numeric: tabular-nums; }
+  .best-book { display: flex; gap: 12px; align-items: center; }
+  .best-book .cover { width: 78px; flex: none; padding: 9px 6px 7px 11px; }
+  .best-book .cover .ct { font-size: 9px; }
+  .best-book .cover .ca { font-size: 6.5px; }
+  .best-book b { display: block; font-family: var(--font-display); font-size: var(--t-md); line-height: 1.2; }
+  .best-book span { font-size: var(--t-xs); color: var(--muted); }
+  .share-preview { margin-top: 12px; background: var(--ink); color: #fff; border-radius: var(--r-md); padding: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .share-preview b { display: block; font-family: var(--font-display); font-size: var(--t-md); }
+  .share-preview span { display: block; font-size: 11px; color: #d8d1c5; margin-top: 3px; }
+  .share-year { font-family: var(--font-display); font-size: 28px; color: #e6b86a; line-height: 1; }
+
+  /* screen summary cards */
+  .screen-notes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: var(--sp-4); }
+  .screen-note { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--sp-4); }
+  .screen-note .job-no { font-family: var(--font-mono); font-size: var(--t-xs); color: var(--accent); font-weight: 700; }
+  .screen-note h4 { margin: 4px 0 4px; font-size: var(--t-md); }
+  .screen-note p { font-size: var(--t-xs); color: var(--muted); line-height: 1.45; }
+  .preview-box { margin-top: var(--sp-4); }
+
+  /* decisions */
+  .decision { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--sp-5); }
+  .decision + .decision { margin-top: var(--sp-4); }
+  .decision-head { display: flex; gap: var(--sp-3); align-items: baseline; justify-content: space-between; flex-wrap: wrap; margin-bottom: 6px; }
+  .decision-head h3 { margin: 0; font-size: var(--t-lg); }
+  .decision .d-id { font-family: var(--font-mono); font-size: var(--t-xs); color: var(--accent); font-weight: 700; margin-right: 6px; }
+  .decision .d-why { font-size: var(--t-sm); color: var(--muted); margin-bottom: var(--sp-3); }
+  .options { display: grid; gap: 8px; }
+  .option { position: relative; display: grid; grid-template-columns: 20px 1fr auto; gap: 10px; align-items: start; border: 1px solid var(--line); border-radius: var(--r-md); padding: 11px 12px; cursor: pointer; background: var(--surface); }
+  .option:hover { border-color: var(--line-strong); }
+  .option input { position: absolute; opacity: 0; pointer-events: none; }
+  .option .radio { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line-strong); margin-top: 1px; display: grid; place-items: center; background: var(--surface); }
+  .option .radio::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); transform: scale(0); transition: transform var(--dur-1) var(--ease); }
+  .option input:checked + .radio { border-color: var(--accent); }
+  .option input:checked + .radio::after { transform: scale(1); }
+  .option:has(input:checked) { border-color: var(--accent); background: var(--accent-wash); }
+  .option input:focus-visible + .radio { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .option .o-title { font-size: var(--t-sm); font-weight: 700; line-height: 1.35; }
+  .option .o-desc { display: block; font-size: var(--t-xs); color: var(--ink-2); margin-top: 3px; line-height: 1.45; }
+  .option .o-meta { font-size: 11px; color: var(--muted); text-align: right; white-space: nowrap; font-weight: 600; line-height: 1.4; }
+  .option .rec { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--green); background: var(--green-wash); border-radius: var(--r-pill); padding: 2px 6px; margin-left: 5px; vertical-align: 1px; }
+  .decision-rec { margin-top: var(--sp-3); font-size: var(--t-sm); color: var(--ink-2); }
+  .decision-rec b { color: var(--green); }
+  .pick-bar { position: sticky; bottom: 0; z-index: var(--z-sticky); margin-top: var(--sp-5); background: var(--ink); color: #fff; border-radius: var(--r-lg); padding: 12px 20px; display: grid; grid-template-columns: 1fr auto; gap: var(--sp-4); align-items: center; box-shadow: var(--shadow-2); }
+  .pick-bar strong { display: block; font-family: var(--font-display); font-size: var(--t-md); }
+  .pick-bar p { font-size: 11px; color: #d9d2c7; margin-top: 1px; }
+  .pick-bar output { display: block; font-family: var(--font-mono); font-size: var(--t-xs); color: #f3e7d2; margin-top: 4px; white-space: pre-wrap; word-break: break-word; }
+  .pick-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .pick-bar .btn-secondary { background: transparent; color: #fff; border-color: #766e61; }
+  .pick-bar .btn-secondary:hover { border-color: #fff; color: #fff; }
+  .copy-status { font-size: var(--t-xs); color: #e6b86a; min-height: 1.2em; text-align: right; }
+  @media (max-width: 720px) {
+    .pick-bar { grid-template-columns: 1fr; position: static; }
+    .pick-actions { justify-content: flex-start; }
+    .copy-status { text-align: left; }
+  }
+
+  /* hypothesis */
+  .weakest { border-left: 3px solid var(--accent); background: var(--accent-wash); border-radius: 0 var(--r-md) var(--r-md) 0; padding: var(--sp-4); margin-top: var(--sp-4); }
+  .weakest strong { display: block; font-family: var(--font-display); font-size: var(--t-lg); line-height: 1.25; margin-bottom: 4px; }
+  .obs-log { margin: var(--sp-3) 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .obs-log li { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 10px 12px; font-size: var(--t-sm); color: var(--ink-2); }
+  .obs-log time { font-family: var(--font-mono); font-size: var(--t-xs); color: var(--accent); font-weight: 700; margin-right: 6px; }
+  .obs-log a { font-size: var(--t-xs); }
+
+  .footer { margin-top: var(--sp-8); padding: var(--sp-5) 0 var(--sp-7); border-top: 1px solid var(--line-strong); font-size: var(--t-xs); color: var(--muted); display: flex; justify-content: space-between; gap: var(--sp-4); flex-wrap: wrap; }
+  .footer b { color: var(--ink-2); }
+
+  @media (max-width: 1020px) {
+    .verdict { grid-template-columns: 1fr; }
+    .book-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .directions { grid-template-columns: 1fr; }
+    .alt-grid { grid-template-columns: repeat(2, 1fr); }
+    .screen-notes { grid-template-columns: repeat(2, 1fr); }
+    .roadmap { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 860px) {
+    .landing-hero { grid-template-columns: 1fr; }
+    .landing-preview { order: -1; transform: none; }
+    .book-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .stats-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 680px) {
+    .page { width: min(100% - 24px, var(--page-max)); }
+    .masthead { padding-top: var(--sp-6); }
+    .verdict, .panel, .direction, .decision, .phase { padding: var(--sp-4); }
+    .stat-strip { grid-template-columns: 1fr; }
+    .alt-grid { grid-template-columns: 1fr; }
+    .screen { padding: 16px 14px 20px; }
+    .book-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .landing-features { grid-template-columns: 1fr; }
+    .stat-band { grid-template-columns: repeat(2, 1fr); }
+    .result-card { gap: 10px; }
+    .result-cover { width: 72px; }
+    .result-cover .ct { font-size: 9px; }
+    .result-cover .ca { font-size: 6.5px; }
+    .grid-matrix { grid-template-columns: 64px repeat(3, minmax(150px, 1fr)); overflow-x: auto; }
+    .screen-notes { grid-template-columns: 1fr; }
+    .toc { position: static; }
+    .genre-row { grid-template-columns: 84px 1fr 18px; }
+    .option { grid-template-columns: 20px 1fr; }
+    .option .o-meta { grid-column: 2; text-align: left; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="masthead">
+    <span class="eyebrow">Proposal · Book Tracker</span>
+    <h1>Витрина для найма, а не догоняющий Goodreads</h1>
+    <p class="lede">Куда двигать Book Tracker, чтобы HR и нанимающий разработчик за пару минут увидели сильный соло-fullstack продукт, а не ещё один учебный CRUD. Что уже есть, что у конкурентов, что строить первым и когда это можно нести в резюме.</p>
+    <div class="meta-row">
+      <span class="meta-chip"><strong>Обновлено:</strong> 22.12.2026</span>
+      <span class="meta-chip"><strong>Статус:</strong> принято 22.12.2026 · уточнено: 2 темы, /ru + /en · D1=A, D2=C, D4=A</span>
+      <span class="meta-chip"><strong>Аудитория:</strong> HR / техлид нанимающей команды</span>
+      <span class="meta-chip"><strong>Цель:</strong> показать соло-fullstack в деле</span>
+    </div>
+  </header>
+
+  <nav class="toc" aria-label="Разделы">
+    <a href="#research">Исследование</a>
+    <a href="#alternatives">Альтернативы</a>
+    <a href="#segment">Сегмент</a>
+    <a href="#value">Ценность</a>
+    <a href="#recommendation">Рекомендация</a>
+    <a href="#jobs">Карта задач</a>
+    <a href="#screens">Ключевые экраны</a>
+    <a href="#decisions">Решения</a>
+    <a href="#hypotheses">Гипотезы</a>
+  </nav>
+
+  <section class="verdict" aria-labelledby="verdict-title">
+    <div>
+      <h2 id="verdict-title">Короткий вывод</h2>
+      <p>Сейчас на главном адресе продукта — только форма входа. В репозитории нет скриншотов и истории продукта, а API на бесплатном хостинге при первом обращении отдал <strong>503</strong> и ожил только после повторного запроса. При этом рекрутёрские гайды прямо говорят: <em>живое демо должно открываться за секунды, без логин-стены</em>, а решение принимается за минуту.</p>
+      <p>Соревноваться в фичах с Goodreads, StoryGraph и LiveLib сейчас бессмысленно: там бесплатно есть статистика, цели, цитаты, приложения и миллионы пользователей. Выигрышная игра для вашей цели другая: <strong>быстрое, стабильное, красивое демо без регистрации + понятная история инженерных решений</strong>. Это одновременно закрывает потребность HR «увидеть, что человек умеет», а читателю даёт тихую личную полку без соцсети.</p>
+      <div class="stat-strip">
+        <div class="stat"><b>25–40 ч</b><span>Phase 0 целиком (оценка) — это 2–4 вечера, после которых ссылку уже можно показывать HR</span></div>
+        <div class="stat"><b>5</b><span>прямых конкурентов разобрано; считаться с ними как с SaaS на первом шаге не нужно</span></div>
+        <div class="stat"><b>4</b><span>решения, которые нужны от владельца, чтобы перейти к плану и сборке</span></div>
+      </div>
+    </div>
+    <aside class="callout">
+      <strong>Рекомендуемая ставка</strong>
+      <p>Направление A: «витрина-продукт». Не гнаться за фичами конкурентов: сначала за 2–4 вечера снять стоп-факторы первого визита, затем за 2–3 недели part-time сделать продукт, который хочется показать:</p>
+      <ul>
+        <li>лендинг с CTA «Открыть демо без регистрации»;</li>
+        <li>демо-полка на образцовых данных, которая грузится мгновенно;</li>
+        <li>редизайн библиотеки, поиск, статистика года;</li>
+        <li>README с кейсом, скриншотами, тестами и CI.</li>
+      </ul>
+      <p class="xs" style="margin-top:10px">Если нужно откликаться уже на этой неделе — делайте минимум (направление C): лендинг + демо + README, ≈ 18–28 ч.</p>
+    </aside>
+  </section>
+
+  <!-- 1. RESEARCH -->
+  <section class="section" id="research">
+    <div class="section-head"><span class="section-num">01</span><h2>Исследование</h2></div>
+    <p class="sub">Каждое утверждение помечено типом: наблюдение, сообщение источника, решение владельца, вывод агента или неподтверждённое допущение. Дата чтения всех источников — 22.12.2026.</p>
+    <div class="legend" aria-label="Типы утверждений">
+      <span class="kind observed">наблюдение</span>
+      <span class="kind reported">сообщение источника</span>
+      <span class="kind owner">решение владельца</span>
+      <span class="kind inference">вывод агента</span>
+      <span class="kind assumption">допущение</span>
+    </div>
+    <div class="table-wrap">
+      <table class="wide">
+        <thead><tr><th>#</th><th>Утверждение</th><th>Тип</th><th>Источник, дата чтения</th></tr></thead>
+        <tbody>
+          <tr><td class="id">E1</td><td>Цель — показать HR/нанимающим крутой сервис, сделанный в соло как fullstack-разработчик; сейчас продукт «очень бедный». Нужны конкуренты, оценка готовности к запуску и роадмап.</td><td><span class="kind owner">решение владельца</span></td><td>Владелец, в чате, 22.12.2026</td></tr>
+          <tr><td class="id">E2</td><td>В продукте сейчас есть: регистрация/вход (Auth.js + JWT), поиск книг (Google Books, при сбое — Open Library), личная библиотека со статусом и оценкой. Нет лендинга, демо-режима, статистики, заметок, цитат, целей и публичного профиля.</td><td><span class="kind observed">наблюдение</span></td><td><code>apps/web/src</code>, <code>apps/api/src</code>, <code>apps/api/prisma/schema.prisma</code>, README, 22.12.2026</td></tr>
+          <tr><td class="id">E3</td><td>Публичный корень <code>book-tracker-ten-swart.vercel.app</code> показывает только «Вход / Войти / Нет аккаунта? Зарегистрироваться». Лендинга и кнопки демо нет.</td><td><span class="kind observed">наблюдение</span></td><td><a href="https://book-tracker-ten-swart.vercel.app" target="_blank" rel="noopener">book-tracker-ten-swart.vercel.app</a>, 22.12.2026</td></tr>
+          <tr><td class="id">E4</td><td>Первый запрос к <code>GET /health</code> вернул HTTP 503; повторный запрос через несколько минут — 200. Похоже на холодный старт бесплатного Render, но первый визит HR может получить ошибку или долгую загрузку.</td><td><span class="kind observed">наблюдение</span> + <span class="kind inference">вывод агента</span></td><td><a href="https://book-tracker-monorepo-api.onrender.com/health" target="_blank" rel="noopener">book-tracker-monorepo-api.onrender.com/health</a>, 22.12.2026</td></tr>
+          <tr><td class="id">E5</td><td>README содержит инструкции запуска, e2e-сценарии и деплой, но без скриншотов, GIF и короткого product case study «проблема → решение → результат».</td><td><span class="kind observed">наблюдение</span></td><td><code>README.md</code> репозитория, 22.12.2026</td></tr>
+          <tr><td class="id">E6</td><td>Гайд для разработчиков: рекрутер тратит около 7,4 секунды на первичный просмотр резюме (исследование 2018 г.); в проверке портфолио за 60 секунд живое демо должно грузиться за секунды и работать на мобильном, а «login wall» и «expired free host» — типичные провалы. Сильный кейс: проблема, стек, одно сложное решение, результат.</td><td><span class="kind reported">сообщение источника</span></td><td><a href="https://www.weekday.works/post/developer-portfolio" target="_blank" rel="noopener">weekday.works/post/developer-portfolio</a> (обновлено 12.11.2026), 22.12.2026</td></tr>
+          <tr><td class="id">E7</td><td>Статья на Хабре (со ссылкой на «сервисы подбора» без названия): 92% рекрутеров открывают GitHub до дочитывания резюме; живое демо повышает шансы на оффер примерно на 40%; три сильных проекта с README, скриншотами и деплоем бьют 15 учебных. Цифры вторичны — используем как направление, не как измеренный факт.</td><td><span class="kind reported">сообщение источника</span></td><td><a href="https://habr.com/ru/articles/1064448/" target="_blank" rel="noopener">habr.com/ru/articles/1064448</a> (29.07.2026), 22.12.2026</td></tr>
+          <tr><td class="id">E8</td><td>Блог о карьере: рекрутер изучает репозитории 2–5 минут; смотрит README со скриншотами, структуру, коммиты, тесты, инструкцию запуска и задеплоенное демо. Тимлид затем смотрит архитектуру, работу с Git, обработку ошибок и тесты.</td><td><span class="kind reported">сообщение источника</span></td><td><a href="https://hirehi.ru/blog/github-dlia-junior-razrabotchika-kak-oformit-profil-i-pet-proekty-chtoby-vas-zametili-rekrutery" target="_blank" rel="noopener">hirehi.ru, блог</a> (опубликовано 23 ноя), 22.12.2026</td></tr>
+          <tr><td class="id">E9</td><td>Goodreads — «крупнейший в мире сайт для читателей и рекомендаций книг», запущен в январе 2007, принадлежит Amazon; бесплатно; есть полки, рекомендации, отзывы, челленджи и мобильные приложения.</td><td><span class="kind observed">наблюдение</span></td><td><a href="https://www.goodreads.com/about/us" target="_blank" rel="noopener">goodreads.com/about/us</a>, 22.12.2026</td></tr>
+          <tr><td class="id">E10</td><td>The StoryGraph: бесплатная основа, Plus — $4,99/мес или $49,99/год ($4,17/мес при годовой оплате), 30 дней триала. Функции: статистика и графики, mood-рекомендации, buddy reads, челленджи, журнал, DNF/Owned, полу- и четверть-звёзды, импорт из Goodreads, приложения iOS/Android.</td><td><span class="kind observed">наблюдение</span></td><td><a href="https://thestorygraph.com/" target="_blank" rel="noopener">thestorygraph.com</a>, <a href="https://app.thestorygraph.com/plus" target="_blank" rel="noopener">app.thestorygraph.com/plus</a>, 22.12.2026</td></tr>
+          <tr><td class="id">E11</td><td>LiveLib — русскоязычная соцсеть читателей: лента, полки и подборки, рецензии, цитаты, рейтинги, новости, марафоны; по Википедии — свыше 1,6 млн читателей; бесплатно.</td><td><span class="kind observed">наблюдение</span> + <span class="kind reported">сообщение источника</span></td><td><a href="https://www.livelib.ru/" target="_blank" rel="noopener">livelib.ru</a>, <a href="https://ru.wikipedia.org/wiki/LiveLib.ru" target="_blank" rel="noopener">ru.wikipedia.org/wiki/LiveLib.ru</a>, 22.12.2026</td></tr>
+          <tr><td class="id">E12</td><td>Bookmory: 5 млн+ загрузок, 4,8 в App Store и 4,9 в Google Play (по данным самого сервиса). Трекер привычки: таймер чтения, прогресс страниц, дневник и цитаты (OCR), статистика, коллекции/теги, темы. Бесплатно с рекламой; Premium — $3,49/мес или $30,99/год.</td><td><span class="kind observed">наблюдение</span> + <span class="kind reported">сообщение источника</span></td><td><a href="https://bookmory.net/" target="_blank" rel="noopener">bookmory.net</a>, <a href="https://bookriot.com/bookmory-review/" target="_blank" rel="noopener">bookriot.com/bookmory-review</a> (18.04.2024), 22.12.2026</td></tr>
+          <tr><td class="id">E13</td><td>Hardcover: бесплатный трекер (хочу/читаю/прочитано/не дочитал), discovery и подписки на читателей, статистика; опциональный план Supporter — около $4,99/мес или $49,99/год по обзорам. Есть мобильные приложения и публичная документация API.</td><td><span class="kind observed">наблюдение</span> + <span class="kind reported">сообщение источника</span></td><td><a href="https://hardcover.app" target="_blank" rel="noopener">hardcover.app</a>, <a href="https://bookwiseapp.com/blog/hardcover-app" target="_blank" rel="noopener">bookwiseapp.com</a>, 22.12.2026</td></tr>
+          <tr><td class="id">E14</td><td>Замена трекерам — шаблоны в Notion и Google Sheets: читатели сами собирают таблицы с полками, цитатами и статистикой (треды r/Notion с шаблонами reading tracker).</td><td><span class="kind observed">наблюдение</span></td><td><a href="https://www.reddit.com/r/Notion/comments/owc154/book_tracker_template_link_in_the_comment/" target="_blank" rel="noopener">reddit.com/r/Notion</a>, <a href="https://www.reddit.com/r/Notion/comments/1gb06tb/free_book_tracker_template/" target="_blank" rel="noopener">reddit.com/r/Notion</a>, 22.12.2026</td></tr>
+          <tr><td class="id">E15</td><td>Рынок книжных трекеров насыщен: бесплатные лидеры + независимые «free + paid plus» с высокой планкой по функциям (статистика, заметки, импорт, приложения, сообщества). Догонять по функциям с нуля — долгая и дорогая игра.</td><td><span class="kind inference">вывод агента</span></td><td>из E9–E13</td></tr>
+          <tr><td class="id">E16</td><td>Сочетание «логин-стена + спящий бесплатный бэкенд» прямо противоречит тому, что рекрутерские гайды называют проходным: быстрому живому демо без регистрации. Демо на фронтовых образцах снимает зависимость первого впечатления от API.</td><td><span class="kind inference">вывод агента</span></td><td>из E3, E4, E6, E7</td></tr>
+          <tr><td class="id">E17</td><td>Уже собранный срез — это настоящий fullstack: монорепо, Next.js 16 + React 19, NestJS 11 + Prisma 7/PostgreSQL, Auth.js/JWT, интеграция двух внешних каталогов с fallback, обработка ошибок/таймаутов, unit- и Playwright e2e-тесты, деплой Vercel + Render + Neon. Это достаточная база, чтобы показать уровень; не хватает упаковки и «мяса» продукта.</td><td><span class="kind observed">наблюдение</span> + <span class="kind inference">вывод агента</span></td><td>Репозиторий, ADR 001–003, package.json, README, 22.12.2026</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 2. ALTERNATIVES -->
+  <section class="section" id="alternatives">
+    <div class="section-head"><span class="section-num">02</span><h2>Альтернативы</h2></div>
+    <p class="sub">Пять прямых конкурентов и три замены, включая «ничего не делать». Цены и функции — по состоянию на 22.12.2026, источники в таблице исследования.</p>
+    <div class="alt-grid">
+      <article class="alt">
+        <span class="pos">Лидер по масштабу</span>
+        <div class="alt-top"><h3>Goodreads</h3><span class="price">бесплатно</span></div>
+        <p>Соцсеть читателей и рекомендации книг от Amazon.</p>
+        <p class="plus"><b>Сильно:</b> крупнейшая база книг и отзывов, цели чтения, мобильные приложения, бренд.</p>
+        <p class="minus"><b>Слабо:</b> перегруженный интерфейс и реклама Amazon; трекер «barebones and clunky» по отзывам; шумно для личной тихой полки; интерфейс не на русском.</p>
+        <p class="src">Источники: E9, E12 (Book Riot), 22.12.2026</p>
+      </article>
+      <article class="alt">
+        <span class="pos">Сильнейший трекер-продукт</span>
+        <div class="alt-top"><h3>The StoryGraph</h3><span class="price">free + $4,99/мес</span></div>
+        <p>Независимая Amazon-free альтернатива с упором на настроение и статистику.</p>
+        <p class="plus"><b>Сильно:</b> графика и статистика, mood-рекомендации, челленджи, журнал, полу-звёзды, импорт из Goodreads, приложения.</p>
+        <p class="minus"><b>Слабо:</b> англоязычный интерфейс; много функций и настроек; часть ценности — в соцфичах и ML-рекомендациях.</p>
+        <p class="src">Источник: E10, 22.12.2026</p>
+      </article>
+      <article class="alt">
+        <span class="pos">Русскоязычный рынок</span>
+        <div class="alt-top"><h3>LiveLib</h3><span class="price">бесплатно</span></div>
+        <p>Крупнейшая русскоязычная соцсеть для читателей.</p>
+        <p class="plus"><b>Сильно:</b> русский язык, рецензии, подборки, цитаты, рейтинги, марафоны, 1,6 млн+ читателей.</p>
+        <p class="minus"><b>Слабо:</b> социальная лента и шум; не минималистичный личный трекер; интерфейс тяжелее, чем нужно для «просто вести полку».</p>
+        <p class="src">Источник: E11, 22.12.2026</p>
+      </article>
+      <article class="alt">
+        <span class="pos">Мобильный all-in-one</span>
+        <div class="alt-top"><h3>Bookmory</h3><span class="price">free + $3,49/мес</span></div>
+        <p>Трекер привычки чтения: таймер, дневник, статистика, цели.</p>
+        <p class="plus"><b>Сильно:</b> 5 млн+ загрузок, высокие рейтинги, OCR цитат, календарь, статистика, офлайн-данные, темы.</p>
+        <p class="minus"><b>Слабо:</b> реклама в бесплатной версии, ручной бэкап/нет нормальной синхронизации, приватность «только для себя», нет веб-соцсети.</p>
+        <p class="src">Источники: E12, 22.12.2026</p>
+      </article>
+      <article class="alt">
+        <span class="pos">Нишевый современный</span>
+        <div class="alt-top"><h3>Hardcover</h3><span class="price">free + ~$4,99/мес</span></div>
+        <p>Социальный discovery для «серьёзных» книжных читателей.</p>
+        <p class="plus"><b>Сильно:</b> современный чистый интерфейс, discovery, полки, статистика, приложения, открытые API-доки.</p>
+        <p class="minus"><b>Слабо:</b> англоязычный, ставка на соцсеть/комьюнити; для русскоязычного новичка вход сложнее.</p>
+        <p class="src">Источник: E13, 22.12.2026</p>
+      </article>
+      <article class="alt">
+        <span class="pos">Замена · сделай сам</span>
+        <div class="alt-top"><h3>Notion / Google Sheets</h3><span class="price">бесплатно</span></div>
+        <p>Шаблоны читательских трекеров в таблицах и Notion.</p>
+        <p class="plus"><b>Сильно:</b> полный контроль, гибкость, ноль обучения новому сервису.</p>
+        <p class="minus"><b>Слабо:</b> ручной ввод, нет обложек/поиска/интеграций; красиво поддерживать таблицу быстро надоедает.</p>
+        <p class="src">Источник: E14, 22.12.2026</p>
+      </article>
+      <article class="alt">
+        <span class="pos">Замена · ничего не делать</span>
+        <div class="alt-top"><h3>Память и бумага</h3><span class="price">0 ₽</span></div>
+        <p>Просто читать и помнить, что прочитал; иногда заметка в телефоне.</p>
+        <p class="plus"><b>Сильно:</b> ноль трения на входе.</p>
+        <p class="minus"><b>Слабо:</b> нет истории, статистики, списка «что дальше», поиска по прочитанному.</p>
+        <p class="src">Вывод агента (типичная замена для личного трекера), 22.12.2026</p>
+      </article>
+      <article class="alt" style="border-color: var(--accent); background: var(--accent-wash)">
+        <span class="pos" style="color: var(--accent)">Book Tracker · наш угол</span>
+        <div class="alt-top"><h3>Тихая полка для русскоязычного читателя + живое демо</h3><span class="price">free</span></div>
+        <p>Не соцсеть и не комбайн: личная библиотека с поиском, статусами, статистикой года и мгновенным демо без регистрации.</p>
+        <p class="plus"><b>Шанс:</b> быстрый вход, приватность, русский интерфейс, «вау»-экран статистики, который можно показать.</p>
+        <p class="minus"><b>Честно:</b> по функциям и мобильности мы пока сильно позади; выигрываем не рынком, а впечатлением и нишей.</p>
+        <p class="src">Синтез E1–E17</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- 3. SEGMENT -->
+  <section class="section" id="segment">
+    <div class="section-head"><span class="section-num">03</span><h2>Сегмент</h2></div>
+    <p class="sub">У продукта две аудитории, и путать их — главная ловушка. Тот, кто решает «позвать на собеседование», — не читатель. Для запуска с целью трудоустройства первичен HR/техлид; русскоязычный читатель — вторая аудитория, чьи задачи делают продукт не пустым.</p>
+    <div class="panel">
+      <h3>Две аудитории одной витрины</h3>
+      <p><strong>Первичная: HR-скринер и нанимающий техлид.</strong> У него 1–5 минут, он не обязан регистрироваться и не будет разбираться в README, если первый экран — форма входа. Ему нужно за 30–60 секунд увидеть: что это за продукт, что он работает, что автор умеет строить и доводить до продакшена. Мотивация высокая (оценить кандидата), конкуренция — другие пет-проекты и резюме.</p>
+      <p style="margin-top:10px"><strong>Вторичная: русскоязычный активный читатель 20–40 лет</strong>, который ведёт список книг и хочет видеть прогресс, но устал от соцсетей, рекламы и тяжёлых интерфейсов. Это пользователь демо и будущих фич; его поведение проверяет, что продукт не «картонный».</p>
+      <div class="table-wrap" style="margin-top:16px">
+        <table class="seg-scores wide-md">
+          <thead>
+            <tr><th>Критерий (1–5, больше — лучше)</th><th>HR / техлид <span class="kind owner">выбран</span></th><th>Русскоязычный читатель</th><th>Англоязычный читатель</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Доступ к аудитории без бюджета на маркетинг</td><td><span class="score" style="--s:5">5</span></td><td><span class="score" style="--s:2">2</span></td><td><span class="score" style="--s:1">1</span></td></tr>
+            <tr><td>Соответствие текущему продукту</td><td><span class="score" style="--s:4">4</span></td><td><span class="score" style="--s:5">5</span></td><td><span class="score" style="--s:3">3</span></td></tr>
+            <tr><td>Сила мотивации / «горящая боль»</td><td><span class="score" style="--s:5">5</span></td><td><span class="score" style="--s:3">3</span></td><td><span class="score" style="--s:2">2</span></td></tr>
+            <tr><td>Скорость проверки гипотезы</td><td><span class="score" style="--s:5">5</span></td><td><span class="score" style="--s:3">3</span></td><td><span class="score" style="--s:2">2</span></td></tr>
+            <tr><td>Слабая конкуренция за внимание</td><td><span class="score" style="--s:4">4</span></td><td><span class="score" style="--s:2">2</span></td><td><span class="score" style="--s:1">1</span></td></tr>
+            <tr><td><strong>Итого</strong></td><td class="ours"><strong>23 / 25</strong></td><td><strong>15 / 25</strong></td><td><strong>9 / 25</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="xs muted" style="margin-top:8px">Оценки — вывод агента (гипотеза), не измерение. Критерий «боль» для HR — не боль, а мотивация быстро оценить кандидата; для читателя — желание вести список книг.</p>
+    </div>
+  </section>
+
+  <!-- 4. VALUE -->
+  <section class="section" id="value">
+    <div class="section-head"><span class="section-num">04</span><h2>Ценностное предложение и кривая ценности</h2></div>
+    <p class="sub">Формулировка для двух аудиторий и честная кривая против трёх ключевых альтернатив. Оценки 1–5 — вывод агента по наблюдаемым функциям конкурентов (E9–E14), не бенчмарк.</p>
+    <div class="panel">
+      <div class="alt-grid" style="grid-template-columns:1fr 1fr">
+        <div>
+          <span class="pos small muted" style="font-weight:700; text-transform:uppercase; letter-spacing:.07em; font-size:11px">Для HR / техлида</span>
+          <h3 style="margin-top:6px">«За две минуты видно, что кандидат сам спроектировал, собрал и задеплоил работающий продукт»</h3>
+          <p class="small muted">Живое демо без регистрации, понятный продукт, читаемый код, тесты, архитектура и разбор сложных мест: два каталога с fallback, обработка ошибок, e2e, монорепо и деплой.</p>
+        </div>
+        <div>
+          <span class="pos small muted" style="font-weight:700; text-transform:uppercase; letter-spacing:.07em; font-size:11px">Для русскоязычного читателя</span>
+          <h3 style="margin-top:6px">«Тихая личная библиотека без соцсети, рекламы и лишнего шума — найти книгу, отметить и увидеть свой год»</h3>
+          <p class="small muted">Поиск по Google Books с резервом Open Library, полка со статусами и оценками, позже — статистика года и заметки. Без ленты, друзей и рейтингов чужих мнений.</p>
+        </div>
+      </div>
+      <h3>Кривая ценности: мы не обгоняем — мы занимаем другой угол</h3>
+      <div class="chart-wrap" style="margin-top:8px">
+        <svg class="value-chart" viewBox="0 0 760 300" role="img" aria-label="Линейный график оценки по семи критериям для Goodreads, The StoryGraph и целевого Book Tracker по шкале от 1 до 5">
+          <g font-family="system-ui, sans-serif" font-size="11" fill="#6e6457">
+            <line x1="52" y1="36" x2="740" y2="36" stroke="#e2d8c8"/>
+            <line x1="52" y1="88" x2="740" y2="88" stroke="#e2d8c8"/>
+            <line x1="52" y1="140" x2="740" y2="140" stroke="#e2d8c8"/>
+            <line x1="52" y1="192" x2="740" y2="192" stroke="#e2d8c8"/>
+            <line x1="52" y1="244" x2="740" y2="244" stroke="#c9bca7"/>
+            <text x="38" y="40" text-anchor="end">5</text>
+            <text x="38" y="92" text-anchor="end">4</text>
+            <text x="38" y="144" text-anchor="end">3</text>
+            <text x="38" y="196" text-anchor="end">2</text>
+            <text x="38" y="248" text-anchor="end">1</text>
+            <text x="92" y="270" text-anchor="middle">Приватность</text>
+            <text x="192" y="270" text-anchor="middle">Рус. язык</text>
+            <text x="292" y="270" text-anchor="middle">Статистика</text>
+            <text x="392" y="270" text-anchor="middle">Заметки</text>
+            <text x="492" y="270" text-anchor="middle">Сообщество</text>
+            <text x="592" y="270" text-anchor="middle">Мобайл</text>
+            <text x="692" y="270" text-anchor="middle">Демо без входа</text>
+          </g>
+          <!-- y(v) = 244 - (v-1)*52 ; x: 92 + i*100 -->
+          <polyline fill="none" stroke="#8a7f6f" stroke-width="2.5" stroke-dasharray="6 5" points="92,140 192,244 292,192 392,192 492,36 592,36 692,244"/>
+          <polyline fill="none" stroke="#245c47" stroke-width="2.5" points="92,88 192,244 292,36 392,88 492,88 592,36 692,192"/>
+          <polyline fill="none" stroke="#b23c28" stroke-width="3.2" points="92,36 192,36 292,88 392,140 492,244 592,244 692,36"/>
+          <g fill="#8a7f6f">
+            <circle cx="92" cy="140" r="3.5"/><circle cx="192" cy="244" r="3.5"/><circle cx="292" cy="192" r="3.5"/><circle cx="392" cy="192" r="3.5"/><circle cx="492" cy="36" r="3.5"/><circle cx="592" cy="36" r="3.5"/><circle cx="692" cy="244" r="3.5"/>
+          </g>
+          <g fill="#245c47">
+            <circle cx="92" cy="88" r="3.5"/><circle cx="192" cy="244" r="3.5"/><circle cx="292" cy="36" r="3.5"/><circle cx="392" cy="88" r="3.5"/><circle cx="492" cy="88" r="3.5"/><circle cx="592" cy="36" r="3.5"/><circle cx="692" cy="192" r="3.5"/>
+          </g>
+          <g fill="#b23c28">
+            <circle cx="92" cy="36" r="4.5"/><circle cx="192" cy="36" r="4.5"/><circle cx="292" cy="88" r="4.5"/><circle cx="392" cy="140" r="4.5"/><circle cx="492" cy="244" r="4.5"/><circle cx="592" cy="244" r="4.5"/><circle cx="692" cy="36" r="4.5"/>
+          </g>
+        </svg>
+      </div>
+      <div class="chart-legend">
+        <span><i style="background:#b23c28"></i>Book Tracker (цель Phase 0–1)</span>
+        <span><i style="background:#245c47"></i>The StoryGraph</span>
+        <span><i style="background:#8a7f6f"></i>Goodreads</span>
+      </div>
+      <details>
+        <summary class="small" style="cursor:pointer; color: var(--ink-2); font-weight:600">Полная таблица оценок по всем пяти конкурентам</summary>
+        <div class="table-wrap" style="margin-top:10px">
+          <table class="wide-md">
+            <thead><tr><th>Критерий</th><th>Goodreads</th><th>StoryGraph</th><th>LiveLib</th><th>Bookmory</th><th>Hardcover</th><th class="ours">Book Tracker (цель)</th></tr></thead>
+            <tbody>
+              <tr><td>Приватная полка без соцсети и рекламы</td><td><span class="score" style="--s:3">3</span></td><td><span class="score" style="--s:4">4</span></td><td><span class="score" style="--s:2">2</span></td><td><span class="score" style="--s:5">5</span></td><td><span class="score" style="--s:4">4</span></td><td class="ours"><span class="score" style="--s:5">5</span></td></tr>
+              <tr><td>Русский интерфейс</td><td><span class="score" style="--s:1">1</span></td><td><span class="score" style="--s:1">1</span></td><td><span class="score" style="--s:5">5</span></td><td><span class="score" style="--s:4">4</span></td><td><span class="score" style="--s:1">1</span></td><td class="ours"><span class="score" style="--s:5">5</span></td></tr>
+              <tr><td>Статистика и цели чтения</td><td><span class="score" style="--s:2">2</span></td><td><span class="score" style="--s:5">5</span></td><td><span class="score" style="--s:2">2</span></td><td><span class="score" style="--s:5">5</span></td><td><span class="score" style="--s:3">3</span></td><td class="ours"><span class="score" style="--s:4">4</span></td></tr>
+              <tr><td>Заметки и цитаты</td><td><span class="score" style="--s:2">2</span></td><td><span class="score" style="--s:4">4</span></td><td><span class="score" style="--s:4">4</span></td><td><span class="score" style="--s:5">5</span></td><td><span class="score" style="--s:3">3</span></td><td class="ours"><span class="score" style="--s:3">3</span></td></tr>
+              <tr><td>Сообщество, отзывы, вызовы</td><td><span class="score" style="--s:5">5</span></td><td><span class="score" style="--s:4">4</span></td><td><span class="score" style="--s:5">5</span></td><td><span class="score" style="--s:1">1</span></td><td><span class="score" style="--s:4">4</span></td><td class="ours"><span class="score" style="--s:1">1</span></td></tr>
+              <tr><td>Мобильное приложение</td><td><span class="score" style="--s:5">5</span></td><td><span class="score" style="--s:5">5</span></td><td><span class="score" style="--s:4">4</span></td><td><span class="score" style="--s:5">5</span></td><td><span class="score" style="--s:5">5</span></td><td class="ours"><span class="score" style="--s:1">1</span></td></tr>
+              <tr><td>Живое демо без регистрации (для оценки автора)</td><td><span class="score" style="--s:1">1</span></td><td><span class="score" style="--s:2">2</span></td><td><span class="score" style="--s:1">1</span></td><td><span class="score" style="--s:1">1</span></td><td><span class="score" style="--s:1">1</span></td><td class="ours"><span class="score" style="--s:5">5</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="xs muted" style="margin-top:6px">Все оценки — гипотеза агента по функциям, заявленным на сайтах и в обзорах (E9–E14). «Book Tracker (цель)» — состояние после Phase 0–1, не текущее.</p>
+      </details>
+    </div>
+  </section>
+
+  <!-- 5. RECOMMENDATION -->
+  <section class="section" id="recommendation">
+    <div class="section-head"><span class="section-num">05</span><h2>Рекомендация</h2></div>
+    <p class="sub">Одно направление рекомендуется, два других честно оценены. Часы — оценка агента в агентских builder-часах (в этой задаче нет измеренной таблицы прошлых этапов, поэтому это допущение); календарные сроки указаны отдельно.</p>
+    <div class="directions">
+      <article class="direction recommended">
+        <span class="tag">Рекомендуем · направление A</span>
+        <h3>Витрина-продукт для найма</h3>
+        <p><strong>Кому:</strong> HR и нанимающий техлид; вторично — русскоязычный читатель.</p>
+        <p><strong>Ценность:</strong> за 2 минуты видно живой продукт и инженерный уровень; читатель получает тихую личную полку.</p>
+        <div><div class="label">Первая версия делает</div>
+          <ul>
+            <li>лендинг с CTA «Открыть демо без регистрации» и стеком;</li>
+            <li>демо-полку на образцовых данных (мгновенно, без API);</li>
+            <li>редизайн поиска и библиотеки: сетка обложек, фильтры, состояния;</li>
+            <li>экран статистики года + шеринг-карточку;</li>
+            <li>README-кейс со скриншотами, архитектурой и тестами;</li>
+          </ul>
+        </div>
+        <div><div class="label">Сознательно не делает</div>
+          <p>Соцсеть, лента, друзья, рецензии, мобильное приложение, платежи, ML-рекомендации, импорт из Goodreads/LiveLib.</p>
+        </div>
+        <p><strong>Трейд-офф:</strong> продукт не пытается победить как SaaS; зато быстрее всего превращается из «бедного CRUD» в сильный артефакт для найма.</p>
+        <div class="facts">
+          <div><span>Размер</span><b>≈ 95–150 ч</b></div>
+          <div><span>Что добавляет в эксплуатацию</span><b>ничего нового*</b></div>
+        </div>
+      </article>
+      <article class="direction">
+        <span class="tag">Направление B</span>
+        <h3>SaaS-конкурент для читателей</h3>
+        <p><strong>Кому:</strong> русскоязычные читатели; продукт с настоящими пользователями.</p>
+        <p><strong>Ценность:</strong> полноценный трекер с импортом, заметками, статистикой, соцфичами.</p>
+        <p><strong>Трейд-офф:</strong> нужно догонять бесплатных лидеров; маркетинг, юридические страницы, платежи, поддержка и годы итераций. Для цели «показать HR» это размывает фокус.</p>
+        <div class="facts">
+          <div><span>Размер</span><b>≈ 350–600 ч</b></div>
+          <div><span>Что добавляет в эксплуатацию</span><b>платежи, аналитика, поддержка, юр. тексты</b></div>
+        </div>
+      </article>
+      <article class="direction">
+        <span class="tag">Направление C · запасной</span>
+        <h3>Минимальный полишинг</h3>
+        <p><strong>Кому:</strong> если откликаться нужно на этой неделе.</p>
+        <p><strong>Ценность:</strong> убирает главные стоп-факторы первого визита: логин-стену, спящий API, пустой README.</p>
+        <div><div class="label">Первая версия делает</div>
+          <ul>
+            <li>лендинг с описанием, стеком и кнопкой демо;</li>
+            <li>демо-полку на фронтовых образцах;</li>
+            <li>скриншоты, кейс и архитектура в README;</li>
+            <li>проверка, что прод отвечает &lt; 2 с.</li>
+          </ul>
+        </div>
+        <p><strong>Трейд-офф:</strong> продукт остаётся простым, «вау»-экрана статистики нет; но показать уже не стыдно.</p>
+        <div class="facts">
+          <div><span>Размер</span><b>≈ 18–28 ч</b></div>
+          <div><span>Что добавляет в эксплуатацию</span><b>ничего нового</b></div>
+        </div>
+      </article>
+    </div>
+
+    <h3>Сетка «влияние × усилия»</h3>
+    <div class="grid-matrix" role="table" aria-label="Сетка влияния и усилий">
+      <div class="gh">Усилия ↓</div>
+      <div class="gc">Влияние: высокое</div>
+      <div class="gc">Влияние: среднее</div>
+      <div class="gc">Влияние: низкое</div>
+
+      <div class="gh">Низкие</div>
+      <div class="gcell do-first">
+        <span class="ghead-do">★ Делать первым</span>
+        <span class="gitem">Лендинг с CTA «Демо» <small>8–12 ч</small></span>
+        <span class="gitem">Демо-полка на образцах <small>6–10 ч</small></span>
+        <span class="gitem">Починить холодный старт / 503 <small>2–4 ч</small></span>
+        <span class="gitem">README: скриншоты + кейс <small>5–8 ч</small></span>
+        <span class="gitem">Мобильная доводка экранов <small>8–12 ч</small></span>
+      </div>
+      <div class="gcell">
+        <span class="gitem">CI: lint + test + e2e <small>4–6 ч</small></span>
+        <span class="gitem">Проверка всех ссылок перед откликом <small>1–2 ч</small></span>
+      </div>
+      <div class="gcell">
+        <span class="gitem">Смена названия/логотипа <small>2–4 ч</small></span>
+      </div>
+
+      <div class="gh">Средние</div>
+      <div class="gcell">
+        <span class="gitem">Редизайн библиотеки и поиска <small>12–18 ч</small></span>
+        <span class="gitem">Статистика года + цель <small>10–16 ч</small></span>
+        <span class="gitem">Шеринг-карточка «мой год» <small>8–12 ч</small></span>
+      </div>
+      <div class="gcell">
+        <span class="gitem">Заметки и цитаты к книге <small>6–10 ч</small></span>
+        <span class="gitem">Прогресс чтения и теги <small>8–12 ч</small></span>
+        <span class="gitem">Статья-кейс на Хабр/Dev.to <small>6–10 ч</small></span>
+      </div>
+      <div class="gcell">
+        <span class="gitem">Достижения и челленджи <small>8–12 ч</small></span>
+        <span class="gitem">Шаблоны тем оформления <small>6–10 ч</small></span>
+      </div>
+
+      <div class="gh">Высокие</div>
+      <div class="gcell">
+        <span class="gitem">Импорт из Goodreads/LiveLib <small>10–16 ч</small></span>
+        <span class="gitem">Публичный профиль и шаринг полки <small>10–16 ч</small></span>
+      </div>
+      <div class="gcell">
+        <span class="gitem">AI-рекомендации книг <small>16–28 ч</small></span>
+        <span class="gitem">Друзья, лента, рецензии <small>30–50 ч</small></span>
+      </div>
+      <div class="gcell">
+        <span class="gitem">Мобильное приложение <small>100+ ч</small></span>
+        <span class="gitem">Платежи и подписка <small>20–40 ч</small></span>
+      </div>
+    </div>
+
+    <h3>Дорожная карта</h3>
+    <div class="roadmap">
+      <article class="phase now">
+        <div class="p-top"><span class="p-tag">PHASE 0 · СЕЙЧАС</span><span class="hours">≈ 25–40 ч · 2–4 вечера</span></div>
+        <h3>Витрина, которую можно открыть</h3>
+        <p class="goal">Снять стоп-факторы первого визита. Делать до любых массовых откликов.</p>
+        <ul>
+          <li>Лендинг: оффер, 3 преимущества, стек, скриншоты, живые ссылки на GitHub, Swagger и кейс.</li>
+          <li>Демо-режим <code>/demo</code> без регистрации: образцовые книги, статистика, переход в поиск.</li>
+          <li>Устранить 503/холодный старт на пути первого визита (демо не зависит от API + прогрев/тариф).</li>
+          <li>README: problem → stack → 1–2 сложных решения (fallback каталогов, e2e) → скриншоты → запуск.</li>
+          <li>Мобильная и визуальная доводка существующих экранов поиска и полки.</li>
+        </ul>
+        <div class="done"><b>Готово, когда:</b> чужой человек с телефона открывает ссылку, за 30 секунд понимает продукт, нажимает «Открыть демо» и видит библиотеку без логина; все ссылки живые.</div>
+      </article>
+      <article class="phase">
+        <div class="p-top"><span class="p-tag">PHASE 1 · ВАУ-ПРОДУКТ</span><span class="hours">≈ 44–68 ч · 2–3 недели part-time</span></div>
+        <h3>Продукт, который хочется потрогать</h3>
+        <p class="goal">Превратить «список книг» в продукт с характером и запоминающимся экраном.</p>
+        <ul>
+          <li>Редизайн библиотеки: сетка обложек, фильтры-полки, карточка книги, пустые/загрузочные/ошибочные состояния.</li>
+          <li>Статистика чтения: книги и страницы по месяцам, средняя оценка, жанры, цель года.</li>
+          <li>Шеринг-карточка «Мой читательский год» (красивый PNG/ссылка).</li>
+          <li>Заметки/цитаты к книге и прогресс чтения.</li>
+          <li>Демо-режим можно «потрогать»: демо-аккаунт с реальным API и безопасным сбросом (если выбран вариант D2=b/c).</li>
+        </ul>
+        <div class="done"><b>Готово, когда:</b> в демо есть 3–4 экрана, которые не стыдно показать на созвоне; статистика и добавление книги работают на телефоне; e2e-тесты покрывают новый путь.</div>
+      </article>
+      <article class="phase">
+        <div class="p-top"><span class="p-tag">PHASE 2 · ИНЖЕНЕРНОЕ ДОВЕРИЕ</span><span class="hours">≈ 25–41 ч · 1–2 недели</span></div>
+        <h3>Доказательства для техлида</h3>
+        <p class="goal">Дать нанимающему разработчику то, что он ищет в репозитории: тесты, CI, архитектуру, осознанные компромиссы.</p>
+        <ul>
+          <li>GitHub Actions: typecheck, lint, unit, Playwright e2e, бейдж в README.</li>
+          <li>Тесты на новые сценарии, включая ошибки каталогов и демо-режим.</li>
+          <li>Rate limiting, валидация, аккуратные ошибки API, health/uptime-мониторинг.</li>
+          <li>Диаграмма архитектуры и разбор решений в README или отдельной статье-кейсе.</li>
+          <li>Чистая история коммитов и закрытые issues как след планирования.</li>
+        </ul>
+        <div class="done"><b>Готово, когда:</b> техлид может за 10 минут прочитать README, увидеть зелёный CI, запустить проект по шагам и понять, где какие компромиссы.</div>
+      </article>
+      <article class="phase">
+        <div class="p-top"><span class="p-tag">PHASE 3 · ПОСЛЕ ПЕРВЫХ ОТКЛИКОВ</span><span class="hours">по триггеру</span></div>
+        <h3>Углублять то, что сработало</h3>
+        <p class="goal">Не начинать до реальной обратной связи: откликов, интервью, первых пользователей.</p>
+        <ul>
+          <li>Если спрашивают про интеграции — импорт из Goodreads/CSV, экспорт.</li>
+          <li>Если продукт реально используют — публичные профили, шеринг полок.</li>
+          <li>Если нужен «ИИ-вау» — рекомендации или книжный ассистент с честной оценкой стоимости.</li>
+          <li>Если зовут в офис с другим стеком — переключить усилия на тестовые и подготовку к интервью.</li>
+        </ul>
+        <div class="done"><b>Триггер возврата:</b> есть 3+ отклика/интервью или 5+ реальных пользователей, которые просят следующую фичу.</div>
+      </article>
+    </div>
+    <p class="total-line"><strong>Итого до сильного портфолио (Phase 0–2):</strong> ≈ 95–150 агентских часов (оценка), это 4–6 недель в спокойном темпе или 2–3 плотные недели. <strong>Минимум для откликов:</strong> Phase 0 ≈ 25–40 ч (2–4 вечера). <span class="muted">* Направление A не добавляет новых сервисов; опционально — платный always-on инстанс API по решению D4.</span></p>
+  </section>
+
+  <!-- 6. JOBS MAP -->
+  <section class="section" id="jobs">
+    <div class="section-head"><span class="section-num">06</span><h2>Карта задач</h2></div>
+    <p class="sub">Сначала задачи людей, потом экраны. У каждого экрана — один главный вопрос и одно главное действие.</p>
+    <div class="table-wrap">
+      <table class="jobs wide">
+        <thead><tr><th>#</th><th>Задача словами человека</th><th>Экран</th><th>Один вопрос экрана</th><th>Главное действие</th></tr></thead>
+        <tbody>
+          <tr><td>J1</td><td>«За 30 секунд понять, что это за сервис и что умеет автор»</td><td>Экран 1 · Лендинг</td><td>Что это и стоит ли открывать демо?</td><td>«Открыть демо без регистрации»</td></tr>
+          <tr><td>J2</td><td>«Покрутить живой продукт без регистрации и убедиться, что он работает»</td><td>Экран 2 · Демо-полка</td><td>Как выглядит рабочая библиотека?</td><td>«Найти книгу» / сменить фильтр / «Статистика»</td></tr>
+          <tr><td>J3</td><td>«Найти книгу и добавить её на полку за пару секунд»</td><td>Экран 3 · Поиск</td><td>Та ли это книга и можно ли её добавить?</td><td>«На полку»</td></tr>
+          <tr><td>J4</td><td>«Увидеть свой читательский год и поделиться им»</td><td>Экран 4 · Статистика</td><td>Сколько и что я прочитал за год?</td><td>«Показать карточку года»</td></tr>
+          <tr><td>J5</td><td>«Проверить код и понять, как автор думает»</td><td>README + GitHub + Swagger (вне продукта)</td><td>Как это устроено и что проверено?</td><td>«Открыть README / архитектуру / тесты»</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 7. KEY SCREENS -->
+  <section class="section" id="screens">
+    <div class="section-head"><span class="section-num">07</span><h2>Ключевые экраны и кликабельный прототип</h2></div>
+    <p class="sub">Прототип целевого состояния после Phase 0–1. Все книги, цифры и имена — <strong>образцовые данные</strong>, не реальные пользователи. Проходите путь кнопками внутри экрана: «Открыть демо» → «Найти книгу» → «На полку» → «Статистика».</p>
+
+    <div class="proto-shell" id="proto">
+      <div class="proto-top">
+        <div class="proto-title">
+          <strong>Прототип ключевого пути</strong>
+          <div class="proto-steps" aria-hidden="true">
+            <span class="proto-step active" data-step="landing"><i></i>Лендинг</span>
+            <span class="proto-step" data-step="library"><i></i>Демо-полка</span>
+            <span class="proto-step" data-step="search"><i></i>Поиск</span>
+            <span class="proto-step" data-step="stats"><i></i>Статистика</span>
+          </div>
+        </div>
+        <div class="proto-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="proto-reset">Сбросить прототип</button>
+        </div>
+      </div>
+      <div class="proto-urlbar" aria-hidden="true">
+        <span class="proto-dots"><i></i><i></i><i></i></span>
+        <span class="proto-url" id="proto-url">book-tracker-ten-swart.vercel.app/</span>
+      </div>
+      <div class="proto-viewport" id="proto-viewport">
+
+        <!-- SCREEN 1: LANDING -->
+        <section class="screen" data-screen="landing" aria-label="Экран 1: Лендинг, задача J1">
+          <header class="app-header">
+            <span class="brand">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z" stroke="currentColor" stroke-width="1.8"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5Z" fill="currentColor" opacity=".18"/><path d="M8.5 7.5h7M8.5 10.5h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              Book Tracker
+            </span>
+            <span class="demo-chip">Прототип · образец данных</span>
+            <button type="button" class="btn btn-primary btn-sm" data-go="library">Открыть демо</button>
+          </header>
+          <div class="landing-hero">
+            <div>
+              <span class="landing-badge">Pet-проект · Fullstack в соло</span>
+              <h2>Личная библиотека без таблиц, соцсетей и лишнего шума.</h2>
+              <p class="sub">Найдите книгу, соберите полку и увидите свой читательский год. Сделано в одиночку: Next.js, NestJS, PostgreSQL, два книжных каталога и тесты.</p>
+              <div class="landing-cta">
+                <button type="button" class="btn btn-primary btn-lg" data-go="library">Открыть демо без регистрации</button>
+                <a class="btn btn-secondary btn-lg" href="https://github.com/Alexei-Krivchikov/book-tracker" target="_blank" rel="noopener">Код на GitHub</a>
+              </div>
+              <p class="landing-note">30 секунд · образцовые данные · ничего не нужно вводить</p>
+              <div class="landing-stack" aria-label="Стек">
+                <b>Стек</b>
+                <span>Next.js 16</span><span>React 19</span><span>NestJS 11</span><span>PostgreSQL + Prisma</span><span>Auth.js</span><span>Playwright</span>
+              </div>
+            </div>
+            <div class="landing-preview" aria-label="Превью продукта на образцовых данных">
+              <div class="lp-head"><b>Моя полка</b><span>образец данных</span></div>
+              <div class="lp-books">
+                <div class="cover cover-dune cover--sm"><span class="ct">Дюна</span><span class="ca">Ф. Герберт</span></div>
+                <div class="cover cover-master cover--sm"><span class="ct">Мастер и Маргарита</span><span class="ca">М. Булгаков</span></div>
+                <div class="cover cover-picnic cover--sm"><span class="ct">Пикник на обочине</span><span class="ca">А. и Б. Стругацкие</span></div>
+              </div>
+              <div class="lp-stat-row">
+                <div><b>12</b><span>прочитано</span></div>
+                <div><b>2</b><span>читаю</span></div>
+                <div><b>12 / 20</b><span>цель года</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="landing-features">
+            <div class="landing-feature"><b>Найти книгу</b><p>Google Books как основной каталог и Open Library как резерв при сбое.</p></div>
+            <div class="landing-feature"><b>Вести полку</b><p>Статусы «читаю / прочитано / в планах / брошено», оценки и прогресс.</p></div>
+            <div class="landing-feature"><b>Увидеть год</b><p>Книги по месяцам, средняя оценка, жанры и цель чтения — одним экраном.</p></div>
+          </div>
+          <div class="landing-foot">
+            <a href="https://github.com/Alexei-Krivchikov/book-tracker" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://book-tracker-monorepo-api.onrender.com/api" target="_blank" rel="noopener">Swagger API</a>
+            <span>Кейс и архитектура — в README</span>
+            <span>© 2026 Book Tracker · образцовые данные</span>
+          </div>
+        </section>
+
+        <!-- SCREEN 2: DEMO LIBRARY -->
+        <section class="screen" data-screen="library" aria-label="Экран 2: Демо-полка, задача J2" hidden>
+          <header class="app-header">
+            <span class="brand">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 7.5h7M8.5 10.5h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              Book Tracker
+            </span>
+            <nav class="app-nav" aria-label="Навигация демо">
+              <button type="button" class="nav-btn" aria-current="page">Полка</button>
+              <button type="button" class="nav-btn" data-go="search">Найти книгу</button>
+              <button type="button" class="nav-btn" data-go="stats">Статистика</button>
+            </nav>
+            <span class="spacer"></span>
+            <span class="demo-chip">Демо · образцовые данные</span>
+          </header>
+          <div class="lib-head">
+            <div>
+              <h2>Моя полка</h2>
+              <p class="lib-sub"><span data-count-read>12</span> прочитано · 2 читаю · <span data-count-planned>4</span> в планах</p>
+            </div>
+            <div class="lib-actions">
+              <button type="button" class="btn btn-primary" data-go="search">Найти книгу</button>
+            </div>
+          </div>
+          <div class="stat-band">
+            <div><b>18</b><span>книг на полке</span></div>
+            <div><b>12</b><span>прочитано в 2026</span></div>
+            <div><b>3 480</b><span>страниц прочитано</span></div>
+            <div><b>4,3</b><span>средняя оценка</span></div>
+          </div>
+          <div class="shelf-filters" role="group" aria-label="Фильтр полки">
+            <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">Все</button>
+            <button type="button" class="filter-btn" data-filter="reading" aria-pressed="false">Читаю</button>
+            <button type="button" class="filter-btn" data-filter="read" aria-pressed="false">Прочитано</button>
+            <button type="button" class="filter-btn" data-filter="planned" aria-pressed="false">В планах</button>
+          </div>
+          <div class="book-grid" id="demo-books">
+            <article class="book-card" data-shelf="read">
+              <div class="cover cover-dune"><span class="ct">Дюна</span><span class="ca">Фрэнк Герберт</span></div>
+              <div class="book-meta">
+                <h4>Дюна</h4><p class="author">Фрэнк Герберт</p>
+                <div class="book-row"><span class="chip chip-read">Прочитано</span><span class="stars" aria-label="Оценка 5 из 5">★★★★★</span></div>
+              </div>
+            </article>
+            <article class="book-card" data-shelf="read">
+              <div class="cover cover-master"><span class="ct">Мастер и Маргарита</span><span class="ca">Михаил Булгаков</span></div>
+              <div class="book-meta">
+                <h4>Мастер и Маргарита</h4><p class="author">Михаил Булгаков</p>
+                <div class="book-row"><span class="chip chip-read">Прочитано</span><span class="stars" aria-label="Оценка 5 из 5">★★★★★</span></div>
+              </div>
+            </article>
+            <article class="book-card" data-shelf="reading">
+              <div class="cover cover-picnic"><span class="ct">Пикник на обочине</span><span class="ca">Аркадий и Борис Стругацкие</span></div>
+              <div class="book-meta">
+                <h4>Пикник на обочине</h4><p class="author">А. и Б. Стругацкие</p>
+                <div class="book-row"><span class="chip chip-reading">Читаю</span><span class="stars" aria-label="Оценка не выставлена">☆☆☆☆☆</span></div>
+                <div class="progress-line" aria-hidden="true"><i style="width:64%"></i></div>
+                <p class="progress-text">64% · 118 из 184 страниц</p>
+              </div>
+            </article>
+            <article class="book-card" data-shelf="planned">
+              <div class="cover cover-solitude"><span class="ct">Сто лет одиночества</span><span class="ca">Габриэль Гарсиа Маркес</span></div>
+              <div class="book-meta">
+                <h4>Сто лет одиночества</h4><p class="author">Габриэль Гарсиа Маркес</p>
+                <div class="book-row"><span class="chip chip-planned">В планах</span></div>
+              </div>
+            </article>
+            <article class="book-card" data-shelf="read">
+              <div class="cover cover-rose"><span class="ct">Имя розы</span><span class="ca">Умберто Эко</span></div>
+              <div class="book-meta">
+                <h4>Имя розы</h4><p class="author">Умберто Эко</p>
+                <div class="book-row"><span class="chip chip-read">Прочитано</span><span class="stars" aria-label="Оценка 4 из 5">★★★★☆</span></div>
+              </div>
+            </article>
+            <article class="book-card" data-shelf="planned">
+              <div class="cover cover-time"><span class="ct">Краткая история времени</span><span class="ca">Стивен Хокинг</span></div>
+              <div class="book-meta">
+                <h4>Краткая история времени</h4><p class="author">Стивен Хокинг</p>
+                <div class="book-row"><span class="chip chip-planned">В планах</span></div>
+              </div>
+            </article>
+            <article class="book-card" data-shelf="planned" id="card-messiah" hidden>
+              <div class="cover cover-messiah"><span class="ct">Дюна: Мессия</span><span class="ca">Фрэнк Герберт</span></div>
+              <div class="book-meta">
+                <h4>Дюна: Мессия</h4><p class="author">Фрэнк Герберт</p>
+                <div class="book-row"><span class="chip chip-planned">В планах</span></div>
+              </div>
+            </article>
+          </div>
+          <div class="shelf-foot">
+            <span>Показаны 6 из 18 книг · демо-режим</span>
+            <span>Добавьте книгу через «Найти книгу» — она появится здесь</span>
+          </div>
+        </section>
+
+        <!-- SCREEN 3: SEARCH -->
+        <section class="screen" data-screen="search" aria-label="Экран 3: Поиск книги, задача J3" hidden>
+          <header class="app-header">
+            <span class="brand">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 7.5h7M8.5 10.5h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              Book Tracker
+            </span>
+            <nav class="app-nav" aria-label="Навигация демо">
+              <button type="button" class="nav-btn" data-go="library">Полка</button>
+              <button type="button" class="nav-btn" aria-current="page">Найти книгу</button>
+              <button type="button" class="nav-btn" data-go="stats">Статистика</button>
+            </nav>
+            <span class="spacer"></span>
+            <span class="demo-chip">Демо · образцовые данные</span>
+          </header>
+          <div class="search-head">
+            <button type="button" class="back-link" data-go="library">← На полку</button>
+            <h2>Найти книгу</h2>
+          </div>
+          <div class="search-bar" role="search">
+            <label class="xs muted" for="proto-search" style="position:absolute; left:-9999px">Название книги</label>
+            <input class="input" id="proto-search" type="search" value="Дюна" readonly aria-readonly="true">
+            <button type="button" class="btn btn-primary" id="proto-search-btn">Найти</button>
+          </div>
+          <p class="search-hint">Ищем в Google Books; если каталог недоступен — автоматически в Open Library. В прототипе результаты уже показаны.</p>
+          <div class="results">
+            <article class="result-card">
+              <div class="cover cover-dune result-cover"><span class="ct">Дюна</span><span class="ca">Ф. Герберт</span></div>
+              <div class="result-body">
+                <h4>Дюна</h4>
+                <p class="author">Фрэнк Герберт</p>
+                <p class="desc">Планета Арракис — единственный источник пряности. Юный Пол Атрейдес оказывается в центре борьбы великих домов.</p>
+                <div class="result-foot">
+                  <span class="source-chip">Google Books</span>
+                  <span class="chip chip-read">Уже на полке</span>
+                </div>
+              </div>
+            </article>
+            <article class="result-card">
+              <div class="cover cover-messiah result-cover"><span class="ct">Дюна: Мессия</span><span class="ca">Ф. Герберт</span></div>
+              <div class="result-body">
+                <h4>Дюна: Мессия</h4>
+                <p class="author">Фрэнк Герберт</p>
+                <p class="desc">Продолжение саги: империя Пола держится на пророчестве, а заговоры плетутся ближе, чем кажется.</p>
+                <div class="result-foot">
+                  <span class="source-chip">Google Books</span>
+                  <button type="button" class="btn btn-primary btn-sm" id="add-messiah">На полку</button>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- SCREEN 4: STATS -->
+        <section class="screen" data-screen="stats" aria-label="Экран 4: Статистика года, задача J4" hidden>
+          <header class="app-header">
+            <span class="brand">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 7.5h7M8.5 10.5h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              Book Tracker
+            </span>
+            <nav class="app-nav" aria-label="Навигация демо">
+              <button type="button" class="nav-btn" data-go="library">Полка</button>
+              <button type="button" class="nav-btn" data-go="search">Найти книгу</button>
+              <button type="button" class="nav-btn" aria-current="page">Статистика</button>
+            </nav>
+            <span class="spacer"></span>
+            <span class="demo-chip">Демо · образцовые данные</span>
+          </header>
+          <div class="stats-head">
+            <div>
+              <h2>Читательский год — 2026</h2>
+              <p>Образцовые данные · 12 книг из 20 в цели</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" data-go="library">← На полку</button>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-card">
+              <h4>Цель года</h4>
+              <div class="goal-row">
+                <div class="goal-ring" aria-label="Выполнено 60% цели"><span>60%</span></div>
+                <div class="goal-copy"><b>12 из 20 книг</b><span>Осталось 8 книг · 22 дня до конца года</span></div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <h4>Главная книга года</h4>
+              <div class="best-book">
+                <div class="cover cover-master"><span class="ct">Мастер и Маргарита</span><span class="ca">М. Булгаков</span></div>
+                <div><b>Мастер и Маргарита</b><span>Михаил Булгаков · ★★★★★</span></div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <h4>Книги по месяцам</h4>
+              <div class="bars" role="img" aria-label="Прочитано книг по месяцам: январь 1, февраль 2, март 0, апрель 1, май 2, июнь 1, июль 0, август 1, сентябрь 2, октябрь 1, ноябрь 0, декабрь 1. Всего 12.">
+                <div class="bar-col" title="Январь — 1"><span class="bar" style="--h:50"></span></div>
+                <div class="bar-col" title="Февраль — 2"><span class="bar" style="--h:100"></span></div>
+                <div class="bar-col" title="Март — 0"><span class="bar zero" style="--h:10"></span></div>
+                <div class="bar-col" title="Апрель — 1"><span class="bar" style="--h:50"></span></div>
+                <div class="bar-col" title="Май — 2"><span class="bar" style="--h:100"></span></div>
+                <div class="bar-col" title="Июнь — 1"><span class="bar" style="--h:50"></span></div>
+                <div class="bar-col" title="Июль — 0"><span class="bar zero" style="--h:10"></span></div>
+                <div class="bar-col" title="Август — 1"><span class="bar" style="--h:50"></span></div>
+                <div class="bar-col" title="Сентябрь — 2"><span class="bar" style="--h:100"></span></div>
+                <div class="bar-col" title="Октябрь — 1"><span class="bar" style="--h:50"></span></div>
+                <div class="bar-col" title="Ноябрь — 0"><span class="bar zero" style="--h:10"></span></div>
+                <div class="bar-col" title="Декабрь — 1"><span class="bar" style="--h:50"></span></div>
+              </div>
+              <div class="bars-x" aria-hidden="true"><span>Я</span><span>Ф</span><span>М</span><span>А</span><span>М</span><span>И</span><span>И</span><span>А</span><span>С</span><span>О</span><span>Н</span><span>Д</span></div>
+            </div>
+            <div class="stat-card">
+              <h4>Жанры</h4>
+              <div class="genre-list">
+                <div class="genre-row"><span>Фантастика</span><div class="genre-bar"><i style="--w:100%"></i></div><b>5</b></div>
+                <div class="genre-row"><span>Классика</span><div class="genre-bar"><i style="--w:60%"></i></div><b>3</b></div>
+                <div class="genre-row"><span>Нон-фикшн</span><div class="genre-bar"><i style="--w:40%"></i></div><b>2</b></div>
+                <div class="genre-row"><span>Детективы</span><div class="genre-bar"><i style="--w:40%"></i></div><b>2</b></div>
+              </div>
+            </div>
+          </div>
+          <div class="share-preview" id="share-card" hidden>
+            <div>
+              <b>Мой 2026 год в книгах</b>
+              <span>12 книг · 3 480 страниц · средняя оценка 4,3 · любимый жанр — фантастика</span>
+            </div>
+            <div class="share-year">2026</div>
+          </div>
+          <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap; align-items:center">
+            <button type="button" class="btn btn-primary" id="show-share">Показать карточку года</button>
+            <span class="xs muted">Шеринг-карточка — часть Phase 1; в прототипе показано превью.</span>
+          </div>
+        </section>
+
+        <div class="proto-toast" id="proto-toast" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="screen-notes">
+      <article class="screen-note">
+        <span class="job-no">J1 · Экран 1</span>
+        <h4>Лендинг</h4>
+        <p>Здесь образцовые данные превью. Проверить: понятно ли за 5 секунд, что это, и хочется ли нажать «Открыть демо» без регистрации.</p>
+      </article>
+      <article class="screen-note">
+        <span class="job-no">J2 · Экран 2</span>
+        <h4>Демо-полка</h4>
+        <p>Образцовые книги и цифры. Проверить: ощущается ли это живым продуктом, а не пустой таблицей; читаются ли статусы, оценки и прогресс.</p>
+      </article>
+      <article class="screen-note">
+        <span class="job-no">J3 · Экран 3</span>
+        <h4>Поиск и добавление</h4>
+        <p>Образцовые результаты. Проверить: понятен ли путь «нашёл → добавил → увидел на полке» за два действия и не мешает ли лишний текст.</p>
+      </article>
+      <article class="screen-note">
+        <span class="job-no">J4 · Экран 4</span>
+        <h4>Статистика года</h4>
+        <p>Образцовые цифры. Проверить: возникает ли желание поделиться этим экраном; не перегружен ли он и достаточно ли «вау» для HR.</p>
+      </article>
+    </div>
+    <div class="note preview-box">
+      <strong>Что посмотреть владельцу до любого плана:</strong> пройдите путь в прототипе от лендинга до статистики на телефоне и на десктопе. Оцените три вещи: (1) хочется ли нажать «Открыть демо»; (2) не выглядит ли демо беднее конкурентов; (3) какая из фич Phase 1 — статистика, заметки или реальный интерактивный демо-аккаунт — для вас обязательна, а какую можно отложить. Если лендинг и демо «не продают» вас как автора — скажите это до плана: передешевле поменять оффер и дизайн на этом этапе.
+    </div>
+  </section>
+
+  <!-- 8. OPEN DECISIONS -->
+  <section class="section" id="decisions">
+    <div class="section-head"><span class="section-num">08</span><h2>Открытые решения</h2></div>
+    <p class="sub">Только то, что не решается доказательствами и требует вашего выбора: ценности, рынок, допустимая сложность. Решения владельца записаны 22.12.2026 и зафиксированы в <a href="decisions.md">decisions.md</a>; план реализации — в <a href="plan.md">plan.md</a>.</p>
+    <p class="note" style="margin-bottom: var(--sp-4)"><strong>Принято 22.12.2026:</strong> D1=A — витрина-продукт для найма; D2=C — сначала read-only демо на фронте, затем реальный демо-аккаунт; D4=A — демо не зависит от API, плюс внешний прогрев; без аналитики и трекинга в Phase 0. <strong>Уточнено 22.12.2026:</strong> язык — мультиязычный RU + EN продукт с симметричными URL <code>/ru/...</code> и <code>/en/...</code> (корень <code>/</code> → <code>/ru</code>, <code>hreflang</code>, <code>sitemap</code>; заменяет прежний D3=B, см. <a href="decisions.md">decisions.md</a>); темы — две, светлая и тёмная. Обновлённый план — <a href="plan.md">plan.md</a>.</p>
+
+    <div class="decision" data-decision="D1">
+      <div class="decision-head"><h3><span class="d-id">D1</span>Главная ставка на запуск</h3></div>
+      <p class="d-why">От неё зависит объём работы и то, что попадёт в резюме.</p>
+      <div class="options">
+        <label class="option">
+          <input type="radio" name="D1" value="A" checked>
+          <span class="radio" aria-hidden="true"></span>
+          <span><span class="o-title">A. Витрина-продукт для найма <span class="rec">рекомендуем</span></span><span class="o-desc">Лендинг + демо + полировка + статистика + README-кейс и CI. Максимальный эффект для HR при разумных вложениях.</span></span>
+          <span class="o-meta">≈ 95–150 ч<br>ничего нового в эксплуатации</span>
+        </label>
+        <label class="option">
+          <input type="radio" name="D1" value="B">
+          <span class="radio" aria-hidden="true"></span>
+          <span><span class="o-title">B. Полноценный SaaS для читателей</span><span class="o-desc">Импорт, соцфичи, платежи, маркетинг, поддержка. Долгая игра с непонятным результатом для цели «показать HR».</span></span>
+          <span class="o-meta">≈ 350–600 ч<br>платежи, аналитика, юр. тексты</span>
+        </label>
+        <label class="option">
+          <input type="radio" name="D1" value="C">
+          <span class="radio" aria-hidden="true"></span>
+          <span><span class="o-title">C. Минимальный полишинг перед откликами</span><span class="o-desc">Только снять стоп-факторы: лендинг, демо-полка, README со скриншотами, стабильный вход.</span></span>
+          <span class="o-meta">≈ 18–28 ч<br>ничего нового</span>
+        </label>
+      </div>
+      <p class="decision-rec"><b>Рекомендация:</b> A. Если откликаться нужно на этой неделе — C сейчас, затем A.</p>
+    </div>
+
+    <div class="decision" data-decision="D2">
+      <div class="decision-head"><h3><span class="d-id">D2</span>Как устроить демо без регистрации</h3></div>
+      <p class="d-why">Компромисс между скоростью/надёжностью и «настоящестью» — HR не должен упереться в спящий API.</p>
+      <div class="options">
+        <label class="option">
+          <input type="radio" name="D2" value="A">
+          <span class="radio" aria-hidden="true"></span>
+          <span><span class="o-title">A. Только образцовые данные на фронте (read-only)</span><span class="o-desc">Мгновенная загрузка, ноль рисков, ноль зависимостей от бэкенда. Добавление книг и поиск — только визуально в прототипе/демо.</span></span>
+          <span class="o-meta">6–10 ч<br>0 новых сервисов</span>
+        </label>
+        <label class="option">
+          <input type="radio" name="D2" value="B">
+          <span class="radio" aria-hidden="true"></span>
+          <span><span class="o-title">B. Реальный демо-аккаунт через API с автосбросом</span><span class="o-desc">Кнопка «Войти как демо» открывает настоящую полку; изменения пишутся в БД и периодически сбрасываются. Нужна защита от абьюза.</span></span>
+          <span class="o-meta">14–22 ч<br>нужен сброс/лимиты</span>
+        </label>
+        <label class="option">
+          <input type="radio" name="D2" value="C" checked>
+          <span class="radio" aria-hidden="true"></span>
+          <span><span class="o-title">C. Сначала A, потом добавить B <span class="rec">рекомендуем</span></span><span class="o-desc">В Phase 0 быстро получаем гарантированно работающее демо; в Phase 1 добавляем интерактивный демо-аккаунт, когда API стабилен.</span></span>
+          <span class="o-meta">20–30 ч суммарно<br>поэтапно</span>
+        </label>
+      </div>
+      <p class="decision-rec"><b>Рекомендация:</b> C. Так первый визит никогда не зависит от холодного старта, а потрогать реальные сценарии тоже можно.</p>
+    </div>
+
+    <div class="decision" data-decision="D3">
+      <div class="decision-head"><h3><span class="d-id">D3</span>Язык и рынок найма</h3></div>
+      <p class="d-why">Влияет на копирайт лендинга, README и резюме.</p>
+      <div class="options">
+        <label class="option">
+          <input type="radio" name="D3" value="A">
+          <span class="radio" aria-hidden="true"></span>
+          <span><span class="o-title">A. Только русский</span><span class="o-desc">Лендинг, README и продукт на русском. Подходит для российского рынка.</span></span>
+          <span class="o-meta">0–2 ч<br>—</span>
+        </label>
+        <label class="option">
+          <input type="radio" name="D3" value="B">
+          <span class="radio" aria-hidden="true"></span>
+          <span><span class="o-title">B. Русский продукт + короткий английский раздел в README</span><span class="o-desc">RU-интерфейс и лендинг; в README — 10–15 строк English summary и ссылка на кейс.</span></span>
+          <span class="o-meta">3–5 ч<br>—</span>
+        </label>
+        <label class="option">
+          <input type="radio" name="D3" value="C">
+          <span class="radio" aria-hidden="true"></span>
+          <span><span class="o-title">C. Полностью англоязычный продукт</span><span class="o-desc">EN-лендинг, EN-README, EN-интерфейс. Сильнее для международного рынка, но требует перевода всего UI и потери русской ниши.</span></span>
+          <span class="o-meta">10–16 ч<br>—</span>
+        </label>
+        <label class="option">
+          <input type="radio" name="D3" value="D" checked>
+          <span class="radio" aria-hidden="true"></span>
+          <span><span class="o-title">D. Мультиязычный продукт RU + EN с URL <code>/ru</code> и <code>/en</code> <span class="rec">выбрано 22.12.2026</span></span><span class="o-desc">Симметричные индексируемые URL: <code>/ru/...</code> и <code>/en/...</code>, корень <code>/</code> → <code>/ru</code>, <code>hreflang</code> и <code>sitemap</code> для обеих версий. Переключатель языка — ссылка на ту же страницу другой локали; README — RU + полный EN-раздел.</span></span>
+          <span class="o-meta">15–22 ч<br>—</span>
+        </label>
+      </div>
+      <p class="decision-rec"><b>Уточнение владельца (22.12.2026):</b> выбран вариант D — мультиязычный RU + EN продукт. Он заменяет прежнюю рекомендацию B.</p>
+    </div>
+
+    <div class="decision" data-decision="D4">
+      <div class="decision-head"><h3><span class="d-id">D4</span>Холодный старт API и хостинг</h3></div>
+      <p class="d-why">Первый запрос к API уже вернул 503. Нужно решить, платим ли мы за стабильность до этапа активных собеседований.</p>
+      <div class="options">
+        <label class="option">
+          <input type="radio" name="D4" value="A" checked>
+          <span class="radio" aria-hidden="true"></span>
+          <span><span class="o-title">A. Демо на фронте + внешний пинг-прогрев <span class="rec">рекомендуем на старте</span></span><span class="o-desc">Демо и лендинг не зависят от API; периодический health-пинг держит сервис тёплым. Бесплатно, но не 100% гарантия против сна/лимитов.</span></span>
+          <span class="o-meta">2–4 ч<br>$0</span>
+        </label>
+        <label class="option">
+          <input type="radio" name="D4" value="B">
+          <span class="radio" aria-hidden="true"></span>
+          <span><span class="o-title">B. Платный always-on инстанс API</span><span class="o-desc">Убирает холодные старты гарантированно. Разумно на время активных откликов и собеседований.</span></span>
+          <span class="o-meta">1–2 ч<br>≈ стоимость платного тарифа Render</span>
+        </label>
+        <label class="option">
+          <input type="radio" name="D4" value="C">
+          <span class="radio" aria-hidden="true"></span>
+          <span><span class="o-title">C. Перенести API на serverless/другой хостинг</span><span class="o-desc">Например, переписать под Vercel Functions или перенести на Fly.io/Railway. Дольше и рискованнее, зато меньше зависимости от одного провайдера.</span></span>
+          <span class="o-meta">8–14 ч<br>$0–?</span>
+        </label>
+      </div>
+      <p class="decision-rec"><b>Рекомендация:</b> A сейчас; если начинаются собеседования или 503 повторится — B.</p>
+    </div>
+
+    <div class="pick-bar" id="pick-bar">
+      <div>
+        <strong>Ваш выбор</strong>
+        <p>Отметьте варианты выше или напишите в чат. Кнопка копирует строку для вставки в чат.</p>
+        <output id="pick-output">Пока ничего не выбрано</output>
+      </div>
+      <div class="pick-actions">
+        <button type="button" class="btn btn-primary" id="copy-picks">Скопировать выбор в чат</button>
+        <div class="copy-status" id="copy-status" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. HYPOTHESES -->
+  <section class="section" id="hypotheses">
+    <div class="section-head"><span class="section-num">09</span><h2>Гипотезы и эксперименты</h2></div>
+    <p class="sub">Что именно проверит первый запуск и какой результат изменит рекомендацию. Наблюдения дописываются сюда с датой и источником.</p>
+    <div class="table-wrap">
+      <table class="wide">
+        <thead><tr><th>ID</th><th>Гипотеза</th><th>На чём держится</th><th>Статус</th><th>Последнее наблюдение</th></tr></thead>
+        <tbody>
+          <tr><td class="id">H1</td><td>HR/техлид дойдёт до демо и затем до кода/кейса, если на лендинге есть кнопка «Открыть демо» без регистрации и всё грузится быстро.</td><td>E6, E7, E8</td><td><span class="kind assumption">не проверена</span></td><td>—</td></tr>
+          <tr><td class="id">H2</td><td>Для читателя главная ценность первой версии — статистика и цель года, сильнее, чем заметки или импорт.</td><td>E10, E12, E15</td><td><span class="kind assumption">не проверена</span></td><td>—</td></tr>
+          <tr><td class="id">H3</td><td>Логин-стена и нестабильный первый ответ API реально отпугивают первого посетителя.</td><td>E3, E4, E6</td><td><span class="kind observed">проблема наблюдается</span></td><td>503 на первом запросе 22.12.2026; корень отдаёт только вход</td></tr>
+          <tr><td class="id">H4</td><td><strong>Самое слабое допущение:</strong> ссылку на пет-проект в резюме в целевых вакансиях реально откроют и она повлияет на приглашение, а не только коммерческий опыт.</td><td>E6–E8 (вторичные оценки)</td><td><span class="kind assumption">не проверена</span></td><td>—</td></tr>
+          <tr><td class="id">H5</td><td>Read-only демо на образцовых данных достаточно, чтобы оценить продукт; посетителю не нужно реально добавлять книгу.</td><td>E16 (вывод агента)</td><td><span class="kind assumption">не проверена</span></td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="weakest">
+      <strong>H4 — самое слабое и самое значимое допущение</strong>
+      <p class="small">Если H4 неверна (нанимающие смотрят только на коммерческий опыт или не открывают пет-проекты), то вложения в Phase 1–2 не окупятся: достаточно Phase 0 или вообще стоит переключиться на тестовые задания, OSS-вклад и подготовку к интервью. Поэтому H4 проверяется <em>до</em> больших вложений: после Phase 0 отправьте 10–15 целевых откликов и посмотрите, открывают ли ссылку, приходят ли вопросы про проект, приглашают ли на интервью.</p>
+    </div>
+    <h3>Проверки гипотез</h3>
+    <div class="table-wrap">
+      <table class="wide">
+        <thead><tr><th>Гипотеза</th><th>Кто участвует</th><th>Что делает</th><th>Что наблюдаем</th><th>Результат, который меняет рекомендацию</th></tr></thead>
+        <tbody>
+          <tr><td class="id">H1</td><td>5–10 человек из целевых ролей (рекрутеры/техлиды из вашей сети или отклика)</td><td>Открывают ссылку на лендинг с телефона и десктопа, идут в демо; вы просите короткий фидбек «что запомнилось и что смутило»</td><td>Дошли ли до демо, какие экраны открыли, дошли ли до GitHub/README</td><td>Меньше 3 из 10 открыли демо или никто не дошёл до кода/кейса → пересмотреть оффер/канал или ограничиться Phase 0</td></tr>
+          <tr><td class="id">H2</td><td>5 читателей из окружения (друзья/коллеги, не автор)</td><td>Проходят демо без подсказок; отвечают, что бы использовали, и показывают, куда нажимают</td><td>Клики по статистике vs заметкам/поиску; слова «пользовался бы, чтобы…»</td><td>Меньше 2 из 5 интересуются статистикой → не углублять графики, вкладывать в заметки/поиск/полировку</td></tr>
+          <tr><td class="id">H3</td><td>5 человек, не знакомых с проектом</td><td>Получают текущую ссылку до Phase 0; вы смотрите, докуда доходят</td><td>Сколько закрывают на форме входа; сколько готовы регистрироваться</td><td>4+ из 5 уходят до регистрации → Phase 0 обязателен до любых откликов (подтверждение)</td></tr>
+          <tr><td class="id">H4</td><td>10–15 целевых вакансий/рекрутеров</td><td>После Phase 0 отправляете отклик со ссылкой на демо и GitHub; ведёте простую таблицу: открыли ли ссылку, был ли ответ, звали ли на интервью</td><td>Просмотры демо/README, вопросы про проект на интервью, приглашения</td><td>0 реакций на проект и отказы из-за нехватки коммерческого опыта → остановить Phase 1–2, переключиться на тестовые/OSS/собеседования</td></tr>
+          <tr><td class="id">H5</td><td>3–5 человек из роли HR/техлид</td><td>Смотрят read-only демо и комментируют вслух, пытаются ли что-то сделать</td><td>Пытаются ли добавить/изменить книгу; раздражает ли неинтерактивность</td><td>Больше половины пытаются взаимодействовать и теряют интерес → ускорить D2=B (реальный демо-аккаунт)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>Журнал наблюдений</h3>
+    <ul class="obs-log">
+      <li><time datetime="2026-12-22">2026-12-22</time> Корень продакшена отдаёт только форму входа; отдельного лендинга и демо нет. Связано с H1, H3. <a href="https://book-tracker-ten-swart.vercel.app" target="_blank" rel="noopener">источник</a></li>
+      <li><time datetime="2026-12-22">2026-12-22</time> Первый <code>GET /health</code> вернул 503, повторный — 200. Связано с H3. <a href="https://book-tracker-monorepo-api.onrender.com/health" target="_blank" rel="noopener">источник</a></li>
+      <li><time datetime="2026-12-22">2026-12-22</time> В репозитории 2 закрытых issue (#1 поиск и fallback, #2 библиотека и тесты); открытых issue с планом развития нет. Связано с H1, H4.</li>
+      <li><time datetime="2026-12-22">2026-12-22</time> Собраны данные по 5 конкурентам и 3 заменам; подтверждено, что конкуренция по функциям высокая, а дифференциация возможна только через нишу/демо. Связано с H2.</li>
+    </ul>
+    <p class="xs muted" style="margin-top:10px">Обновлено 22.12.2026. Следующая запись появится после того, как владелец примет решения D1–D4 и пройдёт прототип.</p>
+  </section>
+
+  <footer class="footer">
+    <div><b>Book Tracker · proposal</b> · принято 22.12.2026; уточнено 22.12.2026 (2 темы, /ru + /en) · план: <a href="plan.md">plan.md</a> · решения: <a href="decisions.md">decisions.md</a></div>
+    <div>Файл: <code>docs/product/proposal.html</code> · самодостаточная страница, открывается без сервера</div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- Prototype ----------
+  var viewport = document.getElementById("proto-viewport");
+  if (viewport) {
+    var screens = Array.prototype.slice.call(viewport.querySelectorAll("[data-screen]"));
+    var steps = Array.prototype.slice.call(document.querySelectorAll(".proto-step"));
+    var urlEl = document.getElementById("proto-url");
+    var toast = document.getElementById("proto-toast");
+    var toastTimer = null;
+    var urls = {
+      landing: "book-tracker-ten-swart.vercel.app/",
+      library: "book-tracker-ten-swart.vercel.app/demo",
+      search: "book-tracker-ten-swart.vercel.app/demo/search",
+      stats: "book-tracker-ten-swart.vercel.app/demo/stats"
+    };
+    var order = ["landing", "library", "search", "stats"];
+
+    function showScreen(name) {
+      screens.forEach(function (s) { s.hidden = s.getAttribute("data-screen") !== name; });
+      var idx = order.indexOf(name);
+      steps.forEach(function (st) {
+        var i = order.indexOf(st.getAttribute("data-step"));
+        st.classList.toggle("active", i === idx);
+        st.classList.toggle("done", i < idx);
+      });
+      urlEl.textContent = urls[name] || "";
+    }
+
+    function showToast(text) {
+      if (!toast) return;
+      toast.textContent = text;
+      toast.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2600);
+    }
+
+    function setCounts() {
+      var card = document.getElementById("card-messiah");
+      var added = card && card.getAttribute("data-added") === "true";
+      var planned = document.querySelector("[data-count-planned]");
+      if (planned) planned.textContent = added ? "5" : "4";
+      var filters = document.querySelectorAll(".filter-btn");
+      filters.forEach(function (b) {
+        if (b.getAttribute("data-filter") === "planned") {
+          b.textContent = added ? "В планах 5" : "В планах";
+        }
+      });
+    }
+
+    function applyFilter(filter) {
+      document.querySelectorAll("#demo-books .book-card").forEach(function (c) {
+        var added = c.id !== "card-messiah" || c.getAttribute("data-added") === "true";
+        var matches = filter === "all" || c.getAttribute("data-shelf") === filter;
+        c.hidden = !(added && matches);
+      });
+      document.querySelectorAll(".filter-btn").forEach(function (b) {
+        b.setAttribute("aria-pressed", b.getAttribute("data-filter") === filter ? "true" : "false");
+      });
+    }
+
+    document.addEventListener("click", function (e) {
+      var go = e.target.closest("[data-go]");
+      if (go && viewport.contains(go)) {
+        showScreen(go.getAttribute("data-go"));
+        return;
+      }
+      var filterBtn = e.target.closest(".filter-btn");
+      if (filterBtn && viewport.contains(filterBtn)) {
+        applyFilter(filterBtn.getAttribute("data-filter"));
+        return;
+      }
+      var searchBtn = e.target.closest("#proto-search-btn");
+      if (searchBtn && viewport.contains(searchBtn)) {
+        showToast("В прототипе поиск уже выполнен — результаты ниже");
+        return;
+      }
+      var addBtn = e.target.closest("#add-messiah");
+      if (addBtn && viewport.contains(addBtn)) {
+        var card = document.getElementById("card-messiah");
+        if (card) {
+          card.setAttribute("data-added", "true");
+          addBtn.disabled = true;
+          addBtn.textContent = "Уже на полке";
+          setCounts();
+          applyFilter("all");
+          showScreen("library");
+          showToast("«Дюна: Мессия» добавлена в планы");
+          var foot = document.querySelector(".shelf-foot span");
+          if (foot) foot.textContent = "Показаны 7 из 19 книг · демо-режим";
+        }
+        return;
+      }
+      var shareBtn = e.target.closest("#show-share");
+      if (shareBtn && viewport.contains(shareBtn)) {
+        var cardYear = document.getElementById("share-card");
+        if (cardYear) {
+          var willShow = cardYear.hidden;
+          cardYear.hidden = !willShow;
+          shareBtn.textContent = willShow ? "Скрыть карточку года" : "Показать карточку года";
+        }
+        return;
+      }
+    });
+
+    var resetBtn = document.getElementById("proto-reset");
+    if (resetBtn) {
+      resetBtn.addEventListener("click", function () {
+        var card = document.getElementById("card-messiah");
+        if (card) { card.removeAttribute("data-added"); }
+        var addBtn = document.getElementById("add-messiah");
+        if (addBtn) { addBtn.disabled = false; addBtn.textContent = "На полку"; }
+        var foot = document.querySelector(".shelf-foot span");
+        if (foot) foot.textContent = "Показаны 6 из 18 книг · демо-режим";
+        var shareCard = document.getElementById("share-card");
+        if (shareCard) shareCard.hidden = true;
+        var shareBtn = document.getElementById("show-share");
+        if (shareBtn) shareBtn.textContent = "Показать карточку года";
+        setCounts();
+        applyFilter("all");
+        if (toast) { toast.classList.remove("show"); toast.textContent = ""; }
+        showScreen("landing");
+      });
+    }
+
+    showScreen("landing");
+    setCounts();
+  }
+
+  // ---------- Decisions picker ----------
+  var pickOutput = document.getElementById("pick-output");
+  var copyBtn = document.getElementById("copy-picks");
+  var copyStatus = document.getElementById("copy-status");
+  var decisions = ["D1", "D2", "D3", "D4"];
+
+  function currentPicks() {
+    var picks = {};
+    decisions.forEach(function (d) {
+      var checked = document.querySelector('input[name="' + d + '"]:checked');
+      if (checked) picks[d] = checked.value;
+    });
+    return picks;
+  }
+
+  function renderPicks() {
+    if (!pickOutput) return;
+    var picks = currentPicks();
+    var parts = [];
+    decisions.forEach(function (d) {
+      if (picks[d]) parts.push(d + "=" + picks[d]);
+    });
+    if (!parts.length) {
+      pickOutput.textContent = "Пока ничего не выбрано";
+    } else {
+      pickOutput.textContent = "Мои решения по Book Tracker: " + parts.join(", ");
+    }
+  }
+
+  document.querySelectorAll('.decision input[type="radio"]').forEach(function (r) {
+    r.addEventListener("change", renderPicks);
+  });
+
+  if (copyBtn) {
+    copyBtn.addEventListener("click", function () {
+      var picks = currentPicks();
+      var missing = decisions.filter(function (d) { return !picks[d]; });
+      var text;
+      if (missing.length) {
+        text = "Мои решения по Book Tracker (не выбрано: " + missing.join(", ") + "): " + decisions.filter(function (d) { return picks[d]; }).map(function (d) { return d + "=" + picks[d]; }).join(", ");
+      } else {
+        text = "Мои решения по Book Tracker: " + decisions.map(function (d) { return d + "=" + picks[d]; }).join(", ");
+      }
+      function done(ok) {
+        if (!copyStatus) return;
+        copyStatus.textContent = ok ? "Скопировано — вставьте в чат" : "Скопируйте строку выше вручную";
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, function () { fallbackCopy(text); });
+      } else {
+        fallbackCopy(text);
+      }
+      function fallbackCopy(str) {
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = str;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          var ok = document.execCommand("copy");
+          document.body.removeChild(ta);
+          done(ok);
+        } catch (err) { done(false); }
+      }
+    });
+  }
+
+  renderPicks();
+})();
+</script>
+</body>
+</html>
