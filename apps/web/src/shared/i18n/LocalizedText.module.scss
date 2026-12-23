@@ -1,0 +1,14 @@
+.text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.text > span,
+.text::after {
+  grid-area: 1 / 1;
+}
+
+.text::after {
+  content: attr(data-alternate);
+  visibility: hidden;
+}

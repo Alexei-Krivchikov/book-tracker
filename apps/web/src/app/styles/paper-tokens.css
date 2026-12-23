@@ -1,0 +1,41 @@
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+  }
+}
+
+:root {
+  --paper-bg: light-dark(#f6f1e7, #1c1b19);
+  --paper-surface: light-dark(#fffdf8, #292724);
+  --paper-text: light-dark(#1f1c18, #fff5e3);
+  --paper-muted: light-dark(#6e6457, #c9bcaa);
+  --paper-line: light-dark(#c9bca7, #655d51);
+  --paper-input-edge: light-dark(#8a7d69, #958a7a);
+  --paper-accent: light-dark(#b23c28, #ff987c);
+  --paper-on-accent: light-dark(#fffdf8, #321a11);
+  --paper-success: light-dark(#245c47, #92d5b3);
+  --paper-reading: light-dark(#2c4f73, #a4caf6);
+  --paper-gold: light-dark(#8a6416, #efc575);
+  --paper-focus: light-dark(#1f5f9e, #9ad5ff);
+  --paper-shadow: light-dark(#3f291a24, #00000055);
+  --paper-spine: #00000030;
+  --paper-display: Georgia, "Times New Roman", serif;
+  --paper-body: "Segoe UI", system-ui, sans-serif;
+  --paper-target: 44px;
+  --paper-motion: 250ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --paper-motion: 0ms;
+  }
+}

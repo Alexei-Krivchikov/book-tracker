@@ -19,7 +19,8 @@
     "start:web": "npm run start -w book-tracker-ui -- --port 38470",
     "test:api": "npm run test -w book-tracker-api -- --runInBand",
     "test:e2e": "playwright test",
-    "db:migrate": "npm run db:migrate -w book-tracker-api"
+    "db:migrate": "npm run db:migrate -w book-tracker-api",
+    "test:showcase": "playwright test -c playwright.showcase.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

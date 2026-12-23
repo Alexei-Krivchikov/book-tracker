@@ -5,7 +5,7 @@ const webUrl = "http://127.0.0.1:4310";
 const apiUrl = "http://127.0.0.1:4311";
 
 export default defineConfig({
-  testDir: "./tests/e2e",
+  testDir: "./tests",
   globalSetup: "./tests/e2e/global-setup.ts",
   reporter: "list",
   metadata: { apiUrl },

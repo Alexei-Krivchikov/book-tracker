@@ -1,0 +1,64 @@
+.shelf {
+  padding-block: clamp(24px, 4vw, 48px) 32px;
+}
+.heading h1 {
+  font-size: clamp(2.5rem, 5vw, 4rem);
+}
+.heading .lead {
+  max-width: 60ch;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px clamp(12px, 3vw, 25px);
+  margin-block: 23px 16px;
+}
+
+.metrics div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: start;
+}
+.metrics dt {
+  color: var(--paper-muted);
+  font-size: 0.82rem;
+}
+.metrics dd {
+  font: 700 clamp(1.5rem, 3vw, 2.2rem) var(--paper-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, max-content));
+  gap: 8px;
+  margin-block-end: 16px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(9px, 1.2vw, 15px);
+}
+
+.count {
+  color: var(--paper-muted);
+  margin-block-start: 16px;
+  font-size: 0.88rem;
+}
+
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .metrics,
+  .filters,
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
