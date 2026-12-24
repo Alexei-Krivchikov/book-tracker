@@ -2,17 +2,17 @@
 .formError {
   margin: 0;
   color: var(--paper-error);
-  font-size: 0.875rem;
-  line-height: 1.35;
+  font-size: 0.8125rem;
+  line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
 .fieldError {
-  min-block-size: 2lh;
+  min-block-size: 1lh;
 }
 
 .formError {
-  min-block-size: 4lh;
+  min-block-size: 3lh;
 }
 
 .field[aria-invalid="true"] {

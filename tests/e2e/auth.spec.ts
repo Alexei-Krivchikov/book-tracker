@@ -114,6 +114,15 @@ for (const copy of [
         for (const target of initial) {
           expect(target?.height).toBeGreaterThanOrEqual(44);
         }
+        const [emailBox, passwordBox, submitBox] = initial;
+        if (!emailBox || !passwordBox || !submitBox)
+          throw new Error("Missing auth controls");
+        expect(
+          passwordBox.y - (emailBox.y + emailBox.height),
+        ).toBeLessThanOrEqual(55);
+        expect(
+          submitBox.y - (passwordBox.y + passwordBox.height),
+        ).toBeLessThanOrEqual(32);
         await email.press("Tab");
         await expect(password).toBeFocused();
         await expect(password).toHaveCSS("outline-width", "2px");

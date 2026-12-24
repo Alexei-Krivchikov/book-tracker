@@ -110,14 +110,14 @@ export const AuthForm = ({ locale }: { locale: Locale }) => {
     <form
       onSubmit={(event) => void handleSubmit(onSubmit)(event)}
       noValidate
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-2"
     >
-      <h1 className="font-[family-name:var(--paper-display)] text-3xl font-bold">
+      <h1 className="mb-1 font-[family-name:var(--paper-display)] text-3xl font-bold">
         {isLogin ? copy.loginTitle : copy.registerTitle}
       </h1>
 
-      <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-email`} className="font-semibold">
+      <div className="flex flex-col gap-0.5">
+        <label htmlFor={`${id}-email`} className="mb-0.5 font-semibold">
           {copy.email}
         </label>
         <input
@@ -135,8 +135,8 @@ export const AuthForm = ({ locale }: { locale: Locale }) => {
         </p>
       </div>
 
-      <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-password`} className="font-semibold">
+      <div className="flex flex-col gap-0.5">
+        <label htmlFor={`${id}-password`} className="mb-0.5 font-semibold">
           {copy.password}
         </label>
         <input
