@@ -89,8 +89,8 @@ for (const copy of [
     await expect(page).toHaveURL(`/${locale}/books`);
   });
 
-  for (const width of [390, 1280]) {
-    test(`keeps the ${locale} layout steady when switching auth mode at ${width}px`, async ({
+  for (const width of [390, 700, 1280]) {
+    test(`keeps the ${locale} auth layout steady when switching mode or language at ${width}px`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 844 });
@@ -107,11 +107,22 @@ for (const copy of [
         exact: true,
       });
       const illustration = main.getByRole("heading", { level: 2 });
+      const currentLanguage = page.getByRole("link", {
+        name: locale.toUpperCase(),
+        exact: true,
+      });
+      const otherLanguage = page.getByRole("link", {
+        name: locale === "ru" ? "EN" : "RU",
+        exact: true,
+      });
       const layout = async () => {
         const controls = await Promise.all([
-          main.getByLabel(emailLabel).boundingBox(),
-          main.getByLabel(passwordLabel).boundingBox(),
+          main.getByRole("heading", { level: 1 }).boundingBox(),
+          main.locator('button[type="button"]').boundingBox(),
+          main.locator('input[type="email"]').boundingBox(),
+          main.locator('input[type="password"]').boundingBox(),
           main.locator('button[type="submit"]').boundingBox(),
+          main.getByRole("link").boundingBox(),
         ]);
         return {
           controls,
@@ -122,14 +133,26 @@ for (const copy of [
       };
 
       const initial = await layout();
+      const switchLanguage = async (target: typeof currentLanguage) => {
+        await target.click();
+        await expect(target).toHaveAttribute("aria-current", "page");
+        expect(await layout()).toEqual(initial);
+      };
+      await switchLanguage(otherLanguage);
+      await switchLanguage(currentLanguage);
       await switchToRegister.click();
       await expect(switchToLogin).toBeVisible();
       expect(await layout()).toEqual(initial);
+      await switchLanguage(otherLanguage);
+      await switchLanguage(currentLanguage);
+      await expect(switchToLogin).toBeVisible();
       await switchToLogin.click();
       await expect(switchToRegister).toBeVisible();
       expect(await layout()).toEqual(initial);
     });
+  }
 
+  for (const width of [390, 1280]) {
     for (const colorScheme of ["light", "dark"] as const) {
       test(`keeps the ${locale} form steady at ${width}px in ${colorScheme} mode`, async ({
         page,

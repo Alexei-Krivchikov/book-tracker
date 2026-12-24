@@ -14,7 +14,17 @@ import { readSignInError } from "@shared/auth/sign-in-error";
 import { signInWithPassword } from "../api/sign-in";
 import { useAuthDraft } from "../model/AuthDraftProvider";
 import { authMessages } from "../model/messages";
+import { StableAuthText } from "./StableAuthText";
 import styles from "./AuthForm.module.scss";
+
+const titles = Object.values(authMessages).flatMap(({ loginTitle, registerTitle }) => [
+  loginTitle,
+  registerTitle,
+]);
+const modeLabels = Object.values(authMessages).flatMap(({ switchToRegister, switchToLogin }) => [
+  switchToRegister,
+  switchToLogin,
+]);
 
 function authSchema(locale: Locale) {
   return z.object({
@@ -122,10 +132,10 @@ export const AuthForm = ({ locale }: { locale: Locale }) => {
     >
       <div className={styles.heading}>
         <h1>
-          <span>{isLogin ? copy.loginTitle : copy.registerTitle}</span>
-          <span className={styles.inactiveTitle} aria-hidden="true">
-            {isLogin ? copy.registerTitle : copy.loginTitle}
-          </span>
+          <StableAuthText
+            text={isLogin ? copy.loginTitle : copy.registerTitle}
+            alternatives={titles}
+          />
         </h1>
         <button
           type="button"
@@ -133,7 +143,10 @@ export const AuthForm = ({ locale }: { locale: Locale }) => {
           onClick={() => changeMode(isLogin ? "register" : "login")}
           disabled={loading}
         >
-          {isLogin ? copy.switchToRegister : copy.switchToLogin}
+          <StableAuthText
+            text={isLogin ? copy.switchToRegister : copy.switchToLogin}
+            alternatives={modeLabels}
+          />
         </button>
       </div>
 

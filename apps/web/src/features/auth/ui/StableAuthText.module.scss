@@ -1,0 +1,11 @@
+.text {
+  display: grid;
+}
+
+.text > span {
+  grid-area: 1 / 1;
+}
+
+.measurement {
+  visibility: hidden;
+}
