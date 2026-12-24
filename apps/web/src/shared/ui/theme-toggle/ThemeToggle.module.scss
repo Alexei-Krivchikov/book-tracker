@@ -1,14 +1,20 @@
-button.toggle {
+.toggle {
+  display: grid;
+  place-items: center;
   width: var(--paper-target);
-  padding: 0;
+  height: var(--paper-target);
+  border: 1px solid var(--paper-line);
   border-radius: 50%;
+}
+
+.toggle:hover {
+  border-color: var(--paper-accent);
+  color: var(--paper-accent);
 }
 
 .icon {
   display: grid;
   place-items: center;
-  rotate: 0deg;
-  transition: rotate var(--paper-motion);
 }
 
 .icon svg {

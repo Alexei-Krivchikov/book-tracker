@@ -33,7 +33,7 @@ export default function DesignKit() {
               <button type="button" className="paper-button">
                 Secondary action
               </button>
-              <button type="button" className="paper-button paper-filter" aria-pressed="true">
+              <button type="button" className="paper-filter" aria-pressed="true">
                 Read
               </button>
             </div>

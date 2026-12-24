@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Otherwise `next dev` keeps appending its own sections to the tracked AGENTS.md.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   images: {
     remotePatterns: [
       {

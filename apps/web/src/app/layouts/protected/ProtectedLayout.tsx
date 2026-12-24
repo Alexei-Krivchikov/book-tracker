@@ -22,7 +22,7 @@ export async function ProtectedLayout({
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <Navbar locale={locale} />
-      <main className="showcase-width flex-1 py-6 sm:py-10">{children}</main>
+      <main className="showcase-width flex-1 pt-5 pb-12 md:pt-8">{children}</main>
     </div>
   );
 }

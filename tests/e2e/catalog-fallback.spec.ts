@@ -11,7 +11,9 @@ test("a saved Open Library fallback book survives reload", async ({
   await page.getByPlaceholder("Введите название книги...").fill("Дюна");
   await page.getByRole("button", { name: "Найти", exact: true }).click();
 
-  await expect(page.getByText("Дюна", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Дюна", exact: true }),
+  ).toBeVisible();
   await expect(page.getByText("Автор: Фрэнк Герберт")).toBeVisible();
   await page.getByRole("button", { name: "В библиотеку", exact: true }).click();
   await expect(
@@ -20,9 +22,13 @@ test("a saved Open Library fallback book survives reload", async ({
 
   await page.getByRole("link", { name: "Библиотека" }).click();
   await expect(page).toHaveURL(/\/library$/);
-  await expect(page.getByText("Дюна", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Дюна", exact: true }),
+  ).toBeVisible();
 
   await page.reload();
   await expect(page).toHaveURL(/\/library$/);
-  await expect(page.getByText("Дюна", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Дюна", exact: true }),
+  ).toBeVisible();
 });

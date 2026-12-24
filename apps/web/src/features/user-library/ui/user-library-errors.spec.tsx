@@ -30,7 +30,7 @@ test("keeps the confirmed rating when a write fails and retries the same rating"
       <UserLibrary />
     </QueryClientProvider>,
   );
-  const rating = (await screen.findByText("Оценка")).parentElement!;
+  const rating = await screen.findByRole("group", { name: "Оценка" });
   const fourthStar = rating.querySelectorAll("button")[3];
   fireEvent.click(fourthStar);
   await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));

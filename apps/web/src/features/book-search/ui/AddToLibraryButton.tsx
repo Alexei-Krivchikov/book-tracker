@@ -47,7 +47,7 @@ export const AddToLibraryButton = ({ book, locale = defaultLocale }: Props) => {
     <div className="flex flex-col gap-1">
       <button
         type="button"
-        className={`paper-button min-h-11 self-start ${isAdded ? "" : "paper-button-primary"}`}
+        className={`paper-button self-start ${isAdded ? "paper-button-done" : "paper-button-primary"}`}
         onClick={handleAdd}
         disabled={addBook.isPending || isAdded}
       >

@@ -56,7 +56,7 @@ export function DemoSearch({ locale }: { locale: Locale }) {
 
   return (
     <>
-      <h1 className={styles.h1}>
+      <h1 className="paper-title">
         <LocalizedText text={copy.search} alternate={alternate.search} />
       </h1>
       <form

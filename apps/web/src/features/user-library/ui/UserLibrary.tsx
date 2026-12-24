@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useUserBooksQuery } from "@entities/user-book/api";
+import { UserBookStatus, type UserBook } from "@entities/user-book/model/models";
 import { errorMessage, retryMessage } from "@shared/api/error-messages";
 import { defaultLocale, localizedPath, otherLocale, type Locale } from "@shared/config/locale";
 import { StableText } from "@shared/ui/stable-text/StableText";
@@ -9,6 +10,26 @@ import { libraryFilters, useLibraryFilter } from "../model/LibraryFilterProvider
 import { libraryMessages } from "../model/messages";
 import { LibraryBookCard } from "./LibraryBookCard";
 import styles from "./UserLibrary.module.scss";
+
+function shelfMetrics(books: readonly UserBook[], locale: Locale) {
+  const count = new Intl.NumberFormat(locale);
+  const ratings = books.flatMap(({ rating }) => rating ?? []);
+  const average = ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length;
+  const withStatus = (status: UserBookStatus) =>
+    count.format(books.filter((book) => book.status === status).length);
+
+  return [
+    ["onShelf", count.format(books.length)],
+    ["reading", withStatus(UserBookStatus.READING)],
+    ["completed", withStatus(UserBookStatus.COMPLETED)],
+    [
+      "averageRating",
+      ratings.length > 0
+        ? new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(average)
+        : "—",
+    ],
+  ] as const;
+}
 
 export function UserLibrary({ locale = defaultLocale }: { locale?: Locale }) {
   const copy = libraryMessages[locale];
@@ -23,7 +44,7 @@ export function UserLibrary({ locale = defaultLocale }: { locale?: Locale }) {
   const alternateLabels = { all: alternate.all, ...alternate.statuses };
 
   return (
-    <div className={styles.library}>
+    <div>
       {(isPending || (isFetching && error)) && (
         <p role="status" className={`${styles.notice} paper-panel`}>
           <span className={styles.spinner} aria-hidden="true" />
@@ -48,12 +69,23 @@ export function UserLibrary({ locale = defaultLocale }: { locale?: Locale }) {
       )}
       {allBooks.length > 0 && (
         <>
-          <div className={styles.filters} role="group" aria-label={copy.filterLabel}>
+          <div className="paper-metrics">
+            {shelfMetrics(allBooks, locale).map(([metric, value]) => (
+              <div key={metric}>
+                <b>{value}</b>
+                <StableText
+                  text={copy.metrics[metric]}
+                  alternatives={[alternate.metrics[metric]]}
+                />
+              </div>
+            ))}
+          </div>
+          <div className="paper-filters" role="group" aria-label={copy.filterLabel}>
             {libraryFilters.map((value) => (
               <button
                 key={value}
                 type="button"
-                className="paper-button paper-filter"
+                className="paper-filter"
                 aria-pressed={filter === value}
                 onClick={() => setFilter(value)}
               >

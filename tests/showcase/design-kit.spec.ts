@@ -151,6 +151,7 @@ test("design kit controls consume custom properties instead of fixed colors", as
   const field = panel.getByRole("searchbox", { name: "Book search" });
   await panel.evaluate((element) => {
     element.style.setProperty("--paper-accent", "rgb(80, 29, 61)");
+    element.style.setProperty("--paper-text", "rgb(41, 42, 43)");
     element.style.setProperty("--paper-input-edge", "rgb(94, 97, 121)");
     element.style.setProperty("--paper-focus", "rgb(54, 74, 112)");
     element.style.setProperty("--paper-gold", "rgb(71, 59, 85)");
@@ -162,7 +163,7 @@ test("design kit controls consume custom properties instead of fixed colors", as
   await expect(primary).toHaveCSS("background-color", "rgb(80, 29, 61)");
   await expect(
     panel.getByRole("button", { name: "Read", exact: true }),
-  ).toHaveCSS("background-color", "rgb(80, 29, 61)");
+  ).toHaveCSS("background-color", "rgb(41, 42, 43)");
   await expect(
     panel.getByRole("link", { name: "View sample shelf" }),
   ).toHaveCSS("color", "rgb(80, 29, 61)");

@@ -9,14 +9,8 @@
   gap: clamp(24px, 6vw, 84px);
 }
 
-.byline,
 .features p {
   color: var(--paper-muted);
-}
-
-.byline {
-  font-size: 0.9rem;
-  font-weight: 650;
 }
 
 .actions {
@@ -35,7 +29,7 @@
   justify-content: space-between;
   gap: 8px;
   margin-block-end: 14px;
-  font: 700 1.3rem var(--paper-display);
+  font: 400 25px var(--paper-display);
 }
 
 .previewCovers {
@@ -47,15 +41,15 @@
 .features {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: 24px;
   margin-block: clamp(28px, 6vw, 68px) 30px;
 }
 
 .features article {
-  padding: clamp(16px, 2vw, 22px);
+  padding: clamp(16px, 2vw, 24px);
 }
 .features h2 {
-  font: 700 1.2rem var(--paper-display);
+  font: bold 19px/1.2 var(--paper-display);
   margin-block-end: 8px;
 }
 

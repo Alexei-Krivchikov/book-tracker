@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Locale } from "@shared/config/locale";
+import { CoverArt } from "@shared/ui/book-cover/CoverArt";
 import type { SampleBook } from "../model/sample-books";
 import styles from "./demo.module.scss";
 
@@ -111,47 +112,20 @@ const palettes: Record<string, [string, string]> = {
   messiah: ["#793926", "#ffd18a"],
 };
 
-function coverLines(title: string, id: string) {
-  const limit = id === "messiah" ? 8 : 13;
-  return title.split(" ").reduce(
-    (lines, word) => {
-      if (`${lines.at(-1)} ${word}`.trim().length > limit) lines.push(word);
-      else lines[lines.length - 1] = `${lines.at(-1)} ${word}`.trim();
-      return lines;
-    },
-    [""],
-  );
-}
-
 export function BookCover({ book, locale }: { book: SampleBook; locale: Locale }) {
   const [background, foreground] = palettes[book.id] ?? ["#752839", "#ffdda4"];
-  const lines = coverLines(book.title[locale], book.id);
-  const author = book.author[locale].split(" ").at(-1)?.toUpperCase() ?? "";
 
   return (
-    <svg
+    <CoverArt
+      title={book.title[locale]}
+      author={book.author[locale]}
+      background={background}
+      foreground={foreground}
+      lineLimit={book.id === "messiah" ? 8 : undefined}
       className={styles.cover}
-      viewBox="0 0 200 300"
-      color={foreground}
-      fill="currentColor"
-      aria-hidden="true"
-      data-cover={book.id}
-      data-testid="book-cover"
+      coverId={book.id}
     >
-      <rect width="200" height="300" fill={background} />
       {artwork[book.id]}
-      <path stroke="#0003" strokeWidth="9" d="M5 0V300" />
-      <path stroke="#ffffff42" d="M11 0V300" />
-      <g textAnchor="middle" fontFamily="Georgia" fontWeight="bold">
-        {lines.map((line, index) => (
-          <text key={line} x="104" y={40 + index * 23} fontSize={lines.length === 1 ? 32 : 21}>
-            {line}
-          </text>
-        ))}
-        <text x="104" y="282" fontFamily="Segoe UI" fontSize="12" letterSpacing="1">
-          {author}
-        </text>
-      </g>
-    </svg>
+    </CoverArt>
   );
 }
