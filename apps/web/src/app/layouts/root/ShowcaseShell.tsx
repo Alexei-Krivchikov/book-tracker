@@ -20,7 +20,7 @@ export function ShowcaseShell({ children }: { children: ReactNode }) {
 
   const content = (
     <>
-      {route && !isProtectedSection(route.section) && (
+      {route && !isProtectedSection(route.section) && route.section !== "demo" && (
         <ShowcaseHeader locale={locale} section={route.section} />
       )}
       {children}

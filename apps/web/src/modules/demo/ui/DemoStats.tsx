@@ -1,251 +1,218 @@
 "use client";
 
+import { useLayoutEffect, useRef } from "react";
+
 import { otherLocale, type Locale } from "@shared/config/locale";
 import { formatMessage } from "@shared/i18n/formatMessage";
 import { LocalizedText } from "@shared/i18n/LocalizedText";
+import { play } from "../model/animation";
+import { bookMessages } from "../model/book-messages";
 import { useDemoShelf } from "../model/DemoShelfProvider";
 import { findBook } from "../model/sample-books";
+import {
+  favoriteBookId,
+  genreCounts,
+  genreKeys,
+  monthKeys,
+  monthlyBooks,
+  yearSummary,
+} from "../model/stats";
 import { statsMessages } from "../model/stats-messages";
-import { favoriteBookId, monthKeys, monthlyBooks, yearSummary } from "../model/stats";
 import { BookCover } from "./BookCover";
-import { DemoNav } from "./DemoNav";
-import styles from "./DemoStats.module.scss";
+import styles from "./demo.module.scss";
+
+function Track({ value }: { value: number }) {
+  return (
+    <div className={styles.track}>
+      <div data-testid="stats-track-fill" style={{ width: `${value}%` }} />
+    </div>
+  );
+}
 
 export function DemoStats({ locale }: { locale: Locale }) {
   const copy = statsMessages[locale];
   const alternateLocale = otherLocale(locale);
   const alternate = statsMessages[alternateLocale];
-  const { goal, previewOpen, togglePreview } = useDemoShelf();
+  const bookCopy = bookMessages[locale];
+  const { previewOpen, togglePreview } = useDemoShelf();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const mounted = useRef(false);
   const book = findBook(favoriteBookId);
   const number = new Intl.NumberFormat(locale);
-  const alternateNumber = new Intl.NumberFormat(alternateLocale);
-  const percent = Math.round((goal.read / goal.target) * 100);
-  const remaining = goal.target - goal.read;
-  const maxMonth = Math.max(...monthKeys.map((key) => monthlyBooks[key]));
 
-  function monthSummary(formatter: Intl.NumberFormat, messages: typeof copy) {
-    const details = monthKeys
-      .map((key) =>
-        formatMessage(messages.monthItem, {
-          month: messages.months[key],
-          count: formatter.format(monthlyBooks[key]),
-        }),
-      )
-      .join(", ");
-    return formatMessage(messages.monthlySummary, {
-      details,
-      total: formatter.format(yearSummary.booksRead),
-    });
-  }
-
-  function progress(formatter: Intl.NumberFormat, messages: typeof copy) {
-    return formatMessage(messages.goalProgress, {
-      read: formatter.format(goal.read),
-      target: formatter.format(goal.target),
-    });
-  }
-
-  function remainingText(formatter: Intl.NumberFormat, messages: typeof copy) {
-    return formatMessage(messages.goalRemaining, { left: formatter.format(remaining) });
-  }
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const main = root.closest("main");
+    if (mounted.current) {
+      play(main, { opacity: [0.4, 1], transform: ["translateY(8px)", "none"] }, 240);
+    } else {
+      mounted.current = true;
+    }
+    if (previewOpen) {
+      const card = root.querySelector<HTMLElement>('[data-testid="year-card"]');
+      play(
+        card,
+        [
+          {
+            transform: "perspective(1100px) rotateY(-65deg) scale(.88)",
+            transformOrigin: "left center",
+            opacity: 0,
+          },
+          { transform: "none", transformOrigin: "left center", opacity: 1 },
+        ],
+        590,
+      );
+      play(
+        card?.querySelector('[data-testid="book-cover"]'),
+        { opacity: [0, 1], transform: ["translateY(12px)", "none"] },
+        310,
+        180,
+      );
+    } else {
+      root
+        .querySelectorAll('[data-testid="month-bar-fill"]')
+        .forEach((bar, index) =>
+          play(
+            bar,
+            { transformOrigin: ["bottom", "bottom"], transform: ["scaleY(0)", "none"] },
+            370,
+            index * 20,
+          ),
+        );
+      root
+        .querySelectorAll('[data-testid="stats-track-fill"]')
+        .forEach((track, index) =>
+          play(
+            track,
+            { transformOrigin: ["left", "left"], transform: ["scaleX(0)", "none"] },
+            450,
+            index * 30,
+          ),
+        );
+    }
+  }, [previewOpen]);
 
   if (!book) return null;
 
   return (
-    <main className={`showcase-width ${styles.stats}`}>
-      <DemoNav locale={locale} />
-      <header className={styles.heading}>
-        <p className="paper-sample">
-          <LocalizedText text={copy.sample} alternate={alternate.sample} />
-        </p>
-        <h1 className="paper-heading">
-          <LocalizedText text={copy.stats} alternate={alternate.stats} />
+    <div ref={rootRef}>
+      <div className={styles.row}>
+        <h1 className={styles.h1}>
+          <LocalizedText text={copy.title} alternate={alternate.title} />
         </h1>
-        <p className={`showcase-lead ${styles.lead}`}>
-          <LocalizedText text={copy.statsIntro} alternate={alternate.statsIntro} />
-        </p>
-      </header>
-
-      <div className={styles.grid}>
-        <section className={`${styles.panel} paper-panel`} aria-labelledby="stats-goal-title">
-          <h2 id="stats-goal-title">
-            <LocalizedText text={copy.goalTitle} alternate={alternate.goalTitle} />
-          </h2>
-          <div className={styles.goalRow}>
-            <div
-              className={styles.ring}
-              role="img"
-              aria-label={progress(number, copy)}
-              data-testid="goal-ring"
-            >
-              <svg viewBox="0 0 120 120" aria-hidden="true">
-                <circle className={styles.ringTrack} cx="60" cy="60" r="48" />
-                <circle
-                  className={styles.ringProgress}
-                  cx="60"
-                  cy="60"
-                  r="48"
-                  strokeDasharray="302"
-                  strokeDashoffset={302 - (302 * percent) / 100}
-                />
-              </svg>
-              <span className={styles.ringValue}>{`${percent}%`}</span>
-            </div>
-            <div className={styles.goalCopy}>
-              <b>
-                <LocalizedText
-                  text={progress(number, copy)}
-                  alternate={progress(alternateNumber, alternate)}
-                />
-              </b>
-              <span>
-                <LocalizedText
-                  text={remainingText(number, copy)}
-                  alternate={remainingText(alternateNumber, alternate)}
-                />
-              </span>
-            </div>
-          </div>
-        </section>
-
-        <section className={`${styles.panel} paper-panel`} aria-labelledby="stats-best-title">
-          <h2 id="stats-best-title">
-            <LocalizedText text={copy.bestBookTitle} alternate={alternate.bestBookTitle} />
-          </h2>
-          <div className={styles.bestBook} data-testid="best-book">
-            <div className={styles.bestCover}>
-              <BookCover book={book} locale={locale} />
-            </div>
-            <div className={styles.bestCopy}>
-              <b>{book.title[locale]}</b>
-              <span>{book.author[locale]}</span>
-              <span
-                className={styles.stars}
-                role="img"
-                aria-label={formatMessage(copy.rating, { rating: String(book.rating ?? 0) })}
-              >
-                {"★".repeat(book.rating ?? 0)}
-              </span>
-            </div>
-          </div>
-        </section>
-
-        <section className={`${styles.panel} paper-panel`} aria-labelledby="stats-monthly-title">
-          <h2 id="stats-monthly-title">
-            <LocalizedText text={copy.monthlyTitle} alternate={alternate.monthlyTitle} />
-          </h2>
-          <div
-            className={styles.chart}
-            role="img"
-            aria-label={monthSummary(number, copy)}
-            data-testid="monthly-chart"
-          >
-            {monthKeys.map((key) => {
-              const count = monthlyBooks[key];
-              return (
-                <div
-                  key={key}
-                  className={styles.monthItem}
-                  data-testid="month-bar"
-                  data-month={key}
-                  data-count={count}
-                >
-                  <span className={styles.monthValue}>{number.format(count)}</span>
-                  <span className={styles.barTrack} aria-hidden="true">
-                    <span
-                      className={styles.bar}
-                      data-testid="month-bar-fill"
-                      style={{ height: `${Math.round((count / maxMonth) * 100)}%` }}
-                    />
-                  </span>
-                  <span className={styles.monthLabel}>{copy.months[key]}</span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      </div>
-
-      <section className={styles.yearCardSection}>
-        <button
-          type="button"
-          className="paper-button paper-button-primary"
-          aria-expanded={previewOpen}
-          aria-controls="year-card-preview"
-          onClick={togglePreview}
-        >
+        <button type="button" className={styles.primary} onClick={togglePreview}>
           <LocalizedText
-            text={previewOpen ? copy.hideCard : copy.showCard}
-            alternate={previewOpen ? alternate.hideCard : alternate.showCard}
+            text={previewOpen ? copy.backButton : copy.previewButton}
+            alternate={previewOpen ? alternate.backButton : alternate.previewButton}
           />
         </button>
-        {previewOpen && (
-          <article
-            id="year-card-preview"
-            className={styles.yearCard}
-            data-testid="year-card"
-            aria-label={copy.cardTitle}
-          >
-            <p className={styles.cardBadge}>{copy.sample}</p>
+      </div>
+      {previewOpen ? (
+        <>
+          <section className={styles.year} data-testid="year-card" aria-label={copy.yearTitle}>
+            <div className={styles.yearBrand}>{copy.yearBrand}</div>
             <h2>
-              <LocalizedText text={copy.cardTitle} alternate={alternate.cardTitle} />
+              <LocalizedText text={copy.yearTitle} alternate={alternate.yearTitle} />
             </h2>
-            <p className={styles.cardSubtitle}>
-              <LocalizedText text={copy.cardSubtitle} alternate={alternate.cardSubtitle} />
+            <b>{number.format(yearSummary.booksRead)}</b> {copy.yearBooks} ·{" "}
+            <b>{new Intl.NumberFormat(locale).format(yearSummary.pagesRead)}</b> {copy.yearPages}
+            <p>{copy.yearSummary}</p>
+            <BookCover book={book} locale={locale} />
+            <div>{copy.yearBookOfYear}</div>
+            <h3 className={styles.h3}>
+              <LocalizedText text={book.title[locale]} alternate={book.title[alternateLocale]} />
+            </h3>
+            <span
+              className={styles.stars}
+              role="img"
+              aria-label={formatMessage(bookCopy.rating, { rating: String(book.rating ?? 0) })}
+            >
+              {"★".repeat(book.rating ?? 0)}
+            </span>
+          </section>
+          <p className={styles.previewNote}>
+            <LocalizedText text={copy.previewOnly} alternate={alternate.previewOnly} />
+          </p>
+        </>
+      ) : (
+        <div className={styles.stats} data-testid="stats-grid">
+          <article>
+            <h2 className={styles.h2}>
+              <LocalizedText text={copy.goalTitle} alternate={alternate.goalTitle} />
+            </h2>
+            <b>
+              <LocalizedText text={copy.goalValue} alternate={alternate.goalValue} />
+            </b>
+            <Track value={60} />
+            <p className={styles.sub}>
+              <LocalizedText text={copy.goalRemaining} alternate={alternate.goalRemaining} />
             </p>
-            <dl className={styles.cardMetrics}>
+          </article>
+          <article>
+            <div className={styles.row}>
+              <BookCover book={book} locale={locale} />
               <div>
-                <dd>{number.format(yearSummary.booksRead)}</dd>
-                <dt>
-                  <LocalizedText text={copy.cardBooks} alternate={alternate.cardBooks} />
-                </dt>
-              </div>
-              <div>
-                <dd>{number.format(yearSummary.pagesRead)}</dd>
-                <dt>
-                  <LocalizedText text={copy.cardPages} alternate={alternate.cardPages} />
-                </dt>
-              </div>
-              <div>
-                <dd>
-                  {new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(
-                    yearSummary.averageRating,
-                  )}
-                </dd>
-                <dt>
-                  <LocalizedText text={copy.cardRating} alternate={alternate.cardRating} />
-                </dt>
-              </div>
-              <div>
-                <dd>
+                <h2 className={styles.h2}>
+                  <LocalizedText text={copy.bookOfYear} alternate={alternate.bookOfYear} />
+                </h2>
+                <h3 className={styles.h3}>
                   <LocalizedText
-                    text={formatMessage(copy.cardGoalValue, {
-                      read: number.format(goal.read),
-                      target: number.format(goal.target),
-                    })}
-                    alternate={formatMessage(alternate.cardGoalValue, {
-                      read: alternateNumber.format(goal.read),
-                      target: alternateNumber.format(goal.target),
-                    })}
+                    text={book.title[locale]}
+                    alternate={book.title[alternateLocale]}
                   />
-                </dd>
-                <dt>
-                  <LocalizedText text={copy.cardGoal} alternate={alternate.cardGoal} />
-                </dt>
-              </div>
-            </dl>
-            <div className={styles.cardBest}>
-              <div className={styles.cardCover}>
-                <BookCover book={book} locale={locale} />
-              </div>
-              <div>
-                <b>{book.title[locale]}</b>
-                <span>{book.author[locale]}</span>
+                </h3>
+                <p className={styles.sub}>
+                  <LocalizedText
+                    text={book.author[locale]}
+                    alternate={book.author[alternateLocale]}
+                  />
+                </p>
+                <span
+                  className={styles.stars}
+                  role="img"
+                  aria-label={formatMessage(bookCopy.rating, { rating: String(book.rating ?? 0) })}
+                >
+                  {"★".repeat(book.rating ?? 0)}
+                </span>
               </div>
             </div>
           </article>
-        )}
-      </section>
-    </main>
+          <article>
+            <h2 className={styles.h2}>
+              <LocalizedText text={copy.monthsTitle} alternate={alternate.monthsTitle} />
+            </h2>
+            <div className={styles.bars}>
+              {monthKeys.map((key) => {
+                const count = monthlyBooks[key];
+                return (
+                  <div key={key} data-testid="month-bar" data-month={key} data-count={count}>
+                    {number.format(count)}
+                    <i
+                      data-testid="month-bar-fill"
+                      style={{ height: `${count * 38}px` }}
+                      aria-hidden="true"
+                    />
+                    <span data-testid="month-label">{copy.months[key]}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </article>
+          <article>
+            <h2 className={styles.h2}>
+              <LocalizedText text={copy.genresTitle} alternate={alternate.genresTitle} />
+            </h2>
+            {genreKeys.map((key) => (
+              <div key={key} className={styles.genre}>
+                <LocalizedText text={copy.genres[key]} alternate={alternate.genres[key]} />
+                <Track value={genreCounts[key] * 20} />
+                <b>{genreCounts[key]}</b>
+              </div>
+            ))}
+          </article>
+        </div>
+      )}
+    </div>
   );
 }

@@ -7,7 +7,7 @@
   gap: 10px 12px;
   align-items: start;
   min-width: 0;
-  padding: 10px;
+  padding: 0;
 }
 
 .cover {
@@ -31,6 +31,10 @@
   min-width: 0;
 }
 
+.footerInside .body {
+  gap: 6px;
+}
+
 @media (min-width: 640px) {
   .card {
     grid-template-columns: minmax(0, 1fr);
@@ -39,6 +43,32 @@
       "body"
       "footer";
     gap: 8px;
-    padding: 8px;
+  }
+}
+
+.footerInside {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.footerInside .cover {
+  width: 28%;
+  flex: none;
+}
+
+.footerInside .body {
+  flex: 1;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .cover {
+    transition:
+      transform 0.26s ease-out,
+      box-shadow 0.26s;
+  }
+
+  .card:hover .cover {
+    transform: translateY(-5px) rotate(-1deg);
   }
 }

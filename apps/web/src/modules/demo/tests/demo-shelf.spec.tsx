@@ -50,5 +50,5 @@ test("choosing a filter by name updates the visible books and count", () => {
   expect(planned.getAttribute("aria-pressed")).toBe("true");
   expect(screen.queryByRole("heading", { name: "Сто лет одиночества" })).not.toBeNull();
   expect(screen.queryByRole("heading", { name: "Дюна" })).toBeNull();
-  expect(screen.getByRole("status").textContent).toBe("2 из 4 книг");
+  expect(screen.getByTestId("demo-footer").textContent).toBe("Показано 2 из 4 · В планах");
 });
