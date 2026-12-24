@@ -72,6 +72,11 @@ export const AuthForm = ({ locale }: { locale: Locale }) => {
   }
 
   function showError(error: unknown) {
+    if (error instanceof ApiError && error.code === "EMAIL_ALREADY_REGISTERED") {
+      setError("email", { type: "server", message: errorMessage(error, locale) });
+      return;
+    }
+
     let hasFieldError = false;
     if (error instanceof ApiError && error.code === "VALIDATION_FAILED") {
       for (const name of ["email", "password"] as const) {

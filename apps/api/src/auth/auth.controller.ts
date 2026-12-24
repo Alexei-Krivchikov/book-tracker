@@ -57,6 +57,7 @@ export class AuthController {
     description: "User successfully registered",
   })
   @ApiProblemResponse(400, "Invalid input data")
+  @ApiProblemResponse(409, "Email already registered")
   async register(@Body() registerDto: RegisterDto) {
     return this.authService.register(registerDto);
   }

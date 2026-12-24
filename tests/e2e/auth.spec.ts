@@ -356,3 +356,19 @@ test("legacy login, search and library addresses point to their Russian counterp
     );
   }
 });
+
+test("registering an email that is already taken explains the problem next to the field", async ({
+  page,
+  request,
+}) => {
+  const { email, password } = await registerReader(request);
+  await page.goto("/ru/login");
+  await page.getByRole("button", { name: "Создать аккаунт" }).click();
+  await page.getByLabel("Электронная почта").fill(email);
+  await page.getByLabel("Пароль").fill(password);
+  await page.getByRole("button", { name: "Зарегистрироваться" }).click();
+
+  await expect(page.getByLabel("Электронная почта")).toHaveAccessibleDescription(
+    "Этот email уже зарегистрирован",
+  );
+});

@@ -4,6 +4,8 @@ import { PrismaService } from "../prisma/prisma.service";
 import * as bcrypt from "bcrypt";
 import { RegisterDto } from "./dto/register.dto";
 import { Response } from "express";
+import { Prisma } from "@prisma/client";
+import { ApiProblem } from "../common/http-errors/api-problem";
 
 @Injectable()
 export class AuthService {
@@ -73,22 +75,32 @@ export class AuthService {
 
     if (existing) {
       this.logger.warn(`Register failed - user exists: ${email}`);
-      throw new Error("User already exists");
+      throw new ApiProblem("EMAIL_ALREADY_REGISTERED");
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    const user = await this.prisma.user.create({
-      data: {
-        email,
-        password: hashedPassword,
-      },
-      select: {
-        id: true,
-        email: true,
-        createdAt: true,
-      },
-    });
+    const user = await this.prisma.user
+      .create({
+        data: {
+          email,
+          password: hashedPassword,
+        },
+        select: {
+          id: true,
+          email: true,
+          createdAt: true,
+        },
+      })
+      .catch((error: unknown) => {
+        if (
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === "P2002"
+        ) {
+          throw new ApiProblem("EMAIL_ALREADY_REGISTERED");
+        }
+        throw error;
+      });
 
     this.logger.log(`User registered successfully: ${user.email} (${user.id})`);
 
