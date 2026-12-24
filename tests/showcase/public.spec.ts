@@ -410,3 +410,54 @@ test("returning to the demo keeps the shelf filter until reload", async ({ page 
   await page.reload();
   await expect(page.getByRole("status")).toHaveText("6 из 18 книг");
 });
+
+test("sitemap and robots expose public localized pages and close private routes", async ({
+  request,
+}) => {
+  const sitemap = await request.get("/sitemap.xml");
+  expect(sitemap.status()).toBe(200);
+  expect(sitemap.headers()["content-type"]).toContain("xml");
+  const xml = await sitemap.text();
+  for (const path of ["/ru", "/en", "/ru/demo", "/en/demo"]) {
+    expect(xml).toContain(`<loc>https://book-tracker-ten-swart.vercel.app${path}</loc>`);
+  }
+  expect(xml).toContain('hreflang="ru"');
+  expect(xml).toContain('hreflang="en"');
+  expect(xml).toContain('hreflang="x-default"');
+  for (const path of ["/ru/books", "/en/books", "/ru/library", "/en/library", "/ru/login"]) {
+    expect(xml).not.toContain(path);
+  }
+
+  const robots = await request.get("/robots.txt");
+  expect(robots.status()).toBe(200);
+  const text = await robots.text();
+  expect(text).toContain("Sitemap: https://book-tracker-ten-swart.vercel.app/sitemap.xml");
+  expect(text).toContain("Allow: /ru/demo");
+  expect(text).toContain("Allow: /en/demo");
+  for (const path of [
+    "/ru/books",
+    "/en/books",
+    "/ru/library",
+    "/en/library",
+    "/ru/login",
+    "/en/login",
+    "/design-kit",
+    "/api/",
+  ]) {
+    expect(text).toContain(`Disallow: ${path}`);
+  }
+});
+
+test("private and utility pages are noindex in delivered HTML", async ({ page }) => {
+  for (const path of ["/ru/login", "/en/login", "/design-kit"]) {
+    await page.goto(path);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  }
+
+  await page.goto("/ru/books");
+  await expect(page).toHaveURL(/\/ru\/login$/);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+
+  const publicResponse = await page.context().request.get("/ru");
+  expect(await publicResponse.text()).not.toContain("noindex");
+});
