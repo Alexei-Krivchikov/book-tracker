@@ -1,0 +1,44 @@
+.card {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  grid-template-areas:
+    "cover body"
+    "footer footer";
+  gap: 10px 12px;
+  align-items: start;
+  min-width: 0;
+  padding: 10px;
+}
+
+.cover {
+  grid-area: cover;
+  min-width: 0;
+}
+
+.body {
+  grid-area: body;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.footer {
+  grid-area: footer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .card {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "cover"
+      "body"
+      "footer";
+    gap: 8px;
+    padding: 8px;
+  }
+}

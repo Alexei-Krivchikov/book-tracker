@@ -4,7 +4,6 @@ import { useState } from "react";
 import { errorMessage, retryMessage } from "@shared/api/error-messages";
 import { defaultLocale, locales, otherLocale, type Locale } from "@shared/config/locale";
 import type { Book } from "@entities/book/model/book";
-import { Button } from "@shared/ui/button";
 import { StableText } from "@shared/ui/stable-text/StableText";
 import { UserBookStatus } from "@entities/user-book/model/models";
 import { useQueryClient } from "@tanstack/react-query";
@@ -63,14 +62,14 @@ export const AddToLibraryButton = ({ book, locale = defaultLocale }: Props) => {
 
   return (
     <div className="flex flex-col gap-1">
-      <Button
-        className="min-h-11 self-start"
+      <button
+        type="button"
+        className={`paper-button min-h-11 self-start ${isAdded ? "" : "paper-button-primary"}`}
         onClick={handleAdd}
         disabled={addBook.isPending || isAdded}
-        variant={isAdded ? "outline" : "secondary"}
       >
         <StableText text={getButtonText()} alternatives={actionLabels} />
-      </Button>
+      </button>
       {addBook.error && !isAdded && (
         <p role="alert" className="text-sm text-(--paper-error)">
           <StableText

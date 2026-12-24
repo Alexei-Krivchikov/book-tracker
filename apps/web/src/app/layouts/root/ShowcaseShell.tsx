@@ -6,6 +6,7 @@ import { useLayoutEffect, type ReactNode } from "react";
 import { DemoShelfProvider } from "@modules/demo/client";
 import { AuthDraftProvider } from "@features/auth/model/AuthDraftProvider";
 import { SearchDraftProvider } from "@features/book-search/model/SearchDraftProvider";
+import { LibraryFilterProvider } from "@features/user-library/model/LibraryFilterProvider";
 import { defaultLocale, getLocalizedRoute, isProtectedSection } from "@shared/config/locale";
 import { ShowcaseHeader } from "@widgets/showcase-header/ui/ShowcaseHeader";
 
@@ -27,11 +28,13 @@ export function ShowcaseShell({ children }: { children: ReactNode }) {
   );
 
   const section = route?.section;
-  return (
-    <DemoShelfProvider>
+  const wrapped = (
+    <>
       {section === "login" && <AuthDraftProvider>{content}</AuthDraftProvider>}
       {section === "books" && <SearchDraftProvider>{content}</SearchDraftProvider>}
-      {section !== "login" && section !== "books" && content}
-    </DemoShelfProvider>
+      {section === "library" && <LibraryFilterProvider>{content}</LibraryFilterProvider>}
+      {section !== "login" && section !== "books" && section !== "library" && content}
+    </>
   );
+  return <DemoShelfProvider>{wrapped}</DemoShelfProvider>;
 }
