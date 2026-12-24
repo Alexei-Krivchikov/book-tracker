@@ -13,9 +13,9 @@ test("a saved Open Library fallback book survives reload", async ({
   });
   expect(registration.status(), "test reader registration").toBe(201);
 
-  await page.goto("/login");
-  await page.getByPlaceholder("Почта").fill(email);
-  await page.getByPlaceholder("Пароль").fill(password);
+  await page.goto("/ru/login");
+  await page.getByLabel("Электронная почта").fill(email);
+  await page.getByLabel("Пароль").fill(password);
   await page.getByRole("button", { name: "Войти", exact: true }).click();
 
   await page.getByPlaceholder("Введите название книги...").fill("Дюна");

@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { DemoShelfCoverPreview } from "@modules/demo";
 import { shelfMessages } from "@modules/demo/copy";
-import { otherLocale, showcasePath, type Locale } from "@shared/config/locale";
+import { otherLocale, localizedPath, type Locale } from "@shared/config/locale";
 import { repositoryUrl, swaggerUrl } from "@shared/config/site";
 import { showcaseMessages } from "../model/messages";
 import { LocalizedText } from "@shared/i18n/LocalizedText";
@@ -36,7 +36,10 @@ export function ShowcasePage({ locale }: { locale: Locale }) {
           <h1 className="paper-heading">{alignedText("title")}</h1>
           <p className="showcase-lead">{alignedText("description")}</p>
           <div className={`showcase-actions ${styles.actions}`}>
-            <Link href={showcasePath(locale, "demo")} className="paper-button paper-button-primary">
+            <Link
+              href={localizedPath(locale, "demo")}
+              className="paper-button paper-button-primary"
+            >
               {alignedText("demoCta")}
             </Link>
             <a href={repositoryUrl} className="paper-button">

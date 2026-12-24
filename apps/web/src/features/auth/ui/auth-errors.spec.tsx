@@ -3,12 +3,15 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { AuthForm } from "./AuthForm";
+import { authMessages } from "../model/messages";
+import { AuthDraftProvider } from "../model/AuthDraftProvider";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 vi.mock("next-auth/react", () => ({ getSession: async () => null, signIn: vi.fn() }));
 
 afterEach(() => {
   cleanup();
+  vi.resetAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -31,16 +34,17 @@ test.each([
   "places the registration error under the email field in $locale",
   async ({ locale, body, message }) => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(body, { status: 400 })));
-    render(<AuthForm locale={locale} />);
-    fireEvent.click(screen.getByRole("button", { name: "Нет аккаунта? Зарегистрироваться" }));
+    const copy = authMessages[locale];
+    render(<AuthForm locale={locale} />, { wrapper: AuthDraftProvider });
+    fireEvent.click(screen.getByRole("button", { name: copy.switchToRegister }));
 
-    const email = screen.getByPlaceholderText<HTMLInputElement>("Почта");
+    const email = screen.getByLabelText<HTMLInputElement>(copy.email);
     fireEvent.change(email, { target: { value: "reader@example.com" } });
-    fireEvent.change(screen.getByPlaceholderText("Пароль"), { target: { value: "password123" } });
-    fireEvent.click(screen.getByRole("button", { name: "Зарегистрироваться", exact: true }));
+    fireEvent.change(screen.getByLabelText(copy.password), { target: { value: "password123" } });
+    fireEvent.click(screen.getByRole("button", { name: copy.register, exact: true }));
 
     const error = await screen.findByText(message);
-    expect(email.getAttribute("aria-describedby")).toBe(error.id);
+    expect(email.getAttribute("aria-describedby")).toBe(error.parentElement?.id);
     expect(email.getAttribute("aria-invalid")).toBe("true");
     expect(email.value).toBe("reader@example.com");
   },
@@ -55,14 +59,38 @@ test("shows the public request ID returned through sign-in", async () => {
     ok: false,
     url: null,
   });
-  render(<AuthForm locale="en" />);
-  fireEvent.change(screen.getByPlaceholderText("Почта"), {
+  render(<AuthForm locale="en" />, { wrapper: AuthDraftProvider });
+  fireEvent.change(screen.getByLabelText("Email"), {
     target: { value: "reader@example.com" },
   });
-  fireEvent.change(screen.getByPlaceholderText("Пароль"), { target: { value: "password123" } });
-  fireEvent.click(screen.getByRole("button", { name: "Войти", exact: true }));
+  fireEvent.change(screen.getByLabelText("Password"), { target: { value: "password123" } });
+  fireEvent.click(screen.getByRole("button", { name: "Sign in", exact: true }));
 
   expect((await screen.findByRole("alert")).textContent).toBe(
     `Something went wrong. Try again (Request ID: ${requestId})`,
   );
 });
+
+test.each([
+  ["ru", "Аккаунт создан. Введите пароль, чтобы войти"],
+  ["en", "Your account is ready. Enter your password to sign in"],
+] as const)(
+  "returns to sign-in in %s if the account was created but automatic sign-in failed",
+  async (locale, explanation) => {
+    const copy = authMessages[locale];
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({}, { status: 201 })));
+    vi.mocked(signIn).mockRejectedValue(new Error("Connection interrupted"));
+    render(<AuthForm locale={locale} />, { wrapper: AuthDraftProvider });
+    fireEvent.click(screen.getByRole("button", { name: copy.switchToRegister }));
+    const email = screen.getByLabelText<HTMLInputElement>(copy.email);
+    const password = screen.getByLabelText<HTMLInputElement>(copy.password);
+    fireEvent.change(email, { target: { value: "reader@example.com" } });
+    fireEvent.change(password, { target: { value: "password123" } });
+    fireEvent.click(screen.getByRole("button", { name: copy.register, exact: true }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(explanation);
+    expect(screen.getByRole("heading", { name: copy.loginTitle })).toBeTruthy();
+    expect(email.value).toBe("reader@example.com");
+    expect(password.value).toBe("");
+  },
+);

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { DemoShelfSampleCard } from "@modules/demo";
-import { showcasePath } from "@shared/config/locale";
+import { localizedPath } from "@shared/config/locale";
 
 import styles from "./design-kit.module.scss";
 
@@ -51,7 +51,7 @@ export default function DesignKit() {
             <div className={styles.book}>
               <DemoShelfSampleCard locale="en" />
             </div>
-            <Link href={showcasePath("en", "demo")} className="paper-link">
+            <Link href={localizedPath("en", "demo")} className="paper-link">
               View sample shelf
             </Link>
           </section>

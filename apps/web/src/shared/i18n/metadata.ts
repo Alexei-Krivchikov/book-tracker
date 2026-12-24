@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import {
   defaultLocale,
   locales,
-  showcasePath,
+  localizedPath,
   type Locale,
   type ShowcaseSection,
 } from "@shared/config/locale";
@@ -14,9 +14,9 @@ export function localizedMetadata(
   title: string,
   description: string,
 ): Metadata {
-  const canonical = showcasePath(locale, section);
+  const canonical = localizedPath(locale, section);
   const languages = Object.fromEntries(
-    locales.map((language) => [language, showcasePath(language, section)]),
+    locales.map((language) => [language, localizedPath(language, section)]),
   );
 
   return {
@@ -25,7 +25,7 @@ export function localizedMetadata(
     description,
     alternates: {
       canonical,
-      languages: { ...languages, "x-default": showcasePath(defaultLocale, section) },
+      languages: { ...languages, "x-default": localizedPath(defaultLocale, section) },
     },
     openGraph: {
       title: `${title} | Book Tracker`,

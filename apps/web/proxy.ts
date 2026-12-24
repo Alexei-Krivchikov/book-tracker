@@ -1,40 +1,55 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { auth } from "@shared/auth/auth";
-import { defaultLocale, getShowcaseRoute, localeHeader, showcasePath } from "@shared/config/locale";
+import {
+  defaultLocale,
+  getLocalizedRoute,
+  isProtectedSection,
+  localeHeader,
+  localizedPath,
+  type Locale,
+} from "@shared/config/locale";
 
-const protect = auth((req) => {
-  const isLoggedIn = !!req.auth;
-  const isLoginPage = req.nextUrl.pathname.startsWith("/login");
-  const hasRefreshError = req.auth?.error === "RefreshAccessTokenError";
+function forwardLocale(request: NextRequest, locale: Locale) {
+  const headers = new Headers(request.headers);
+  headers.set(localeHeader, locale);
+  return NextResponse.next({ request: { headers } });
+}
 
-  if (!isLoggedIn || hasRefreshError) {
-    if (!isLoginPage) {
-      return Response.redirect(new URL("/login", req.url));
-    }
+const protect = auth((request) => {
+  const route = getLocalizedRoute(request.nextUrl.pathname);
+  if (!route) return NextResponse.next();
+
+  const { locale, section } = route;
+  const signedIn = Boolean(request.auth?.user) && !request.auth?.error;
+  if (section === "login" && signedIn) {
+    return NextResponse.redirect(new URL(localizedPath(locale, "books"), request.url));
   }
-
-  if (isLoggedIn && !hasRefreshError && isLoginPage) {
-    return Response.redirect(new URL("/books", req.url));
+  if (isProtectedSection(section) && !signedIn) {
+    return NextResponse.redirect(new URL(localizedPath(locale, "login"), request.url));
   }
+  return forwardLocale(request, locale);
 });
 
 export default function proxy(request: NextRequest, event: Parameters<typeof protect>[1]) {
   const { pathname } = request.nextUrl;
-  if (pathname === "/") {
-    return NextResponse.redirect(new URL(showcasePath(defaultLocale, "home"), request.url));
+  const path = pathname.replace(/\/$/, "");
+  const legacyRoute = getLocalizedRoute(`/${defaultLocale}${path}`);
+  if (
+    legacyRoute &&
+    (path === "" || path === "/login" || isProtectedSection(legacyRoute.section))
+  ) {
+    const url = request.nextUrl.clone();
+    url.pathname = localizedPath(legacyRoute.locale, legacyRoute.section);
+    return NextResponse.redirect(url);
   }
 
-  if (pathname === "/design-kit") return NextResponse.next();
-
-  const route = getShowcaseRoute(pathname);
-  if (route) {
-    const headers = new Headers(request.headers);
-    headers.set(localeHeader, route.locale);
-    return NextResponse.next({ request: { headers } });
+  const route = getLocalizedRoute(path);
+  if (!route) return NextResponse.next();
+  if (route.section === "login" || isProtectedSection(route.section)) {
+    return protect(request, event);
   }
-
-  return protect(request, event);
+  return forwardLocale(request, route.locale);
 }
 
 export const config = {

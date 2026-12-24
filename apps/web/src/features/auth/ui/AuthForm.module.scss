@@ -1,0 +1,25 @@
+.fieldError,
+.formError {
+  margin: 0;
+  color: var(--paper-error);
+  font-size: 0.875rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.fieldError {
+  min-block-size: 2lh;
+}
+
+.formError {
+  min-block-size: 4lh;
+}
+
+.field[aria-invalid="true"] {
+  border-color: var(--paper-error);
+}
+
+.actions button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}

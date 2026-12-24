@@ -1,11 +1,12 @@
 import { AuthForm } from "@features/auth/ui/AuthForm";
+import type { Locale } from "@shared/config/locale";
 
-export const LoginPage = () => {
+export const LoginPage = ({ locale }: { locale: Locale }) => {
   return (
-    <div className="flex min-h-[65vh] flex-1 items-center justify-center bg-background font-sans">
-      <main className="w-full max-w-md border bg-card p-8 rounded-xl">
-        <AuthForm />
-      </main>
-    </div>
+    <main className="showcase-width flex flex-1 items-start justify-center py-8 sm:py-12">
+      <div className="paper-panel w-full max-w-[400px] p-4 sm:p-6">
+        <AuthForm key={locale} locale={locale} />
+      </div>
+    </main>
   );
 };
