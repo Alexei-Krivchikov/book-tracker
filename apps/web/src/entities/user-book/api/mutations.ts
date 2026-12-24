@@ -33,11 +33,7 @@ export const useUpdateUserBookMutation = () => {
       };
     }) => updateUserBook(id, payload),
     mutationKey: [userBookKeys.all, mutationKeys.patch],
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: userBookKeys.all,
-      });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: userBookKeys.all }),
   });
 };
 
@@ -47,10 +43,6 @@ export const useDeleteUserBookMutation = () => {
   return useMutation({
     mutationFn: (id: string) => deleteUserBook(id),
     mutationKey: [userBookKeys.all, mutationKeys.delete],
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: userBookKeys.all,
-      });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: userBookKeys.all }),
   });
 };

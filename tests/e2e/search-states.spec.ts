@@ -4,6 +4,58 @@ import { signInAsNewReader } from "./auth-fixtures";
 
 const SPECIAL_QUERY = "Дюна & Лем: 100%?";
 
+test("switches search language without losing the pending query", async ({
+  page,
+  request,
+}) => {
+  await signInAsNewReader(page, request);
+  const searchRequests = trackSearchRequests(page);
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/books\/search\?/, async (route) => {
+    await pending;
+    await route.continue();
+  });
+
+  try {
+    await page.getByPlaceholder("Введите название книги...").fill("Солярис");
+    await page.getByRole("button", { name: "Найти", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Поиск...", exact: true }),
+    ).toBeDisabled();
+    await page
+      .getByRole("link", { name: "EN", exact: true })
+      .click({ timeout: 5000 });
+    await expect(page).toHaveURL(/\/en\/books$/);
+    await expect(page.getByRole("textbox", { name: "Book title" })).toHaveValue(
+      "Солярис",
+    );
+    await expect(
+      page.getByRole("button", { name: "Searching...", exact: true }),
+    ).toBeDisabled();
+  } finally {
+    release();
+  }
+
+  await expect(
+    page.getByRole("button", { name: "Add to library", exact: true }),
+  ).toBeVisible();
+  expect(searchRequests).toHaveLength(1);
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: "Book title" })).toHaveValue(
+    "",
+  );
+  await page.getByRole("textbox", { name: "Book title" }).fill("Солярис");
+  await page.getByRole("link", { name: "Library", exact: true }).click();
+  await expect(page).toHaveURL(/\/en\/library$/);
+  await page.getByRole("link", { name: "Search", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Book title" })).toHaveValue(
+    "",
+  );
+});
+
 function trackSearchRequests(page: Page): string[] {
   const requests: string[] = [];
   page.on("request", (request) => {

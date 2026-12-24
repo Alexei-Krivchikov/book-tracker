@@ -5,6 +5,7 @@ import { useLayoutEffect, type ReactNode } from "react";
 
 import { DemoShelfProvider } from "@modules/demo/client";
 import { AuthDraftProvider } from "@features/auth/model/AuthDraftProvider";
+import { SearchDraftProvider } from "@features/book-search/model/SearchDraftProvider";
 import { defaultLocale, getLocalizedRoute, isProtectedSection } from "@shared/config/locale";
 import { ShowcaseHeader } from "@widgets/showcase-header/ui/ShowcaseHeader";
 
@@ -25,9 +26,12 @@ export function ShowcaseShell({ children }: { children: ReactNode }) {
     </>
   );
 
+  const section = route?.section;
   return (
     <DemoShelfProvider>
-      {route?.section === "login" ? <AuthDraftProvider>{content}</AuthDraftProvider> : content}
+      {section === "login" && <AuthDraftProvider>{content}</AuthDraftProvider>}
+      {section === "books" && <SearchDraftProvider>{content}</SearchDraftProvider>}
+      {section !== "login" && section !== "books" && content}
     </DemoShelfProvider>
   );
 }

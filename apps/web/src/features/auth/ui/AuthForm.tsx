@@ -10,11 +10,21 @@ import { ApiError } from "@shared/api/api-error";
 import { errorMessage, fieldErrorMessage } from "@shared/api/error-messages";
 import { getLocalizedRoute, localizedPath, type Locale } from "@shared/config/locale";
 import { readSignInError } from "@shared/auth/sign-in-error";
+import { StableText } from "@shared/ui/stable-text/StableText";
 
 import { signInWithPassword } from "../api/sign-in";
 import { useAuthDraft } from "../model/AuthDraftProvider";
 import { authMessages } from "../model/messages";
 import styles from "./AuthForm.module.scss";
+
+const titles = Object.values(authMessages).flatMap(({ loginTitle, registerTitle }) => [
+  loginTitle,
+  registerTitle,
+]);
+const modeLabels = Object.values(authMessages).flatMap(({ switchToRegister, switchToLogin }) => [
+  switchToRegister,
+  switchToLogin,
+]);
 
 function authSchema(locale: Locale) {
   return z.object({
@@ -121,14 +131,19 @@ export const AuthForm = ({ locale }: { locale: Locale }) => {
       className="flex flex-col gap-2"
     >
       <div className={styles.heading}>
-        <h1>{isLogin ? copy.loginTitle : copy.registerTitle}</h1>
+        <h1>
+          <StableText text={isLogin ? copy.loginTitle : copy.registerTitle} alternatives={titles} />
+        </h1>
         <button
           type="button"
           className="paper-link text-start"
           onClick={() => changeMode(isLogin ? "register" : "login")}
           disabled={loading}
         >
-          {isLogin ? copy.switchToRegister : copy.switchToLogin}
+          <StableText
+            text={isLogin ? copy.switchToRegister : copy.switchToLogin}
+            alternatives={modeLabels}
+          />
         </button>
       </div>
 

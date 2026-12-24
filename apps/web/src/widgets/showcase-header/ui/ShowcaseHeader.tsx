@@ -5,7 +5,7 @@ import { useAuthSubmissionPending } from "@features/auth/model/AuthDraftProvider
 import { locales, localizedPath, type Locale, type ShowcaseSection } from "@shared/config/locale";
 import { headerMessages } from "../model/messages";
 
-import { ThemeToggle } from "./ThemeToggle";
+import { ThemeToggle } from "@shared/ui/theme-toggle/ThemeToggle";
 import styles from "./ShowcaseHeader.module.scss";
 
 export function ShowcaseHeader({ locale, section }: { locale: Locale; section: ShowcaseSection }) {

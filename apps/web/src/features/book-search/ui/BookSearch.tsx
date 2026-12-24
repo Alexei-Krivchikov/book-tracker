@@ -1,26 +1,23 @@
 "use client";
 
-import { useState } from "react";
 import { errorMessage, retryMessage } from "@shared/api/error-messages";
-import { defaultLocale, type Locale } from "@shared/config/locale";
+import { defaultLocale, otherLocale, type Locale } from "@shared/config/locale";
 import { Button } from "@shared/ui/button";
 import { Input } from "@shared/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { StableText } from "@shared/ui/stable-text/StableText";
 import Image from "next/image";
 import { AddToLibraryButton } from "@features/book-search/ui/AddToLibraryButton";
-import { useSearchBooksQuery } from "@entities/book/api/queries";
+import { useSearchDraft } from "../model/SearchDraftProvider";
+import { bookSearchMessages } from "../model/messages";
 
 export const BookSearch = ({ locale = defaultLocale }: { locale?: Locale }) => {
-  const [query, setQuery] = useState("");
-  const [submittedQuery, setSubmittedQuery] = useState("");
+  const { query, setQuery, submittedQuery, setSubmittedQuery, search } = useSearchDraft();
+  const copy = bookSearchMessages[locale];
+  const alternateLocale = otherLocale(locale);
+  const alternate = bookSearchMessages[alternateLocale];
 
-  const {
-    data: books = [],
-    error,
-    isFetching,
-    isSuccess,
-    refetch,
-  } = useSearchBooksQuery(submittedQuery);
+  const { data: books = [], error, isFetching, isSuccess, refetch } = search;
 
   const hasSubmittedQuery = submittedQuery.length > 0;
   const isSearching = hasSubmittedQuery && isFetching;
@@ -30,7 +27,7 @@ export const BookSearch = ({ locale = defaultLocale }: { locale?: Locale }) => {
   const showResults = isSuccessful && books.length > 0;
 
   const handleSearch = () => {
-    if (!query.trim()) return;
+    if (!query.trim() || isSearching) return;
 
     if (query === submittedQuery) {
       if (!isFetching) void refetch();
@@ -46,31 +43,53 @@ export const BookSearch = ({ locale = defaultLocale }: { locale?: Locale }) => {
   };
 
   return (
-    <div className="w-full flex flex-col gap-6" aria-busy={isSearching}>
-      <div className="flex gap-2">
+    <div className="flex w-full flex-col gap-5">
+      <form
+        className="flex items-start gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          handleSearch();
+        }}
+      >
         <Input
-          placeholder="Введите название книги..."
+          className="min-h-11 min-w-0 bg-card text-base"
+          aria-label={copy.field}
+          placeholder={copy.placeholder}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
 
-        <Button onClick={handleSearch} disabled={isSearching}>
-          {isSearching ? "Поиск..." : "Найти"}
+        <Button type="submit" className="min-h-11 min-w-28" disabled={isSearching}>
+          {isSearching ? copy.searching : copy.find}
         </Button>
-      </div>
+      </form>
+
+      <span className="sr-only" role="status">
+        {isSearching && copy.searching}
+      </span>
 
       {isFailure && (
         <div className="flex flex-col items-start gap-2">
-          <div role="alert" className="text-sm text-destructive">
-            {errorMessage(error, locale)}
+          <div role="alert" className="text-sm text-(--paper-error)">
+            <StableText
+              text={errorMessage(error, locale)}
+              alternatives={[errorMessage(error, alternateLocale)]}
+            />
           </div>
-          <Button variant="outline" size="sm" onClick={handleRetry}>
-            {retryMessage(locale)}
+          <Button variant="outline" className="min-h-11" onClick={handleRetry}>
+            <StableText
+              text={retryMessage(locale)}
+              alternatives={[retryMessage(alternateLocale)]}
+            />
           </Button>
         </div>
       )}
 
-      {showEmpty && <div className="text-sm text-muted-foreground">Книги не найдены</div>}
+      {showEmpty && (
+        <p role="status" className="text-sm text-muted-foreground">
+          <StableText text={copy.empty} alternatives={[alternate.empty]} />
+        </p>
+      )}
 
       {showResults && (
         <div className="grid gap-4">
@@ -78,30 +97,35 @@ export const BookSearch = ({ locale = defaultLocale }: { locale?: Locale }) => {
             <Card key={book.externalId} className="overflow-hidden">
               <div className="flex gap-4 p-4">
                 {book.cover ? (
-                  <div className="relative h-36 w-24 shrink-0 overflow-hidden rounded-md border">
+                  <div className="relative aspect-[2/3] w-14 shrink-0 overflow-hidden rounded-md border sm:w-24">
                     <Image
                       src={book.cover}
-                      alt={book.title}
+                      alt=""
                       fill
                       className="object-cover"
-                      sizes="96px"
+                      sizes="(min-width: 640px) 96px, 56px"
                     />
                   </div>
                 ) : (
-                  <div className="h-36 w-24 rounded-md border bg-muted flex items-center justify-center text-xs text-muted-foreground">
-                    Нет обложки
+                  <div className="flex aspect-[2/3] w-14 shrink-0 items-center justify-center rounded-md border bg-muted px-1 text-center text-xs text-muted-foreground sm:w-24">
+                    {copy.noCover}
                   </div>
                 )}
 
                 <div className="flex flex-1 flex-col min-w-0">
                   <CardHeader className="p-0">
-                    <CardTitle className="text-lg leading-tight">{book.title}</CardTitle>
+                    <CardTitle className="break-words font-(family-name:--paper-display) text-lg leading-tight">
+                      {book.title}
+                    </CardTitle>
                   </CardHeader>
 
                   <CardContent className="p-0 pt-3 flex flex-col gap-3">
                     {book.authors.length > 0 && (
                       <div className="text-sm text-muted-foreground">
-                        Автор: {book.authors.join(", ")}
+                        <StableText
+                          text={`${copy.author}: ${book.authors.join(", ")}`}
+                          alternatives={[`${alternate.author}: ${book.authors.join(", ")}`]}
+                        />
                       </div>
                     )}
 

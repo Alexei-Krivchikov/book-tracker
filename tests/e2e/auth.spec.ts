@@ -23,9 +23,12 @@ for (const copy of [
     signIn: "Войти",
     register: "Зарегистрироваться",
     switchMode: "Создать аккаунт",
+    switchToLogin: "Уже есть аккаунт",
     waiting: "Входим…",
     invalidEmail: "Некорректный email",
     credentialsError: "Неверный email или пароль",
+    library: "Библиотека",
+    signOut: "Выйти",
   },
   {
     locale: "en",
@@ -34,9 +37,12 @@ for (const copy of [
     signIn: "Sign in",
     register: "Create account",
     switchMode: "Create an account",
+    switchToLogin: "Already have an account?",
     waiting: "Signing in…",
     invalidEmail: "Enter a valid email address",
     credentialsError: "Incorrect email or password",
+    library: "Library",
+    signOut: "Sign out",
   },
 ]) {
   const {
@@ -64,9 +70,9 @@ for (const copy of [
 
     await page.goto(`/${locale}/login`);
     await expect(page).toHaveURL(`/${locale}/books`);
-    await page.getByRole("link", { name: "Библиотека" }).click();
+    await page.getByRole("link", { name: copy.library, exact: true }).click();
     await expect(page).toHaveURL(`/${locale}/library`);
-    await page.getByRole("button", { name: "Выйти" }).click();
+    await page.getByRole("button", { name: copy.signOut }).click();
     await expect(page).toHaveURL(`/${locale}/login`);
   });
 
@@ -82,6 +88,69 @@ for (const copy of [
     await page.getByRole("button", { name: register, exact: true }).click();
     await expect(page).toHaveURL(`/${locale}/books`);
   });
+
+  for (const width of [390, 700, 1280]) {
+    test(`keeps the ${locale} auth layout steady when switching mode or language at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+      await page.goto(`/${locale}/login`);
+      await page.evaluate(() => document.fonts.ready);
+      const main = page.getByRole("main");
+      const switchToRegister = main.getByRole("button", {
+        name: switchMode,
+        exact: true,
+      });
+      const switchToLogin = main.getByRole("button", {
+        name: copy.switchToLogin,
+        exact: true,
+      });
+      const illustration = main.getByRole("heading", { level: 2 });
+      const currentLanguage = page.getByRole("link", {
+        name: locale.toUpperCase(),
+        exact: true,
+      });
+      const otherLanguage = page.getByRole("link", {
+        name: locale === "ru" ? "EN" : "RU",
+        exact: true,
+      });
+      const layout = async () => {
+        const controls = await Promise.all([
+          main.getByRole("heading", { level: 1 }).boundingBox(),
+          main.locator('button[type="button"]').boundingBox(),
+          main.locator('input[type="email"]').boundingBox(),
+          main.locator('input[type="password"]').boundingBox(),
+          main.locator('button[type="submit"]').boundingBox(),
+          main.getByRole("link").boundingBox(),
+        ]);
+        return {
+          controls,
+          illustration: (await illustration.isVisible())
+            ? await illustration.boundingBox()
+            : null,
+        };
+      };
+
+      const initial = await layout();
+      const switchLanguage = async (target: typeof currentLanguage) => {
+        await target.click();
+        await expect(target).toHaveAttribute("aria-current", "page");
+        expect(await layout()).toEqual(initial);
+      };
+      await switchLanguage(otherLanguage);
+      await switchLanguage(currentLanguage);
+      await switchToRegister.click();
+      await expect(switchToLogin).toBeVisible();
+      expect(await layout()).toEqual(initial);
+      await switchLanguage(otherLanguage);
+      await switchLanguage(currentLanguage);
+      await expect(switchToLogin).toBeVisible();
+      await switchToLogin.click();
+      await expect(switchToRegister).toBeVisible();
+      expect(await layout()).toEqual(initial);
+    });
+  }
 
   for (const width of [390, 1280]) {
     for (const colorScheme of ["light", "dark"] as const) {
