@@ -166,3 +166,28 @@ for (const width of [320, 472, 1280]) {
     await compareLanguages("Моя библиотека", "My library", true);
   });
 }
+
+test("interactive controls show a pointer cursor", async ({ page, request }) => {
+  await signInAsNewReader(page, request);
+
+  await expect(page.getByRole("button", { name: "Выйти" })).toHaveCSS("cursor", "pointer");
+  await expect(page.getByRole("button", { name: "Переключить тему" })).toHaveCSS(
+    "cursor",
+    "pointer",
+  );
+  await expect(page.getByRole("button", { name: "Найти", exact: true })).toHaveCSS(
+    "cursor",
+    "pointer",
+  );
+  await expect(page.getByRole("link", { name: "EN", exact: true })).toHaveCSS(
+    "cursor",
+    "pointer",
+  );
+
+  await page.getByRole("link", { name: "EN", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Sign out" })).toHaveCSS("cursor", "pointer");
+  await expect(page.getByRole("button", { name: "Search", exact: true })).toHaveCSS(
+    "cursor",
+    "pointer",
+  );
+});

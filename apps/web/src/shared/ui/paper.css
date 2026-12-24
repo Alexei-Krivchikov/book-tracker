@@ -84,6 +84,7 @@
   align-items: center;
   min-height: var(--paper-target);
   color: var(--paper-accent);
+  cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 0.22em;
 }
