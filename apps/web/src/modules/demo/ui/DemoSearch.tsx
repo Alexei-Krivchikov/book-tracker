@@ -21,6 +21,7 @@ export function DemoSearch({ locale }: { locale: Locale }) {
     query,
     queryChanged,
     submitSearch,
+    clearSearch,
     initializeSearch,
     searchStatus,
     searched,
@@ -66,13 +67,34 @@ export function DemoSearch({ locale }: { locale: Locale }) {
           submitSearch(query);
         }}
       >
-        <input
-          type="search"
-          className={styles.input}
-          aria-label={copy.field}
-          value={query}
-          onChange={(event) => queryChanged(event.target.value)}
-        />
+        <div className={styles.inputWrap}>
+          <input
+            type="search"
+            className={styles.input}
+            aria-label={copy.field}
+            value={query}
+            onChange={(event) => queryChanged(event.target.value)}
+          />
+          {query.length > 0 && (
+            <button
+              type="button"
+              className={styles.clearButton}
+              aria-label={copy.clear}
+              onClick={clearSearch}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          )}
+        </div>
         <button type="submit" className={styles.primary} aria-label={copy.submit}>
           <span className={styles.submitLabel}>
             <LocalizedText text={copy.submit} alternate={alternate.submit} />

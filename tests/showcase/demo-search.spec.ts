@@ -332,6 +332,41 @@ test("English dark theme repeats the add journey and F5 resets demo while keepin
   await expect(page.getByTestId("demo-notice")).toHaveCount(0);
 });
 
+test("the search clear control and all interactive elements use a pointer cursor", async ({
+  page,
+}) => {
+  await page.goto("/ru/demo");
+  await openSearch(page, "ru");
+  const clear = page.getByRole("button", { name: "Очистить", exact: true });
+  await expect(clear).toHaveCSS("cursor", "pointer");
+
+  const notPointer = await page
+    .locator("button:not(:disabled), a[href]")
+    .evaluateAll((elements) =>
+      elements
+        .filter((element) => getComputedStyle(element).cursor !== "pointer")
+        .map((element) =>
+          (
+            element.textContent ||
+            element.getAttribute("aria-label") ||
+            ""
+          ).trim(),
+        ),
+    );
+  expect(notPointer).toEqual([]);
+
+  await clear.click();
+  await expect(
+    page.getByRole("searchbox", { name: "Название или автор" }),
+  ).toHaveValue("");
+  await expect(
+    page.getByTestId("search-results").getByRole("article"),
+  ).toHaveCount(0);
+  await expect(page.getByTestId("search-status")).toHaveText(
+    "Поиск по семи образцовым книгам",
+  );
+});
+
 test("adding a book respects reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/ru/demo");
