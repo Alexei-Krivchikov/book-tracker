@@ -9,7 +9,7 @@ const test = base.extend({
       return route.abort();
     });
     await use(context);
-    expect(apiRequests, "Public demo should not call the API").toEqual([]);
+    expect(apiRequests, "Public pages should not call the API").toEqual([]);
   },
 });
 
@@ -20,9 +20,7 @@ async function openStats(
   locale: "ru" | "en",
 ) {
   await page
-    .getByRole("navigation", {
-      name: locale === "ru" ? "Разделы демо" : "Demo sections",
-    })
+    .getByRole("banner")
     .getByRole("button", {
       name: locale === "ru" ? "Статистика" : "Stats",
       exact: true,
@@ -30,42 +28,50 @@ async function openStats(
     .click();
   await expect(
     page.getByRole("heading", {
-      name: locale === "ru" ? "Статистика чтения" : "Reading stats",
+      name: locale === "ru" ? "Мой 2026 год в книгах" : "2026 in books",
+      level: 1,
       exact: true,
     }),
   ).toBeVisible();
 }
 
-test("the Russian visitor opens stats and expands the year card with the API blocked", async ({
+test("the Russian visitor opens stats and expands the year preview with the API blocked", async ({
   page,
 }) => {
   await page.goto("/ru/demo");
   await expect(page.getByRole("heading", { name: "Моя полка" })).toBeVisible();
   await openStats(page, "ru");
 
-  await expect(page.getByText("12 из 20 книг")).toBeVisible();
-  await expect(page.getByText("Осталось до цели: 8")).toBeVisible();
-  await expect(page.getByTestId("goal-ring")).toHaveAttribute(
-    "aria-label",
-    "12 из 20 книг",
-  );
-  await expect(page.getByTestId("goal-ring")).toContainText("60%");
-  const bestBook = page.getByTestId("best-book");
-  await expect(bestBook.getByText("Мастер и Маргарита")).toBeVisible();
+  const stats = page.getByTestId("stats-grid");
   await expect(
-    bestBook.getByRole("img", { name: "Оценка 5 из 5" }),
+    stats.getByRole("heading", { name: "Цель года · 60%" }),
   ).toBeVisible();
+  await expect(stats.getByText("12 из 20 книг")).toBeVisible();
+  await expect(
+    stats.getByText("Осталось 8 книг · 22 дня до конца года"),
+  ).toBeVisible();
+  await expect(
+    stats.getByRole("heading", { name: "Книга года" }),
+  ).toBeVisible();
+  await expect(stats.getByText("Мастер и Маргарита")).toBeVisible();
+  await expect(
+    stats.getByRole("heading", { name: "Прочитано по месяцам" }),
+  ).toBeVisible();
+  await expect(stats.getByRole("heading", { name: "Жанры" })).toBeVisible();
+  await expect(stats.getByText("Фантастика")).toBeVisible();
+  await expect(stats.getByText("Детективы")).toBeVisible();
+  await expect(stats.getByTestId("month-bar")).toHaveCount(12);
+  expect(await stats.getByTestId("stats-track-fill").count()).toBe(5);
 
-  const bars = page.getByTestId("month-bar");
-  await expect(bars).toHaveCount(12);
+  const bars = stats.getByTestId("month-bar");
   expect(
     await bars.evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-count")),
     ),
   ).toEqual(["1", "2", "0", "1", "2", "1", "0", "1", "2", "1", "0", "1"]);
-  const monthLabels = await bars.evaluateAll((items) =>
-    items.map((item) => (item.lastElementChild?.textContent ?? "").trim()),
-  );
+  const monthLabels = await stats
+    .getByTestId("month-label")
+    .evaluateAll((items) => items.map((item) => item.textContent?.trim()));
   expect(monthLabels).toEqual([
     "Янв",
     "Фев",
@@ -80,51 +86,52 @@ test("the Russian visitor opens stats and expands the year card with the API blo
     "Ноя",
     "Дек",
   ]);
-  await expect(page.getByTestId("monthly-chart")).toHaveAttribute(
-    "aria-label",
-    /Книги по месяцам: Янв: 1, Фев: 2.*Всего: 12\./,
-  );
 
-  const toggle = page.locator('[aria-controls="year-card-preview"]');
-  await expect(toggle).toHaveText("Показать карточку года");
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  const toggle = page
+    .getByRole("banner")
+    .getByRole("button", { name: "Статистика" });
+  await expect(toggle).toHaveAttribute("aria-current", "page");
+  const preview = page.getByRole("button", {
+    name: "Показать карточку года",
+    exact: true,
+  });
   await expect(page.getByTestId("year-card")).toHaveCount(0);
 
-  await toggle.click();
+  await preview.click();
   const card = page.getByTestId("year-card");
   await expect(card).toBeVisible();
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  await expect(toggle).toHaveText("Скрыть карточку года");
+  await expect(card.getByText("BOOK TRACKER", { exact: true })).toBeVisible();
   await expect(
-    card.getByRole("heading", { name: "Мой читательский год — 2026" }),
+    card.getByRole("heading", { name: "Мой 2026 год в книгах" }),
   ).toBeVisible();
-  await expect(card).toContainText("Образцовая сводка чтения");
-  await expect(card).toContainText("Книг прочитано");
+  await expect(card).toContainText("12 книг");
   await expect(card).toContainText(/3\s*480/);
-  await expect(card).toContainText("4,3");
-  await expect(card).toContainText("12 из 20");
-  await expect(card.getByText("Мастер и Маргарита")).toBeVisible();
+  await expect(card).toContainText("страниц");
+  await expect(card.getByText("Средняя оценка 4,3 · Фантастика")).toBeVisible();
+  await expect(card.getByText("Книга года")).toBeVisible();
+  await expect(
+    card.getByRole("heading", { name: "Мастер и Маргарита" }),
+  ).toBeVisible();
+  await expect(page.getByText("Только превью")).toBeVisible();
+  await expect(page.getByTestId("stats-grid")).toHaveCount(0);
 
-  await toggle.click();
+  await page.getByRole("button", { name: "К статистике", exact: true }).click();
+  await expect(page.getByTestId("stats-grid")).toBeVisible();
   await expect(page.getByTestId("year-card")).toHaveCount(0);
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
 });
 
 test("the mobile chart has two rows of six readable months", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/ru/demo");
   await openStats(page, "ru");
 
-  const bars = page.getByTestId("month-bar");
-  await expect(bars).toHaveCount(12);
-  const rows = await bars.evaluateAll((items) =>
-    items.map((item) => {
-      const label = item.lastElementChild;
-      const rect = label?.getBoundingClientRect();
-      return Math.round(rect?.top ?? -1);
-    }),
+  const labels = page.getByTestId("month-label");
+  await expect(labels).toHaveCount(12);
+  const rows = await labels.evaluateAll((items) =>
+    items.map((item) => Math.round(item.getBoundingClientRect().top)),
   );
   const uniqueRows = [...new Set(rows)];
   expect(uniqueRows).toHaveLength(2);
@@ -132,20 +139,19 @@ test("the mobile chart has two rows of six readable months", async ({
   expect(rows.filter((row) => row === uniqueRows[1])).toHaveLength(6);
   expect(uniqueRows[1]).toBeGreaterThan(uniqueRows[0]);
 
-  const heights = await bars.evaluateAll((items) =>
-    items.map((item) => {
-      const fill = item.querySelector('[data-testid="month-bar-fill"]');
-      return Math.round(fill?.getBoundingClientRect().height ?? 0);
-    }),
-  );
-  expect(heights[4]).toBeGreaterThan(heights[3]);
-  expect(heights[3]).toBeGreaterThan(heights[2]);
+  const heights = await page
+    .getByTestId("month-bar-fill")
+    .evaluateAll((items) =>
+      items.map((item) => Math.round(item.getBoundingClientRect().height)),
+    );
+  expect(heights[1]).toBeGreaterThan(heights[0]);
+  expect(heights[0]).toBeGreaterThan(heights[2]);
   expect(
     await page.locator("html").evaluate((root) => root.scrollWidth),
   ).toBeLessThanOrEqual(390);
 });
 
-test("language and theme switches keep the stats screen and open year card", async ({
+test("language and theme switches keep the stats screen and open year preview", async ({
   page,
 }) => {
   await page.goto("/ru/demo");
@@ -158,53 +164,43 @@ test("language and theme switches keep the stats screen and open year card", asy
   const cardColor = await card.evaluate(
     (element) => getComputedStyle(element).backgroundColor,
   );
-  const coverColor = await page
-    .getByTestId("best-book")
-    .getByTestId("book-cover")
-    .evaluate((element) => getComputedStyle(element).backgroundColor);
-  expect(cardColor).toBe("rgb(246, 241, 231)");
-  expect(coverColor).toBe("rgb(32, 35, 48)");
+  expect(cardColor).toBe("rgb(32, 62, 52)");
 
-  await page.getByRole("link", { name: "EN", exact: true }).click();
+  await page
+    .getByRole("banner")
+    .getByRole("link", { name: "EN", exact: true })
+    .click();
   await expect(page).toHaveURL(/\/en\/demo$/);
   await expect(
-    page.getByRole("heading", { name: "Reading stats", exact: true }),
+    page.getByRole("heading", { name: "2026 in books", level: 1, exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Hide year card" }),
-  ).toHaveAttribute("aria-expanded", "true");
   await expect(card).toBeVisible();
   await expect(
-    card.getByRole("heading", { name: "My reading year — 2026" }),
+    card.getByRole("heading", { name: "My 2026 in books" }),
   ).toBeVisible();
-  await expect(page.getByText("12 of 20 books")).toBeVisible();
-  await expect(page.getByText("Jan", { exact: true })).toBeVisible();
-  await expect(page.getByText("Dec", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Back to stats" }),
+  ).toBeVisible();
+  await expect(page.getByText("Preview only")).toBeVisible();
   expect(
     await card.evaluate((element) => getComputedStyle(element).backgroundColor),
   ).toBe(cardColor);
-  expect(
-    await page
-      .getByTestId("best-book")
-      .getByTestId("book-cover")
-      .evaluate((element) => getComputedStyle(element).backgroundColor),
-  ).toBe(coverColor);
 
-  await page.getByRole("button", { name: "Toggle theme" }).click();
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: "Toggle theme" })
+    .click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(card).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Reading stats", exact: true }),
-  ).toBeVisible();
   expect(
     await card.evaluate((element) => getComputedStyle(element).backgroundColor),
   ).toBe(cardColor);
-  expect(
-    await page
-      .getByTestId("best-book")
-      .getByTestId("book-cover")
-      .evaluate((element) => getComputedStyle(element).backgroundColor),
-  ).toBe(coverColor);
+  await page
+    .getByRole("banner")
+    .getByRole("link", { name: "RU", exact: true })
+    .click();
+  await expect(card).toBeVisible();
+  await expect(page.getByText("Только превью")).toBeVisible();
 });
 
 test("reload resets the demo to the shelf while keeping the explicit theme", async ({
@@ -214,10 +210,13 @@ test("reload resets the demo to the shelf while keeping the explicit theme", asy
   await page.goto("/en/demo");
   await openStats(page, "en");
   await page
-    .getByRole("button", { name: "Show year card", exact: true })
+    .getByRole("button", { name: "Preview year in books", exact: true })
     .click();
   await expect(page.getByTestId("year-card")).toBeVisible();
-  await page.getByRole("button", { name: "Toggle theme" }).click();
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: "Toggle theme" })
+    .click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 
   await page.reload();
@@ -232,12 +231,12 @@ test("reload resets the demo to the shelf while keeping the explicit theme", asy
   await expect(page.getByTestId("year-card")).toHaveCount(0);
   await openStats(page, "en");
   await expect(
-    page.getByRole("button", { name: "Show year card", exact: true }),
-  ).toHaveAttribute("aria-expanded", "false");
+    page.getByRole("button", { name: "Preview year in books", exact: true }),
+  ).toBeVisible();
   await expect(page.getByTestId("year-card")).toHaveCount(0);
 });
 
-test("bars, progress and the year card animate unless reduced motion is requested", async ({
+test("bars, tracks and the year preview animate unless reduced motion is requested", async ({
   page,
 }) => {
   await page.goto("/ru/demo");
@@ -246,25 +245,31 @@ test("bars, progress and the year card animate unless reduced motion is requeste
     await page
       .getByTestId("month-bar-fill")
       .first()
-      .evaluate((element) => getComputedStyle(element).animationName),
-  ).toContain("bar-grow");
+      .evaluate((element) => element.getAnimations().length),
+  ).toBeGreaterThan(0);
   expect(
     await page
-      .locator('[data-testid="goal-ring"] circle')
-      .last()
-      .evaluate((element) => getComputedStyle(element).animationName),
-  ).toContain("ring-fill");
+      .getByTestId("stats-track-fill")
+      .first()
+      .evaluate((element) => element.getAnimations().length),
+  ).toBeGreaterThan(0);
+
   await page
     .getByRole("button", { name: "Показать карточку года", exact: true })
     .click();
+  const card = page.getByTestId("year-card");
+  await expect(card).toBeVisible();
   expect(
-    await page
-      .getByTestId("year-card")
-      .evaluate((element) => getComputedStyle(element).animationName),
-  ).toContain("card-reveal");
+    await card.evaluate((element) => element.getAnimations().length),
+  ).toBeGreaterThan(0);
+  expect(
+    await card
+      .getByTestId("book-cover")
+      .evaluate((element) => element.getAnimations().length),
+  ).toBeGreaterThan(0);
 });
 
-test("reduced motion keeps stats and the year card readable and interactive", async ({
+test("reduced motion keeps stats and the year preview readable and interactive", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -275,30 +280,26 @@ test("reduced motion keeps stats and the year card readable and interactive", as
     await page
       .getByTestId("month-bar-fill")
       .first()
-      .evaluate((element) => getComputedStyle(element).animationName),
-  ).toBe("none");
+      .evaluate((element) => element.getAnimations().length),
+  ).toBe(0);
   expect(
     await page
-      .locator('[data-testid="goal-ring"] circle')
-      .last()
-      .evaluate((element) => getComputedStyle(element).animationName),
-  ).toBe("none");
+      .getByTestId("stats-track-fill")
+      .first()
+      .evaluate((element) => element.getAnimations().length),
+  ).toBe(0);
   await expect(page.getByText("12 из 20 книг")).toBeVisible();
   await expect(page.getByText("Мастер и Маргарита")).toBeVisible();
 
-  const toggle = page.getByRole("button", {
-    name: "Показать карточку года",
-    exact: true,
-  });
-  await toggle.click();
+  await page
+    .getByRole("button", { name: "Показать карточку года", exact: true })
+    .click();
   const card = page.getByTestId("year-card");
   await expect(card).toBeVisible();
-  expect(
-    await card.evaluate((element) => getComputedStyle(element).animationName),
-  ).toBe("none");
-  await expect(card).toContainText("12 из 20");
-  await page
-    .getByRole("button", { name: "Скрыть карточку года", exact: true })
-    .click();
+  expect(await card.evaluate((element) => element.getAnimations().length)).toBe(
+    0,
+  );
+  await expect(card).toContainText("12 книг");
+  await page.getByRole("button", { name: "К статистике", exact: true }).click();
   await expect(page.getByTestId("year-card")).toHaveCount(0);
 });

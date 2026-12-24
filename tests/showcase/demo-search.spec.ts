@@ -1,4 +1,4 @@
-import { expect, test as base } from "@playwright/test";
+﻿import { expect, test as base } from "@playwright/test";
 
 const test = base.extend({
   context: async ({ context }, use, testInfo) => {
@@ -9,7 +9,7 @@ const test = base.extend({
       return route.abort();
     });
     await use(context);
-    expect(apiRequests, "Public demo should not call the API").toEqual([]);
+    expect(apiRequests, "Public pages should not call the API").toEqual([]);
   },
 });
 
@@ -19,16 +19,15 @@ async function openSearch(
   page: import("@playwright/test").Page,
   locale: "ru" | "en",
 ) {
-  const searchLabel = locale === "ru" ? "Поиск" : "Search";
+  const label = locale === "ru" ? "Найти книгу" : "Find a book";
   await page
-    .getByRole("navigation", {
-      name: locale === "ru" ? "Разделы демо" : "Demo sections",
-    })
-    .getByRole("button", { name: searchLabel, exact: true })
+    .getByRole("banner")
+    .getByRole("button", { name: label, exact: true })
     .click();
   await expect(
     page.getByRole("heading", {
-      name: locale === "ru" ? "Поиск книг" : "Search books",
+      name: locale === "ru" ? "Найти книгу" : "Find a book",
+      level: 1,
       exact: true,
     }),
   ).toBeVisible();
@@ -40,22 +39,24 @@ test("the Russian visitor finds Dune Messiah and adds it to the first shelf posi
   await page.goto("/ru/demo");
   await openSearch(page, "ru");
 
-  const input = page.getByRole("searchbox", {
-    name: "Название книги или автор",
-  });
+  const input = page.getByRole("searchbox", { name: "Название или автор" });
   await expect(input).toHaveValue("Дюна");
-  await expect(page.getByRole("article")).toHaveCount(2);
+  await expect(
+    page.getByTestId("search-results").getByRole("article"),
+  ).toHaveCount(2);
   await expect(
     page.getByRole("heading", { name: "Дюна", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Дюна: Мессия", exact: true }),
   ).toBeVisible();
-  await expect(page.getByTestId("search-status")).toHaveText("Найдено книг: 2");
+  await expect(page.getByTestId("search-status")).toHaveText(
+    "Поиск по семи образцовым книгам",
+  );
 
-  await page
-    .getByRole("button", { name: "Добавить на полку", exact: true })
-    .click();
+  await page.getByRole("button", { name: "＋ На полку", exact: true }).click();
+  const animations = await page.evaluate(() => document.getAnimations().length);
+  expect(animations).toBeGreaterThan(0);
 
   await expect(page).toHaveURL(/\/ru\/demo$/);
   await expect(
@@ -66,8 +67,7 @@ test("the Russian visitor finds Dune Messiah and adds it to the first shelf posi
   ).toHaveAttribute("aria-pressed", "true");
   const cards = page.getByTestId("shelf-grid").getByRole("article");
   await expect(cards).toHaveCount(7);
-  await expect(cards.first()).toHaveAttribute("data-book-id", "messiah");
-  await expect(cards.first()).toHaveAttribute("data-just-added", "true");
+  await expect(cards.first()).toHaveAttribute("data-id", "messiah");
   await expect(
     cards.first().getByRole("heading", { name: "Дюна: Мессия" }),
   ).toBeVisible();
@@ -77,16 +77,18 @@ test("the Russian visitor finds Dune Messiah and adds it to the first shelf posi
     .locator("text")
     .allTextContents();
   expect(coverTexts.slice(0, 2)).toEqual(["Дюна:", "Мессия"]);
-  await expect(page.getByRole("status")).toHaveText("7 из 19 книг");
+  await expect(page.getByTestId("demo-footer")).toHaveText(
+    "Показано 7 из 19 · Все",
+  );
+  await expect(page.getByTestId("demo-notice")).toHaveText(
+    "✓ «Дюна: Мессия» добавлена в планы",
+  );
   await expect(page.locator('[data-metric="onShelf"]')).toHaveText("19");
-  expect(
-    await cards
-      .first()
-      .evaluate((card) => getComputedStyle(card).animationName),
-  ).toContain("book-enter");
 
   await page.getByRole("button", { name: "В планах", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("3 из 5 книг");
+  await expect(page.getByTestId("demo-footer")).toHaveText(
+    "Показано 3 из 5 · В планах",
+  );
 });
 
 test("search transitions debounce, show loading, cancel stale results and clear", async ({
@@ -97,31 +99,31 @@ test("search transitions debounce, show loading, cancel stale results and clear"
   await openSearch(page, "ru");
   await page.clock.pauseAt(new Date("2024-12-10T08:00:10"));
 
-  const input = page.getByRole("searchbox", {
-    name: "Название книги или автор",
-  });
+  const input = page.getByRole("searchbox", { name: "Название или автор" });
+  const form = page.locator("form");
   const status = page.getByTestId("search-status");
   const results = page.getByTestId("search-results");
   const cards = results.getByRole("article");
 
+  await expect(status).toHaveText("Поиск по семи образцовым книгам");
   await input.fill("Мастер");
   await expect(cards).toHaveCount(2);
-  await expect(status).toHaveText("");
-  await expect(results).not.toHaveAttribute("data-loading", "true");
+  await expect(status).toHaveText("Поиск по семи образцовым книгам");
+  await expect(form).toHaveAttribute("aria-busy", "false");
 
   await page.clock.runFor(399);
-  await expect(status).toHaveText("");
+  await expect(status).toHaveText("Поиск по семи образцовым книгам");
   await page.clock.runFor(1);
+  await expect(form).toHaveAttribute("aria-busy", "true");
   await expect(status).toHaveText("Ищем книги…");
-  await expect(page.getByTestId("search-spinner")).toBeVisible();
-  await expect(results).toHaveAttribute("data-loading", "true");
+  await expect(results).toHaveAttribute("aria-busy", "true");
   await expect(cards).toHaveCount(2);
   await expect
     .poll(() =>
       results.evaluate((element) => Number(getComputedStyle(element).opacity)),
     )
     .toBeLessThan(1);
-  await expect(status).toHaveText("Ищем книги…");
+
   await page.clock.runFor(299);
   await expect(status).toHaveText("Ищем книги…");
   await page.clock.runFor(1);
@@ -129,42 +131,48 @@ test("search transitions debounce, show loading, cancel stale results and clear"
   await expect(
     cards.first().getByRole("heading", { name: "Мастер и Маргарита" }),
   ).toBeVisible();
-  await expect(status).toHaveText("Найдено книг: 1");
-  await expect(results).not.toHaveAttribute("data-loading", "true");
+  await expect(status).toHaveText("Найдено книг · 1");
+  await expect(form).toHaveAttribute("aria-busy", "false");
+  await expect(results).not.toHaveAttribute("aria-busy", "true");
 
   await input.fill("Пикник на обочине");
   await page.clock.runFor(100);
   await input.press("Enter");
-  await expect(status).toHaveText("Ищем книги…");
-  await page.clock.runFor(299);
+  await expect(form).toHaveAttribute("aria-busy", "true");
   await expect(cards).toHaveCount(1);
-  await page.clock.runFor(1);
+  await page.clock.runFor(300);
   await expect(
     cards.first().getByRole("heading", { name: "Пикник на обочине" }),
   ).toBeVisible();
 
   await input.fill("Сто лет одиночества");
-  await page.getByRole("button", { name: "Найти", exact: true }).click();
-  await expect(status).toHaveText("Ищем книги…");
+  await page
+    .locator("form")
+    .getByRole("button", { name: "Найти", exact: true })
+    .click();
+  await expect(form).toHaveAttribute("aria-busy", "true");
   await page.clock.runFor(300);
   await expect(
     cards.first().getByRole("heading", { name: "Сто лет одиночества" }),
   ).toBeVisible();
 
   await input.fill("Дюна");
-  await page.getByRole("button", { name: "Найти", exact: true }).click();
-  await expect(status).toHaveText("Ищем книги…");
+  await page
+    .locator("form")
+    .getByRole("button", { name: "Найти", exact: true })
+    .click();
+  await expect(form).toHaveAttribute("aria-busy", "true");
   await page.clock.runFor(100);
   await input.fill("Мастер");
-  await expect(status).toHaveText("");
-  await expect(results).not.toHaveAttribute("data-loading", "true");
+  await expect(form).toHaveAttribute("aria-busy", "false");
+  await expect(status).toHaveText("Найдено книг · 1");
   await page.clock.runFor(300);
   await expect(cards).toHaveCount(1);
   await expect(
     cards.first().getByRole("heading", { name: "Сто лет одиночества" }),
   ).toBeVisible();
   await page.clock.runFor(100);
-  await expect(status).toHaveText("Ищем книги…");
+  await expect(form).toHaveAttribute("aria-busy", "true");
   await page.clock.runFor(300);
   await expect(cards).toHaveCount(1);
   await expect(
@@ -173,20 +181,21 @@ test("search transitions debounce, show loading, cancel stale results and clear"
 
   await input.fill("");
   await expect(cards).toHaveCount(0);
-  await expect(status).toHaveText("");
-  await expect(page.getByRole("button", { name: "Очистить" })).toBeDisabled();
+  await expect(status).toHaveText("Поиск по семи образцовым книгам");
 
   await input.fill("Дюна");
-  await page.getByRole("button", { name: "Найти", exact: true }).click();
-  await expect(status).toHaveText("Ищем книги…");
-  await page.getByRole("button", { name: "Очистить" }).click();
+  await page
+    .locator("form")
+    .getByRole("button", { name: "Найти", exact: true })
+    .click();
+  await expect(form).toHaveAttribute("aria-busy", "true");
+  await input.fill("");
   await expect(input).toHaveValue("");
   await expect(cards).toHaveCount(0);
-  await expect(status).toHaveText("");
-  await expect(page.getByTestId("search-spinner")).toHaveCount(0);
+  await expect(form).toHaveAttribute("aria-busy", "false");
+  await expect(status).toHaveText("Поиск по семи образцовым книгам");
   await page.clock.runFor(1000);
   await expect(cards).toHaveCount(0);
-  await expect(status).toHaveText("");
 });
 
 test("search results stack in one column at 390px", async ({ page }) => {
@@ -215,19 +224,20 @@ test("language and theme switches keep the search screen, query and result state
 }) => {
   await page.goto("/ru/demo");
   await openSearch(page, "ru");
-  const input = page.getByRole("searchbox", {
-    name: "Название книги или автор",
-  });
+  const input = page.getByRole("searchbox", { name: "Название или автор" });
   await input.fill("Мастер");
   await input.press("Enter");
-  await page.getByRole("link", { name: "EN", exact: true }).click();
+  await page
+    .getByRole("banner")
+    .getByRole("link", { name: "EN", exact: true })
+    .click();
 
   await expect(page).toHaveURL(/\/en\/demo$/);
   await expect(
-    page.getByRole("heading", { name: "Search books", exact: true }),
+    page.getByRole("heading", { name: "Find a book", level: 1, exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("searchbox", { name: "Book title or author" }),
+    page.getByRole("searchbox", { name: "Title or author" }),
   ).toHaveValue("Мастер");
   await expect(
     page.getByRole("heading", {
@@ -235,15 +245,18 @@ test("language and theme switches keep the search screen, query and result state
       exact: true,
     }),
   ).toBeVisible();
-  await expect(page.getByTestId("search-status")).toHaveText("Books found: 1");
+  await expect(page.getByTestId("search-status")).toHaveText("Results · 1");
 
-  await page.getByRole("button", { name: "Toggle theme" }).click();
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: "Toggle theme" })
+    .click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(
-    page.getByRole("searchbox", { name: "Book title or author" }),
+    page.getByRole("searchbox", { name: "Title or author" }),
   ).toHaveValue("Мастер");
   await expect(
-    page.getByRole("heading", { name: "Search books", exact: true }),
+    page.getByRole("heading", { name: "Find a book", level: 1, exact: true }),
   ).toBeVisible();
 });
 
@@ -258,15 +271,21 @@ test("English dark theme repeats the add journey and F5 resets demo while keepin
   );
   await openSearch(page, "en");
 
-  const input = page.getByRole("searchbox", { name: "Book title or author" });
+  const input = page.getByRole("searchbox", { name: "Title or author" });
   await expect(input).toHaveValue("Dune");
-  await expect(page.getByRole("article")).toHaveCount(2);
+  await expect(
+    page.getByTestId("search-results").getByRole("article"),
+  ).toHaveCount(2);
   await expect(
     page.getByRole("heading", { name: "Dune Messiah", exact: true }),
   ).toBeVisible();
-  await expect(page.getByTestId("search-status")).toHaveText("Books found: 2");
+  await expect(page.getByTestId("search-status")).toHaveText(
+    "Search the seven sample books",
+  );
 
-  await page.getByRole("button", { name: "Add to shelf", exact: true }).click();
+  await page
+    .getByRole("button", { name: "＋ Add to shelf", exact: true })
+    .click();
   await expect(
     page.getByRole("heading", { name: "My shelf", exact: true }),
   ).toBeVisible();
@@ -275,21 +294,25 @@ test("English dark theme repeats the add journey and F5 resets demo while keepin
   ).toHaveAttribute("aria-pressed", "true");
   const cards = page.getByTestId("shelf-grid").getByRole("article");
   await expect(cards).toHaveCount(7);
-  await expect(cards.first()).toHaveAttribute("data-book-id", "messiah");
+  await expect(cards.first()).toHaveAttribute("data-id", "messiah");
   const coverTexts = await cards
     .first()
     .getByTestId("book-cover")
     .locator("text")
     .allTextContents();
   expect(coverTexts.slice(0, 2)).toEqual(["Dune", "Messiah"]);
-  await expect(page.getByRole("status")).toHaveText("7 of 19 books");
-  await expect(page.locator('[data-metric="onShelf"]')).toHaveText("19");
-  await expect(cards.first().getByTestId("book-cover")).toHaveCSS(
-    "background-color",
-    "rgb(59, 47, 75)",
+  await expect(page.getByTestId("demo-footer")).toHaveText(
+    "Showing 7 of 19 · All",
   );
+  await expect(page.getByTestId("demo-notice")).toHaveText(
+    "✓ Added Dune Messiah to “Want to read”",
+  );
+  await expect(page.locator('[data-metric="onShelf"]')).toHaveText("19");
 
-  await page.getByRole("button", { name: "Toggle theme" }).click();
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: "Toggle theme" })
+    .click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
@@ -303,27 +326,27 @@ test("English dark theme repeats the add journey and F5 resets demo while keepin
   await expect(page.getByTestId("shelf-grid").getByRole("article")).toHaveCount(
     6,
   );
-  await expect(page.getByRole("status")).toHaveText("6 of 18 books");
+  await expect(page.getByTestId("demo-footer")).toHaveText(
+    "Showing 6 of 18 · All",
+  );
+  await expect(page.getByTestId("demo-notice")).toHaveCount(0);
 });
 
-test("adding a book and changing counters respects reduced motion", async ({
-  page,
-}) => {
+test("adding a book respects reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/ru/demo");
   await openSearch(page, "ru");
-  await page
-    .getByRole("button", { name: "Добавить на полку", exact: true })
-    .click();
+  await page.getByRole("button", { name: "＋ На полку", exact: true }).click();
 
-  const card = page.locator('[data-book-id="messiah"][data-just-added="true"]');
+  const card = page.locator('[data-id="messiah"]');
   await expect(card).toBeVisible();
-  expect(
-    await card.evaluate((element) => getComputedStyle(element).animationName),
-  ).toBe("none");
-  const metric = page.locator('[data-metric="onShelf"][data-updated="true"]');
-  await expect(metric).toHaveText("19");
-  expect(
-    await metric.evaluate((element) => getComputedStyle(element).animationName),
-  ).toBe("none");
+  expect(await card.evaluate((element) => element.getAnimations().length)).toBe(
+    0,
+  );
+  await expect(page.getByTestId("demo-footer")).toHaveText(
+    "Показано 7 из 19 · Все",
+  );
+  await expect(page.getByTestId("demo-notice")).toHaveText(
+    "✓ «Дюна: Мессия» добавлена в планы",
+  );
 });

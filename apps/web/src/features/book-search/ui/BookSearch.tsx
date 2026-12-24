@@ -103,6 +103,8 @@ export const BookSearch = ({ locale = defaultLocale }: { locale?: Locale }) => {
               key={book.externalId}
               testId="search-result-card"
               bookId={book.externalId}
+              footerInside
+              className={styles.resultCard}
               cover={
                 <BookCover
                   cover={book.cover}

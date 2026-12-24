@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import type { Locale } from "@shared/config/locale";
 import type { SampleBook } from "../model/sample-books";
-import styles from "./BookCover.module.scss";
+import styles from "./demo.module.scss";
 
-const illustrations: Record<string, ReactNode> = {
+const artwork: Record<string, ReactNode> = {
   dune: (
     <>
       <circle cx="125" cy="150" r="52" />
@@ -93,42 +93,63 @@ const illustrations: Record<string, ReactNode> = {
   ),
   messiah: (
     <>
-      <circle cx="128" cy="128" r="46" />
-      <path fill="#d9823b" d="M0 150Q70 196 200 158V300H0" />
-      <path fill="#7a3520" d="M0 212Q100 200 200 164V300H0" />
-      <path fill="#2b1a24" d="M0 250Q95 220 200 228V300H0" />
+      <circle cx="100" cy="151" r="57" />
+      <circle cx="100" cy="151" r="49" fill="#3c2125" />
+      <path fill="#c26636" d="M0 165L200 237V300H0" />
+      <path fill="#462327" d="M0 247L200 165V300H0" />
     </>
   ),
 };
 
+const palettes: Record<string, [string, string]> = {
+  dune: ["#bc4824", "#ffdc91"],
+  master: ["#202330", "#f2ca89"],
+  picnic: ["#1d5147", "#d6e8aa"],
+  solitude: ["#e5ad40", "#26372c"],
+  rose: ["#752839", "#ffdda4"],
+  time: ["#203c60", "#ddedf8"],
+  messiah: ["#793926", "#ffd18a"],
+};
+
+function coverLines(title: string, id: string) {
+  const limit = id === "messiah" ? 8 : 13;
+  return title.split(" ").reduce(
+    (lines, word) => {
+      if (`${lines.at(-1)} ${word}`.trim().length > limit) lines.push(word);
+      else lines[lines.length - 1] = `${lines.at(-1)} ${word}`.trim();
+      return lines;
+    },
+    [""],
+  );
+}
+
 export function BookCover({ book, locale }: { book: SampleBook; locale: Locale }) {
-  const lines = book.coverTitle[locale];
+  const [background, foreground] = palettes[book.id] ?? ["#752839", "#ffdda4"];
+  const lines = coverLines(book.title[locale], book.id);
+  const author = book.author[locale].split(" ").at(-1)?.toUpperCase() ?? "";
 
   return (
     <svg
       className={styles.cover}
+      viewBox="0 0 200 300"
+      color={foreground}
+      fill="currentColor"
+      aria-hidden="true"
       data-cover={book.id}
       data-testid="book-cover"
-      viewBox="0 0 200 300"
-      aria-hidden="true"
-      fill="currentColor"
     >
-      {illustrations[book.id]}
-      <path className={styles.spine} d="M7 0V300" strokeWidth="14" />
-      <g textAnchor="middle" fontFamily="Georgia, serif">
+      <rect width="200" height="300" fill={background} />
+      {artwork[book.id]}
+      <path stroke="#0003" strokeWidth="9" d="M5 0V300" />
+      <path stroke="#ffffff42" d="M11 0V300" />
+      <g textAnchor="middle" fontFamily="Georgia" fontWeight="bold">
         {lines.map((line, index) => (
-          <text
-            key={line}
-            x="104"
-            y={40 + index * 23}
-            fontSize={lines.length === 1 ? 28 : 20}
-            fontWeight="bold"
-          >
+          <text key={line} x="104" y={40 + index * 23} fontSize={lines.length === 1 ? 32 : 21}>
             {line}
           </text>
         ))}
-        <text x="104" y="282" fontSize="12" letterSpacing="0.7">
-          {book.author[locale]}
+        <text x="104" y="282" fontFamily="Segoe UI" fontSize="12" letterSpacing="1">
+          {author}
         </text>
       </g>
     </svg>

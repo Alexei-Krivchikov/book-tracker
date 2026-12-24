@@ -31,9 +31,13 @@ type State = {
   query: string | null;
   results: string[];
   searchStatus: SearchStatus;
+  searched: boolean;
+  searchCompletedNonce: number;
   addedIds: string[];
   justAddedId: string | null;
   previewOpen: boolean;
+  addNonce: number;
+  pendingAddAnimation: number;
 };
 
 type Action =
@@ -45,7 +49,8 @@ type Action =
   | { type: "SEARCH_CLEARED" }
   | { type: "SEARCH_INITIALIZED"; query: string; ids: string[] }
   | { type: "ADD_BOOK"; id: string }
-  | { type: "TOGGLE_PREVIEW" };
+  | { type: "TOGGLE_PREVIEW" }
+  | { type: "CONSUME_ADD_ANIMATION" };
 
 const initialState: State = {
   screen: "shelf",
@@ -53,15 +58,19 @@ const initialState: State = {
   query: null,
   results: [],
   searchStatus: "idle",
+  searched: false,
+  searchCompletedNonce: 0,
   addedIds: [],
   justAddedId: null,
   previewOpen: false,
+  addNonce: 0,
+  pendingAddAnimation: 0,
 };
 
 function reducer(state: State, action: Action): State {
   switch (action.type) {
     case "SHOW_SCREEN":
-      return { ...state, screen: action.screen };
+      return { ...state, screen: action.screen, previewOpen: false };
     case "TOGGLE_PREVIEW":
       return { ...state, previewOpen: !state.previewOpen };
     case "SELECT_FILTER":
@@ -71,9 +80,15 @@ function reducer(state: State, action: Action): State {
     case "SEARCH_STARTED":
       return { ...state, searchStatus: "loading" };
     case "SEARCH_COMPLETED":
-      return { ...state, results: action.ids, searchStatus: "ready" };
+      return {
+        ...state,
+        results: action.ids,
+        searchStatus: "ready",
+        searched: true,
+        searchCompletedNonce: state.searchCompletedNonce + 1,
+      };
     case "SEARCH_CLEARED":
-      return { ...state, query: "", results: [], searchStatus: "idle" };
+      return { ...state, query: "", results: [], searchStatus: "idle", searched: false };
     case "SEARCH_INITIALIZED":
       if (state.query !== null) return state;
       return { ...state, query: action.query, results: action.ids, searchStatus: "ready" };
@@ -85,14 +100,20 @@ function reducer(state: State, action: Action): State {
       ) {
         return state;
       }
+      const addNonce = state.addNonce + 1;
       return {
         ...state,
         addedIds: [...state.addedIds, action.id],
         justAddedId: action.id,
         filter: "all",
         screen: "shelf",
+        previewOpen: false,
+        addNonce,
+        pendingAddAnimation: addNonce,
       };
     }
+    case "CONSUME_ADD_ANIMATION":
+      return { ...state, pendingAddAnimation: 0 };
   }
 }
 
@@ -106,6 +127,9 @@ type ContextValue = {
   metrics: ReturnType<typeof getShelfMetrics>;
   goal: typeof yearGoal;
   justAddedId: string | null;
+  addedIds: readonly string[];
+  pendingAddAnimation: number;
+  consumeAddAnimation: () => void;
   previewOpen: boolean;
   togglePreview: () => void;
   query: string;
@@ -114,6 +138,8 @@ type ContextValue = {
   clearSearch: () => void;
   initializeSearch: (locale: Locale) => void;
   searchStatus: SearchStatus;
+  searched: boolean;
+  searchCompletedNonce: number;
   results: readonly SampleBook[];
   addBook: (id: string) => void;
   isOnShelf: (id: string) => boolean;
@@ -205,6 +231,9 @@ export function DemoShelfProvider({ children }: { children: ReactNode }) {
     metrics: getShelfMetrics(addedBooks),
     goal: yearGoal,
     justAddedId: state.justAddedId,
+    addedIds: state.addedIds,
+    pendingAddAnimation: state.pendingAddAnimation,
+    consumeAddAnimation: () => dispatch({ type: "CONSUME_ADD_ANIMATION" }),
     previewOpen: state.previewOpen,
     togglePreview: () => dispatch({ type: "TOGGLE_PREVIEW" }),
     query: state.query ?? "",
@@ -213,6 +242,8 @@ export function DemoShelfProvider({ children }: { children: ReactNode }) {
     clearSearch,
     initializeSearch,
     searchStatus: state.searchStatus,
+    searched: state.searched,
+    searchCompletedNonce: state.searchCompletedNonce,
     results,
     addBook: (id) => dispatch({ type: "ADD_BOOK", id }),
     isOnShelf: (id) => sampleBooks.some((book) => book.id === id) || state.addedIds.includes(id),

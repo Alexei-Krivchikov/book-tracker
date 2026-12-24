@@ -45,7 +45,9 @@ for (const { locale, signIn, title, email, openDemo } of [
     openDemo: "Open demo without signing up",
   },
 ]) {
-  test(`the ${locale} landing and demo open the localized sign-in form`, async ({ page }) => {
+  test(`the ${locale} landing and demo open the localized sign-in form`, async ({
+    page,
+  }) => {
     await page.goto(`/${locale}`);
 
     for (const entry of ["landing", "demo"]) {
@@ -53,10 +55,16 @@ for (const { locale, signIn, title, email, openDemo } of [
         await page.getByRole("link", { name: signIn, exact: true }).click();
         await expect(page).toHaveURL(new RegExp(`/${locale}/login$`));
         await expect(page.locator("html")).toHaveAttribute("lang", locale);
-        await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
-        await expect(page.getByRole("textbox", { name: email, exact: true })).toBeVisible();
+        await expect(
+          page.getByRole("heading", { name: title, exact: true }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole("textbox", { name: email, exact: true }),
+        ).toBeVisible();
         if (entry === "landing") {
-          await page.getByRole("link", { name: "Book Tracker", exact: true }).click();
+          await page
+            .getByRole("link", { name: "Book Tracker", exact: true })
+            .click();
           await page.getByRole("link", { name: openDemo, exact: true }).click();
         }
       });
@@ -64,17 +72,25 @@ for (const { locale, signIn, title, email, openDemo } of [
   });
 }
 
-test("the sign-in spread keeps the demo accessible on desktop and phone", async ({ page }) => {
+test("the sign-in spread keeps the demo accessible on desktop and phone", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/ru/login");
   const main = page.getByRole("main");
   const title = main.getByRole("heading", { name: "Вход", exact: true });
-  const context = main.getByRole("heading", { name: "Личная библиотека", exact: true });
+  const context = main.getByRole("heading", {
+    name: "Личная библиотека",
+    exact: true,
+  });
   const demo = main.getByRole("link", { name: "Открыть демо" });
 
   await expect(context).toBeVisible();
   await expect(demo).toHaveAttribute("href", "/ru/demo");
-  const [contextBounds, titleBounds] = await Promise.all([context.boundingBox(), title.boundingBox()]);
+  const [contextBounds, titleBounds] = await Promise.all([
+    context.boundingBox(),
+    title.boundingBox(),
+  ]);
   if (!contextBounds || !titleBounds) throw new Error("Missing sign-in spread");
   expect(contextBounds.x + contextBounds.width).toBeLessThan(titleBounds.x);
 
@@ -89,7 +105,9 @@ test("the sign-in spread keeps the demo accessible on desktop and phone", async 
     ]);
     if (!demoBounds || !submitBounds) throw new Error("Missing mobile actions");
     expect(demoBounds.y).toBeGreaterThan(submitBounds.y + submitBounds.height);
-    expect(await page.locator("html").evaluate((root) => root.scrollWidth)).toBeLessThanOrEqual(width);
+    expect(
+      await page.locator("html").evaluate((root) => root.scrollWidth),
+    ).toBeLessThanOrEqual(width);
   }
 
   await demo.click();
@@ -102,25 +120,37 @@ test("the public root temporarily redirects an English browser to the Russian la
 }) => {
   const response = await request.get("/", { maxRedirects: 0 });
   expect(response.status()).toBe(307);
-  expect(new URL(response.headers().location, response.url()).pathname).toBe("/ru");
+  expect(new URL(response.headers().location, response.url()).pathname).toBe(
+    "/ru",
+  );
 
   await page.goto("/");
   await expect(page).toHaveURL(/\/ru$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "ru");
-  await expect(page.getByRole("heading", { name: /Личная библиотека/ })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /Личная библиотека/ }),
+  ).toBeVisible();
 });
 
 test("the Russian landing exposes localized metadata and opens the Russian shelf", async ({
   page,
 }) => {
   await page.goto("/ru");
-  await expect(page).toHaveTitle("Личная библиотека для ваших книг | Book Tracker");
+  await expect(page).toHaveTitle(
+    "Личная библиотека для ваших книг | Book Tracker",
+  );
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     "content",
     /Находите книги/,
   );
-  await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", "ru_RU");
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/ru$/);
+  await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute(
+    "content",
+    "ru_RU",
+  );
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    /\/ru$/,
+  );
   for (const [language, path] of [
     ["ru", "ru"],
     ["en", "en"],
@@ -131,13 +161,16 @@ test("the Russian landing exposes localized metadata and opens the Russian shelf
       new RegExp(`/${path}$`),
     );
   }
-  await expect(page.getByRole("link", { name: "Войти", exact: true })).toHaveAttribute(
-    "href",
-    "/ru/login",
-  );
-  await page.getByRole("link", { name: "Открыть демо без регистрации" }).click();
+  await expect(
+    page.getByRole("link", { name: "Войти", exact: true }),
+  ).toHaveAttribute("href", "/ru/login");
+  await page
+    .getByRole("link", { name: "Открыть демо без регистрации" })
+    .click();
   await expect(page).toHaveURL(/\/ru\/demo$/);
-  await expect(page.getByText("Демо · образцовые данные", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Демо · образцовые данные", { exact: true }),
+  ).toBeVisible();
 });
 
 test("the English landing opens its sample shelf and language changes keep its filter", async ({
@@ -147,10 +180,21 @@ test("the English landing opens its sample shelf and language changes keep its f
   await page.getByRole("link", { name: "EN", exact: true }).click();
   await expect(page).toHaveURL(/\/en$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page).toHaveTitle("A personal library for your books | Book Tracker");
-  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /Find books/);
-  await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", "en_US");
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/en$/);
+  await expect(page).toHaveTitle(
+    "A personal library for your books | Book Tracker",
+  );
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    /Find books/,
+  );
+  await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute(
+    "content",
+    "en_US",
+  );
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    /\/en$/,
+  );
   for (const [language, path] of [
     ["ru", "ru"],
     ["en", "en"],
@@ -161,24 +205,31 @@ test("the English landing opens its sample shelf and language changes keep its f
       new RegExp(`/${path}$`),
     );
   }
-  await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/en/login");
-  await page.getByRole("link", { name: "Open demo without signing up" }).click();
+  await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+    "href",
+    "/en/login",
+  );
+  await page
+    .getByRole("link", { name: "Open demo without signing up" })
+    .click();
   await expect(page).toHaveURL(/\/en\/demo$/);
-  await expect(page.getByText("Demo · sample data", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Demo · sample data", { exact: true }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Read", exact: true }).click();
   await expect(page.getByRole("article")).toHaveCount(3);
   await page.getByRole("link", { name: "RU", exact: true }).click();
   await expect(page).toHaveURL(/\/ru\/demo$/);
-  await expect(page.getByRole("button", { name: "Прочитано", exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await expect(page.getByRole("heading", { name: "Дюна", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Прочитано", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByRole("heading", { name: "Дюна", exact: true }),
+  ).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("button", { name: "Все", exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(
+    page.getByRole("button", { name: "Все", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("article")).toHaveCount(6);
 });
 
@@ -188,29 +239,39 @@ test("the shelf follows the device theme until an explicit choice survives reloa
 }) => {
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.goto("/en/demo");
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(28, 27, 25)");
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    "rgb(28, 27, 25)",
+  );
   await expect(page.locator("html")).not.toHaveAttribute("data-theme");
   await page.getByRole("button", { name: "Reading", exact: true }).click();
   await page.getByRole("button", { name: "Toggle theme" }).click();
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(246, 241, 231)");
-  await expect(page.getByRole("button", { name: "Reading", exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true",
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    "rgb(246, 241, 231)",
   );
+  await expect(
+    page.getByRole("button", { name: "Reading", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   const response = await context.request.get("/en/demo");
-  expect(await response.text()).toMatch(/<html[^>]+lang="en"[^>]+data-theme="light"/);
-  await page.reload();
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(246, 241, 231)");
-  await expect(page.getByRole("button", { name: "All", exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true",
+  expect(await response.text()).toMatch(
+    /<html[^>]+lang="en"[^>]+data-theme="light"/,
   );
+  await page.reload();
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    "rgb(246, 241, 231)",
+  );
+  await expect(
+    page.getByRole("button", { name: "All", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
 });
 
 test("the shelf fits six books on desktop and a two-by-two filter grid on mobile", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/ru/demo");
   const rowPositions = (items: HTMLElement[]) =>
     items.map((item) => item.getBoundingClientRect().top);
@@ -229,42 +290,55 @@ test("the shelf fits six books on desktop and a two-by-two filter grid on mobile
   expect(filters[0]).toBe(filters[1]);
   expect(filters[2]).toBe(filters[3]);
   expect(filters[0]).toBeLessThan(filters[2]);
-  expect(await page.locator("html").evaluate((root) => root.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(
+    await page.locator("html").evaluate((root) => root.scrollWidth),
+  ).toBeLessThanOrEqual(390);
 });
 
 test("filtering a shelf does not move the header when scrolling is no longer needed", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 1050 });
+  await page.setViewportSize({ width: 390, height: 1150 });
   await page.goto("/ru/demo");
   const controls = page.getByRole("navigation", { name: "Язык" });
   const start = await controls.boundingBox();
-  const documentHeight = () => page.locator("html").evaluate((root) => root.scrollHeight);
-  expect(await documentHeight()).toBeGreaterThan(1050);
+  const documentHeight = () =>
+    page.locator("html").evaluate((root) => root.scrollHeight);
+  expect(await documentHeight()).toBeGreaterThan(1150);
   await page.getByRole("button", { name: "Читаю", exact: true }).click();
-  expect(await documentHeight()).toBe(1050);
+  await expect.poll(documentHeight).toBe(1150);
   expect(await controls.boundingBox()).toEqual(start);
 });
 
-test("an explicit theme renders with JavaScript disabled", async ({ browser, baseURL }) => {
+test("an explicit theme renders with JavaScript disabled", async ({
+  browser,
+  baseURL,
+}) => {
   const context = await browser.newContext({
     javaScriptEnabled: false,
     colorScheme: "dark",
     baseURL,
   });
   try {
-    await context.addCookies([{ name: "book-tracker-theme", value: "light", url: baseURL! }]);
+    await context.addCookies([
+      { name: "book-tracker-theme", value: "light", url: baseURL! },
+    ]);
     const page = await context.newPage();
     await page.goto("/en");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(246, 241, 231)");
+    await expect(page.locator("body")).toHaveCSS(
+      "background-color",
+      "rgb(246, 241, 231)",
+    );
   } finally {
     await context.close();
   }
 });
 
 for (const width of [390, 931]) {
-  test(`switching language keeps the landing layout stable at ${width}px`, async ({ page }) => {
+  test(`switching language keeps the landing layout stable at ${width}px`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/ru");
@@ -301,12 +375,15 @@ for (const width of [390, 931]) {
   });
 }
 
-test("the language indicator is round and centered in both positions", async ({ page }) => {
+test("the language indicator is round and centered in both positions", async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/ru");
 
   for (const language of ["RU", "EN"]) {
-    if (language === "EN") await page.getByRole("link", { name: language, exact: true }).click();
+    if (language === "EN")
+      await page.getByRole("link", { name: language, exact: true }).click();
     const active = page.getByRole("link", { name: language, exact: true });
     await expect(active).toHaveAttribute("aria-current", "page");
 
@@ -347,7 +424,9 @@ test("the language indicator is round and centered in both positions", async ({ 
 });
 
 for (const width of [390, 931]) {
-  test(`switching language keeps the demo shelf stable at ${width}px`, async ({ page }) => {
+  test(`switching language keeps the demo shelf stable at ${width}px`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height: 625 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/ru/demo");
@@ -359,7 +438,9 @@ for (const width of [390, 931]) {
     const positions = () =>
       measurePositions([
         main.getByTestId("shelf-metrics"),
-        main.getByRole("group", { name: /^(Фильтр полки|Shelf filter)$/ }).getByRole("button"),
+        main
+          .getByRole("group", { name: /^(Фильтр полки|Shelf filter)$/ })
+          .getByRole("button"),
         grid,
         grid.getByRole("article"),
         main.getByRole("status"),
@@ -367,21 +448,30 @@ for (const width of [390, 931]) {
 
     const russian = await positions();
     await page.getByRole("link", { name: "EN", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "My shelf", exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "My shelf", exact: true }),
+    ).toBeVisible();
     expect(await positions()).toEqual(russian);
 
     await page.getByRole("link", { name: "RU", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Моя полка", exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Моя полка", exact: true }),
+    ).toBeVisible();
     expect(await positions()).toEqual(russian);
   });
 }
 
-test("the English demo signs its own URL and the matching language URLs", async ({ page }) => {
+test("the English demo signs its own URL and the matching language URLs", async ({
+  page,
+}) => {
   await page.goto("/ru/demo");
   await page.getByRole("link", { name: "EN", exact: true }).click();
   await expect(page).toHaveURL(/\/en\/demo$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/en\/demo$/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    /\/en\/demo$/,
+  );
   for (const [language, path] of [
     ["ru", "ru"],
     ["en", "en"],
@@ -392,21 +482,33 @@ test("the English demo signs its own URL and the matching language URLs", async 
       new RegExp(`/${path}/demo$`),
     );
   }
-  await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/en/login");
+  await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+    "href",
+    "/en/login",
+  );
 });
 
-test("returning to the demo keeps the shelf filter until reload", async ({ page }) => {
+test("returning to the demo keeps the shelf filter until reload", async ({
+  page,
+}) => {
   await page.goto("/ru/demo");
   await page.getByRole("button", { name: "Прочитано", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("3 из 12 книг");
+  await expect(page.getByTestId("demo-footer")).toHaveText(
+    "Показано 3 из 12 · Прочитано",
+  );
   await page.getByRole("link", { name: "Book Tracker", exact: true }).click();
   await expect(page).toHaveURL(/\/ru$/);
-  await page.getByRole("link", { name: "Открыть демо без регистрации" }).click();
-  await expect(page.getByRole("button", { name: "Прочитано", exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true",
+  await page
+    .getByRole("link", { name: "Открыть демо без регистрации" })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Прочитано", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("demo-footer")).toHaveText(
+    "Показано 3 из 12 · Прочитано",
   );
-  await expect(page.getByRole("status")).toHaveText("3 из 12 книг");
   await page.reload();
-  await expect(page.getByRole("status")).toHaveText("6 из 18 книг");
+  await expect(page.getByTestId("demo-footer")).toHaveText(
+    "Показано 6 из 18 · Все",
+  );
 });

@@ -1,17 +1,17 @@
 "use client";
 
-import { X } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
+import { otherLocale, type Locale } from "@shared/config/locale";
 import { formatMessage } from "@shared/i18n/formatMessage";
 import { LocalizedText } from "@shared/i18n/LocalizedText";
-import { otherLocale, type Locale } from "@shared/config/locale";
+import { play } from "../model/animation";
 import { useDemoShelf } from "../model/DemoShelfProvider";
 import { searchMessages } from "../model/search-messages";
-import type { SampleBook } from "../model/sample-books";
 import { BookCover } from "./BookCover";
-import { DemoNav } from "./DemoNav";
-import styles from "./DemoSearch.module.scss";
+import styles from "./demo.module.scss";
+
+type SearchCopy = (typeof searchMessages)["ru"];
 
 export function DemoSearch({ locale }: { locale: Locale }) {
   const copy = searchMessages[locale];
@@ -21,176 +21,128 @@ export function DemoSearch({ locale }: { locale: Locale }) {
     query,
     queryChanged,
     submitSearch,
-    clearSearch,
     initializeSearch,
     searchStatus,
+    searched,
+    searchCompletedNonce,
     results,
     addBook,
     isOnShelf,
   } = useDemoShelf();
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const loading = searchStatus === "loading";
+  const number = new Intl.NumberFormat(locale);
+  const alternateNumber = new Intl.NumberFormat(alternateLocale);
 
   useEffect(() => {
     initializeSearch(locale);
   }, [initializeSearch, locale]);
 
-  const loading = searchStatus === "loading";
-  const number = new Intl.NumberFormat(locale);
-  const alternateNumber = new Intl.NumberFormat(alternateLocale);
+  useEffect(() => {
+    if (resultsRef.current) resultsRef.current.inert = loading;
+  }, [loading]);
 
-  function statusText() {
-    if (loading) {
-      return (
-        <>
-          <span className={styles.spinner} aria-hidden="true" data-testid="search-spinner" />
-          <LocalizedText text={copy.searching} alternate={alternate.searching} />
-        </>
-      );
-    }
-    if (searchStatus !== "ready") return null;
-    if (results.length === 0) {
-      return <LocalizedText text={copy.empty} alternate={alternate.empty} />;
-    }
-    return (
-      <LocalizedText
-        text={formatMessage(copy.found, { count: number.format(results.length) })}
-        alternate={formatMessage(alternate.found, {
-          count: alternateNumber.format(results.length),
-        })}
-      />
-    );
+  useLayoutEffect(() => {
+    if (searchCompletedNonce === 0) return;
+    play(resultsRef.current, { opacity: [0.48, 1], transform: ["translateY(4px)", "none"] }, 210);
+  }, [searchCompletedNonce]);
+
+  function statusFor(formatter: Intl.NumberFormat, messages: SearchCopy, count: number) {
+    if (loading) return messages.searching;
+    if (searched) return formatMessage(messages.results, { count: formatter.format(count) });
+    return messages.hint;
   }
 
   return (
-    <main className={`showcase-width ${styles.search}`}>
-      <DemoNav locale={locale} />
-      <header className={styles.heading}>
-        <p className="paper-sample">
-          <LocalizedText text={copy.sample} alternate={alternate.sample} />
-        </p>
-        <h1 className="paper-heading">
-          <LocalizedText text={copy.search} alternate={alternate.search} />
-        </h1>
-        <p className={`showcase-lead ${styles.lead}`}>
-          <LocalizedText text={copy.searchIntro} alternate={alternate.searchIntro} />
-        </p>
-      </header>
-
+    <>
+      <h1 className={styles.h1}>
+        <LocalizedText text={copy.search} alternate={alternate.search} />
+      </h1>
       <form
-        role="search"
         className={styles.form}
+        aria-busy={loading}
         onSubmit={(event) => {
           event.preventDefault();
           submitSearch(query);
         }}
       >
-        <label className={styles.label} htmlFor="demo-search">
-          <LocalizedText text={copy.label} alternate={alternate.label} />
-        </label>
-        <div className={styles.row}>
-          <input
-            id="demo-search"
-            type="search"
-            className={`paper-field ${styles.input}`}
-            value={query}
-            placeholder={copy.placeholder}
-            autoComplete="off"
-            spellCheck={false}
-            onChange={(event) => queryChanged(event.target.value)}
-          />
-          <button type="submit" className="paper-button paper-button-primary">
+        <input
+          type="search"
+          className={styles.input}
+          aria-label={copy.field}
+          value={query}
+          onChange={(event) => queryChanged(event.target.value)}
+        />
+        <button type="submit" className={styles.primary} aria-label={copy.submit}>
+          <span className={styles.submitLabel}>
             <LocalizedText text={copy.submit} alternate={alternate.submit} />
-          </button>
-          <button
-            type="button"
-            className={`paper-button ${styles.clear}`}
-            aria-label={copy.clear}
-            title={copy.clear}
-            disabled={query.length === 0}
-            onClick={clearSearch}
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
-        </div>
-        <p className={styles.hint}>
-          <LocalizedText text={copy.hint} alternate={alternate.hint} />
-        </p>
+          </span>
+        </button>
       </form>
-
+      <p role="status" className={styles.sub} data-testid="search-status">
+        <LocalizedText
+          text={statusFor(number, copy, results.length)}
+          alternate={statusFor(alternateNumber, alternate, results.length)}
+        />
+      </p>
       <div
-        className={styles.statusRow}
-        role="status"
-        aria-live="polite"
-        data-testid="search-status"
-      >
-        {statusText()}
-      </div>
-
-      <div
+        ref={resultsRef}
         className={styles.results}
         data-testid="search-results"
-        data-loading={loading ? "true" : undefined}
-        aria-busy={loading}
+        aria-busy={loading ? "true" : undefined}
       >
-        {results.map((book) => (
-          <SearchResultCard
-            key={book.id}
-            book={book}
-            locale={locale}
-            onShelf={isOnShelf(book.id)}
-            onAdd={() => addBook(book.id)}
-          />
-        ))}
+        {searched && results.length === 0 && (
+          <span className={styles.noMatches}>
+            <LocalizedText text={copy.noMatches} alternate={alternate.noMatches} />
+          </span>
+        )}
+        {results.map((book) => {
+          const onShelf = isOnShelf(book.id);
+          const hasDescription = Boolean(book.description[locale]);
+          return (
+            <article key={book.id} className={styles.result} data-id={book.id}>
+              <BookCover book={book} locale={locale} />
+              <div>
+                <h3 className={styles.resultTitle}>
+                  <LocalizedText
+                    text={book.title[locale]}
+                    alternate={book.title[alternateLocale]}
+                  />
+                </h3>
+                <p className={styles.resultAuthor}>
+                  <LocalizedText
+                    text={book.author[locale]}
+                    alternate={book.author[alternateLocale]}
+                  />
+                </p>
+                {hasDescription && (
+                  <p className={styles.resultText}>
+                    <LocalizedText
+                      text={book.description[locale]}
+                      alternate={book.description[alternateLocale]}
+                    />
+                  </p>
+                )}
+                {onShelf ? (
+                  <div className={styles.resultOk}>
+                    <LocalizedText text={copy.onShelf} alternate={alternate.onShelf} />
+                  </div>
+                ) : (
+                  <div className={styles.resultAction}>
+                    <button
+                      type="button"
+                      className={styles.primary}
+                      onClick={() => addBook(book.id)}
+                    >
+                      <LocalizedText text={copy.add} alternate={alternate.add} />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </article>
+          );
+        })}
       </div>
-    </main>
-  );
-}
-
-function SearchResultCard({
-  book,
-  locale,
-  onShelf,
-  onAdd,
-}: {
-  book: SampleBook;
-  locale: Locale;
-  onShelf: boolean;
-  onAdd: () => void;
-}) {
-  const copy = searchMessages[locale];
-  const alternateLocale = otherLocale(locale);
-  const alternate = searchMessages[alternateLocale];
-
-  return (
-    <article className={`${styles.result} paper-panel`} data-book-id={book.id}>
-      <div className={styles.cover}>
-        <BookCover book={book} locale={locale} />
-      </div>
-      <div className={styles.body}>
-        <div className={styles.description}>
-          <div>
-            <h2>{book.title[locale]}</h2>
-            <p className={styles.author}>{book.author[locale]}</p>
-            <p className={styles.desc}>{book.description[locale]}</p>
-          </div>
-          <div className={styles.alternate} aria-hidden="true">
-            <h2>{book.title[alternateLocale]}</h2>
-            <p className={styles.author}>{book.author[alternateLocale]}</p>
-            <p className={styles.desc}>{book.description[alternateLocale]}</p>
-          </div>
-        </div>
-        <div className={styles.foot}>
-          <span className={styles.source}>{copy.source}</span>
-          {onShelf ? (
-            <span className={styles.onShelf}>
-              <LocalizedText text={copy.onShelf} alternate={alternate.onShelf} />
-            </span>
-          ) : (
-            <button type="button" className="paper-button paper-button-primary" onClick={onAdd}>
-              <LocalizedText text={copy.add} alternate={alternate.add} />
-            </button>
-          )}
-        </div>
-      </div>
-    </article>
+    </>
   );
 }

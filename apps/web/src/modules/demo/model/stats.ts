@@ -37,3 +37,13 @@ export const yearSummary = {
   pagesRead: 3480,
   averageRating: 4.3,
 } as const;
+
+export const genreKeys = ["scifi", "classics", "nonfiction", "mystery"] as const;
+export type GenreKey = (typeof genreKeys)[number];
+
+export const genreCounts: Record<GenreKey, number> = {
+  scifi: 5,
+  classics: 3,
+  nonfiction: 2,
+  mystery: 2,
+};
