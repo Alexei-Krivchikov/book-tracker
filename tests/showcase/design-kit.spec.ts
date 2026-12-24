@@ -2,7 +2,11 @@ import { expect, test } from "@playwright/test";
 
 import { headerMessages } from "../../apps/web/src/widgets/showcase-header/model/messages";
 import { showcaseMessages } from "../../apps/web/src/pages/showcase/model/messages";
-import { bookMessages, shelfMessages } from "../../apps/web/src/modules/demo/copy";
+import {
+  bookMessages,
+  searchMessages,
+  shelfMessages,
+} from "../../apps/web/src/modules/demo/copy";
 
 const roles = [
   ["text", "bg", 4.5],
@@ -43,7 +47,13 @@ function luminance(color: string) {
 }
 
 test("Russian and English dictionaries expose the same keys", () => {
-  for (const { ru, en } of [headerMessages, showcaseMessages, shelfMessages, bookMessages]) {
+  for (const { ru, en } of [
+    headerMessages,
+    showcaseMessages,
+    shelfMessages,
+    bookMessages,
+    searchMessages,
+  ]) {
     expect(dictionaryShape(en)).toEqual(dictionaryShape(ru));
   }
 });
@@ -149,5 +159,6 @@ test("translated shelf messages use the expected parameters", () => {
     expect(names(shelfMessages[locale].visibleBooks)).toEqual(["total", "visible"]);
     expect(names(bookMessages[locale].rating)).toEqual(["rating"]);
     expect(names(bookMessages[locale].readingProgress)).toEqual(["percent", "read", "total"]);
+    expect(names(searchMessages[locale].found)).toEqual(["count"]);
   }
 });

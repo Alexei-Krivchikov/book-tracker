@@ -91,6 +91,14 @@ const illustrations: Record<string, ReactNode> = {
       <circle cx="167" cy="126" r="9" />
     </>
   ),
+  messiah: (
+    <>
+      <circle cx="128" cy="128" r="46" />
+      <path fill="#d9823b" d="M0 150Q70 196 200 158V300H0" />
+      <path fill="#7a3520" d="M0 212Q100 200 200 164V300H0" />
+      <path fill="#2b1a24" d="M0 250Q95 220 200 228V300H0" />
+    </>
+  ),
 };
 
 export function BookCover({ book, locale }: { book: SampleBook; locale: Locale }) {

@@ -25,9 +25,26 @@
   color: var(--paper-muted);
   font-size: 0.82rem;
 }
-.metrics dd {
+.metricValue {
   font: 700 clamp(1.5rem, 3vw, 2.2rem) var(--paper-display);
   font-variant-numeric: tabular-nums;
+}
+
+.metricValue[data-updated="true"] {
+  animation: count-pop var(--paper-motion) ease-out;
+}
+
+@keyframes count-pop {
+  from {
+    opacity: 0.4;
+    transform: translateY(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .metricValue[data-updated="true"] {
+    animation: none;
+  }
 }
 
 .filters {

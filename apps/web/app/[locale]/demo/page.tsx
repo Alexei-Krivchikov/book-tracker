@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 
-import { DemoShelf } from "@modules/demo";
+import { DemoExperience } from "@modules/demo";
 import { shelfMessages } from "@modules/demo/copy";
 import { isLocale } from "@shared/config/locale";
 import { localizedMetadata } from "@shared/i18n/metadata";
@@ -19,5 +19,5 @@ export default async function Demo({ params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
 
-  return <DemoShelf locale={locale} />;
+  return <DemoExperience locale={locale} />;
 }
