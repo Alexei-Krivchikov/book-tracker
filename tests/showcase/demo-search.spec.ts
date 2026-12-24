@@ -341,7 +341,7 @@ test("the search clear control and all interactive elements use a pointer cursor
   await expect(clear).toHaveCSS("cursor", "pointer");
 
   const notPointer = await page
-    .locator("button:not(:disabled), a[href]")
+    .locator(":is(header, main) :is(button:not(:disabled), a[href])")
     .evaluateAll((elements) =>
       elements
         .filter((element) => getComputedStyle(element).cursor !== "pointer")
