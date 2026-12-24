@@ -9,7 +9,8 @@ import styles from "./DemoNav.module.scss";
 const items = [
   ["shelf", "navShelf"],
   ["search", "navSearch"],
-] as const satisfies readonly (readonly [DemoScreen, "navShelf" | "navSearch"])[];
+  ["stats", "navStats"],
+] as const satisfies readonly (readonly [DemoScreen, "navShelf" | "navSearch" | "navStats"])[];
 
 export function DemoNav({ locale }: { locale: Locale }) {
   const copy = searchMessages[locale];
