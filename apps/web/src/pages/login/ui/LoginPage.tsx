@@ -1,11 +1,51 @@
+import { ArrowRight } from "lucide-react";
+import Link from "next/link";
+
 import { AuthForm } from "@features/auth/ui/AuthForm";
-import type { Locale } from "@shared/config/locale";
+import { localizedPath, type Locale } from "@shared/config/locale";
+
+import styles from "./LoginPage.module.scss";
+
+const messages = {
+  ru: {
+    title: "Личная библиотека",
+    description: "Сохраняйте книги и отмечайте, что уже прочитали.",
+    demo: "Открыть демо",
+  },
+  en: {
+    title: "Your own library",
+    description: "Save books and keep track of what you’ve read.",
+    demo: "Open demo",
+  },
+} satisfies Record<Locale, { title: string; description: string; demo: string }>;
 
 export const LoginPage = ({ locale }: { locale: Locale }) => {
+  const copy = messages[locale];
+  const demo = localizedPath(locale, "demo");
+
   return (
-    <main className="showcase-width flex flex-1 items-start justify-center py-8 sm:py-12">
-      <div className="paper-panel w-full max-w-[400px] p-4 sm:p-6">
-        <AuthForm key={locale} locale={locale} />
+    <main className="showcase-width flex-1">
+      <div className={styles.spread}>
+        <aside className={styles.library} aria-labelledby="login-library-heading">
+          <h2 id="login-library-heading">{copy.title}</h2>
+          <p>{copy.description}</p>
+          <div className={styles.shelf} aria-hidden="true">
+            <span />
+            <span />
+            <span />
+            <span />
+            <span />
+          </div>
+          <Link className="paper-link gap-1.5" href={demo}>
+            {copy.demo} <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        </aside>
+        <div className={styles.auth}>
+          <AuthForm key={locale} locale={locale} />
+          <Link className={`paper-link gap-1.5 ${styles.mobileDemo}`} href={demo}>
+            {copy.demo} <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        </div>
       </div>
     </main>
   );

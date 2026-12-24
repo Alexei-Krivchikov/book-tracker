@@ -9,8 +9,8 @@ const ru = {
   register: "Зарегистрироваться",
   signingIn: "Входим…",
   registering: "Создаём аккаунт…",
-  switchToRegister: "Нет аккаунта? Зарегистрироваться",
-  switchToLogin: "Уже есть аккаунт? Войти",
+  switchToRegister: "Создать аккаунт",
+  switchToLogin: "Уже есть аккаунт",
   autoSignInFailed: "Аккаунт создан. Введите пароль, чтобы войти",
 };
 
@@ -23,8 +23,8 @@ const en: typeof ru = {
   register: "Create account",
   signingIn: "Signing in…",
   registering: "Creating account…",
-  switchToRegister: "No account? Create account",
-  switchToLogin: "Already have an account? Sign in",
+  switchToRegister: "Create an account",
+  switchToLogin: "Already have an account?",
   autoSignInFailed: "Your account is ready. Enter your password to sign in",
 };
 

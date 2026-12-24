@@ -112,9 +112,17 @@ export const AuthForm = ({ locale }: { locale: Locale }) => {
       noValidate
       className="flex flex-col gap-2"
     >
-      <h1 className="mb-1 font-[family-name:var(--paper-display)] text-3xl font-bold">
-        {isLogin ? copy.loginTitle : copy.registerTitle}
-      </h1>
+      <div className={styles.heading}>
+        <h1>{isLogin ? copy.loginTitle : copy.registerTitle}</h1>
+        <button
+          type="button"
+          className="paper-link text-start"
+          onClick={() => changeMode(isLogin ? "register" : "login")}
+          disabled={loading}
+        >
+          {isLogin ? copy.switchToRegister : copy.switchToLogin}
+        </button>
+      </div>
 
       <div className="flex flex-col gap-0.5">
         <label htmlFor={`${id}-email`} className="mb-0.5 font-semibold">
@@ -154,19 +162,13 @@ export const AuthForm = ({ locale }: { locale: Locale }) => {
         </p>
       </div>
 
-      <div className={`flex flex-col gap-1 ${styles.actions}`}>
-        <button type="submit" className="paper-button paper-button-primary" disabled={loading}>
-          <span aria-live="polite">{loading ? waiting : action}</span>
-        </button>
-        <button
-          type="button"
-          className="paper-link justify-center text-center"
-          onClick={() => changeMode(isLogin ? "register" : "login")}
-          disabled={loading}
-        >
-          {isLogin ? copy.switchToRegister : copy.switchToLogin}
-        </button>
-      </div>
+      <button
+        type="submit"
+        className={`paper-button paper-button-primary ${styles.submit}`}
+        disabled={loading}
+      >
+        <span aria-live="polite">{loading ? waiting : action}</span>
+      </button>
       <p className={styles.formError}>
         {errors.root?.server && <span role="alert">{errors.root.server.message}</span>}
       </p>

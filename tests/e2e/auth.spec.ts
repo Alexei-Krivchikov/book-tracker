@@ -8,7 +8,7 @@ for (const copy of [
     passwordLabel: "Пароль",
     signIn: "Войти",
     register: "Зарегистрироваться",
-    switchMode: "Нет аккаунта? Зарегистрироваться",
+    switchMode: "Создать аккаунт",
     waiting: "Входим…",
     invalidEmail: "Некорректный email",
     credentialsError: "Неверный email или пароль",
@@ -19,7 +19,7 @@ for (const copy of [
     passwordLabel: "Password",
     signIn: "Sign in",
     register: "Create account",
-    switchMode: "No account? Create account",
+    switchMode: "Create an account",
     waiting: "Signing in…",
     invalidEmail: "Enter a valid email address",
     credentialsError: "Incorrect email or password",
@@ -180,7 +180,7 @@ test("switching auth mode or language keeps the email and clears the password an
   await expect(form.getByRole("alert")).toHaveText("Минимум 6 символов");
 
   await page
-    .getByRole("button", { name: "Нет аккаунта? Зарегистрироваться" })
+    .getByRole("button", { name: "Создать аккаунт" })
     .click();
   await expect(page.getByLabel("Пароль")).toBeEmpty();
   await expect(form.getByRole("alert")).toHaveCount(0);

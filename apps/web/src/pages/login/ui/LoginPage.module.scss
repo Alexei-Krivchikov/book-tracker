@@ -1,0 +1,110 @@
+.spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  max-inline-size: 900px;
+  margin-inline: auto;
+  padding: clamp(24px, 6vw, 58px) clamp(22px, 6vw, 58px);
+}
+
+.library {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding-inline-end: clamp(24px, 5vw, 54px);
+}
+
+.library h2 {
+  max-inline-size: 300px;
+  font: 700 clamp(35px, 5.6vw, 61px) / 0.98 var(--paper-display);
+  letter-spacing: -0.045em;
+}
+
+.library p {
+  max-inline-size: 28ch;
+  margin-block-start: 14px;
+  color: var(--paper-muted);
+}
+
+.shelf {
+  display: flex;
+  align-items: end;
+  gap: 6px;
+  inline-size: min(245px, 100%);
+  margin-block: 27px 8px;
+  padding-inline-start: 3px;
+  border-block-end: 1px solid var(--paper-input-edge);
+}
+
+.shelf span {
+  flex: 0 1 var(--spine-width, 36px);
+  block-size: var(--spine-height, 56px);
+  border: 1px solid var(--paper-input-edge);
+  border-block-end: 0;
+  border-radius: 4px 4px 0 0;
+  background: color-mix(in srgb, var(--spine-ink, var(--paper-reading)) 23%, var(--paper-surface));
+}
+
+.shelf span::after {
+  content: "";
+  display: block;
+  block-size: 5px;
+  margin: 9px 5px 0;
+  border-block: 1px solid var(--paper-line);
+}
+
+.shelf span:nth-child(2) {
+  --spine-width: 26px;
+  --spine-height: 72px;
+  --spine-ink: var(--paper-accent);
+}
+
+.shelf span:nth-child(3) {
+  --spine-width: 42px;
+  --spine-height: 63px;
+  --spine-ink: var(--paper-gold);
+}
+
+.shelf span:nth-child(4) {
+  --spine-width: 21px;
+  --spine-height: 50px;
+  --spine-ink: var(--paper-success);
+}
+
+.shelf span:nth-child(5) {
+  --spine-width: 26px;
+  --spine-height: 66px;
+  margin-inline-start: 3px;
+  transform: rotate(-12deg);
+  transform-origin: left bottom;
+}
+
+.auth {
+  padding-inline-start: clamp(22px, 5vw, 48px);
+  border-inline-start: 1px solid var(--paper-line);
+}
+
+.auth .mobileDemo {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .spread {
+    display: block;
+    max-inline-size: 420px;
+    padding: 23px 0 16px;
+  }
+
+  .library {
+    display: none;
+  }
+
+  .auth {
+    padding: 0;
+    border: 0;
+  }
+
+  .auth .mobileDemo {
+    display: inline-flex;
+  }
+}
