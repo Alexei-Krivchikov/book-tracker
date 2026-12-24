@@ -34,7 +34,7 @@ export default defineConfig({
           name: "Web",
           command: "npm run dev -- --hostname 127.0.0.1 --port 4310",
           cwd: "./apps/web",
-          url: `${webUrl}/login`,
+          url: `${webUrl}/ru/login`,
           reuseExistingServer: false,
           env: {
             NEXT_PUBLIC_API_URL: apiUrl,

@@ -15,7 +15,7 @@ export default defineConfig({
   webServer: {
     command: "npm run dev -- --hostname 127.0.0.1 --port 4313",
     cwd: "./apps/web",
-    url: webUrl + "/login",
+    url: webUrl + "/ru/login",
     env: {
       AUTH_URL: webUrl,
       AUTH_SECRET: "public-showcase-test-only",

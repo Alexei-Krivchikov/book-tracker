@@ -4,6 +4,7 @@ import type { JWT } from "next-auth/jwt";
 import { readApiError } from "@shared/api/api-error";
 import type { paths } from "@shared/api/openapi.generated";
 import { API_URL } from "@shared/config/api";
+import { defaultLocale, localizedPath } from "@shared/config/locale";
 import { signInApiCode } from "./sign-in-error";
 
 type Login = paths["/auth/login"]["post"];
@@ -95,7 +96,7 @@ export const authConfig = {
   ],
 
   pages: {
-    signIn: "/login",
+    signIn: localizedPath(defaultLocale, "login"),
   },
 
   session: {
@@ -138,17 +139,6 @@ export const authConfig = {
       session.error = token.error;
 
       return session;
-    },
-
-    authorized({ auth, request }) {
-      const isLoggedIn = !!auth?.user;
-      const isPublicRoute = request.nextUrl.pathname.startsWith("/login");
-
-      if (isPublicRoute) {
-        return !isLoggedIn;
-      }
-
-      return isLoggedIn;
     },
   },
 } satisfies NextAuthConfig;

@@ -10,26 +10,36 @@ export const localeHeader = "x-book-tracker-locale";
 
 const showcaseSections = ["home", "demo", "login"] as const;
 export type ShowcaseSection = (typeof showcaseSections)[number];
+const protectedSections = ["books", "library"] as const;
+type ProtectedSection = (typeof protectedSections)[number];
+type LocalizedSection = ShowcaseSection | ProtectedSection;
+const localizedSections = [...showcaseSections, ...protectedSections];
 
 const sectionPaths = {
   home: "",
   demo: "/demo",
   login: "/login",
-} satisfies Record<ShowcaseSection, string>;
+  books: "/books",
+  library: "/library",
+} satisfies Record<LocalizedSection, string>;
 
 export function isLocale(value: string | null | undefined): value is Locale {
   return locales.some((locale) => locale === value);
 }
 
-export function showcasePath(locale: Locale, section: ShowcaseSection) {
+export function localizedPath(locale: Locale, section: LocalizedSection) {
   return `/${locale}${sectionPaths[section]}`;
 }
 
-export function getShowcaseRoute(pathname: string) {
+export function isProtectedSection(section: LocalizedSection): section is ProtectedSection {
+  return protectedSections.some((value) => value === section);
+}
+
+export function getLocalizedRoute(pathname: string) {
   const path = pathname.replace(/\/$/, "");
   const [, locale] = path.split("/");
   if (!isLocale(locale)) return undefined;
 
-  const section = showcaseSections.find((value) => showcasePath(locale, value) === path);
+  const section = localizedSections.find((value) => localizedPath(locale, value) === path);
   return section === undefined ? undefined : { locale, section };
 }

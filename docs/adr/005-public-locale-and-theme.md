@@ -13,10 +13,31 @@ their owning module.
 
 Temporarily redirect `/` to `/ru` regardless of browser language. Use the URL
 for language links and localized metadata. The public landing and demo bypass
-authentication. The showcase sign-in links open a temporary localized notice
-with a link back to the demo shelf in the same locale. The working sign-in form
-stays at `/login`. Form styling, translation and authenticated routing are
-tracked in #8.
+authentication.
+
+## Localized sign-in and registration (#8)
+
+- `/{locale}/login` serves both sign-in and registration. Changing language keeps
+  the email and mode for the current visit. Changing mode keeps the email. Both
+  actions clear the password and errors, and keep the selected theme.
+- While a submission is pending, show localized progress and prevent duplicate
+  submission, mode changes, and language changes from the sign-in header.
+  Preserve input after a failed submission. If
+  registration succeeds and automatic sign-in fails, return to sign-in with
+  the email, a clear password field, and a localized explanation.
+- Submit credentials through the Auth.js server action and return only the
+  result needed by the form. This keeps errors inside the localized flow
+  when the browser cannot load the Auth.js providers list.
+- Reserve space for field and submission errors from the first render so that
+  validation, pending requests, and failed requests leave controls in place.
+- An anonymous visit to `/{locale}/books` or `/{locale}/library` opens
+  `/{locale}/login`. A successful sign-in or registration, or an active session
+  visiting the sign-in page, opens `/{locale}/books`. Legacy paths resolve to
+  their Russian equivalents. The return destination for an expired session
+  belongs to the BFF change in ADR 007.
+- This step connects both localized private URLs to the existing search and
+  library screens and preserves the locale in their navigation. #9 owns
+  translation and restyling of the private screens and navigation.
 
 Read the validated theme cookie on the server and put the explicit choice on
 the root element before the first paint. With no valid cookie, CSS follows

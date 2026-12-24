@@ -23,6 +23,7 @@
   --paper-accent: light-dark(#b23c28, #ff987c);
   --paper-on-accent: light-dark(#fffdf8, #321a11);
   --paper-success: light-dark(#245c47, #92d5b3);
+  --paper-error: light-dark(#9e2619, #ffac97);
   --paper-reading: light-dark(#2c4f73, #a4caf6);
   --paper-gold: light-dark(#8a6416, #efc575);
   --paper-focus: light-dark(#1f5f9e, #9ad5ff);

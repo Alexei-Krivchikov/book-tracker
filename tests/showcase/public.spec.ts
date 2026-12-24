@@ -29,23 +29,23 @@ const test = base.extend({
 
 test.use({ locale: "en-US" });
 
-for (const { locale, signIn, placeholder, backToDemo, shelf } of [
+for (const { locale, signIn, title, email, openDemo } of [
   {
     locale: "ru",
     signIn: "Войти",
-    placeholder: "Вход в разработке",
-    backToDemo: "Вернуться к демо",
-    shelf: "Моя полка",
+    title: "Вход",
+    email: "Электронная почта",
+    openDemo: "Открыть демо без регистрации",
   },
   {
     locale: "en",
     signIn: "Sign in",
-    placeholder: "Sign-in is in development",
-    backToDemo: "Back to demo",
-    shelf: "My shelf",
+    title: "Sign in",
+    email: "Email",
+    openDemo: "Open demo without signing up",
   },
 ]) {
-  test(`public sign-in returns visitors to the ${locale} demo`, async ({ page }) => {
+  test(`the ${locale} landing and demo open the localized sign-in form`, async ({ page }) => {
     await page.goto(`/${locale}`);
 
     for (const entry of ["landing", "demo"]) {
@@ -53,16 +53,48 @@ for (const { locale, signIn, placeholder, backToDemo, shelf } of [
         await page.getByRole("link", { name: signIn, exact: true }).click();
         await expect(page).toHaveURL(new RegExp(`/${locale}/login$`));
         await expect(page.locator("html")).toHaveAttribute("lang", locale);
-        await expect(page.getByRole("heading", { name: placeholder, exact: true })).toBeVisible();
-        await expect(page.getByRole("textbox")).toHaveCount(0);
-
-        await page.getByRole("link", { name: backToDemo, exact: true }).click();
-        await expect(page).toHaveURL(new RegExp(`/${locale}/demo$`));
-        await expect(page.getByRole("heading", { name: shelf, exact: true })).toBeVisible();
+        await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+        await expect(page.getByRole("textbox", { name: email, exact: true })).toBeVisible();
+        if (entry === "landing") {
+          await page.getByRole("link", { name: "Book Tracker", exact: true }).click();
+          await page.getByRole("link", { name: openDemo, exact: true }).click();
+        }
       });
     }
   });
 }
+
+test("the sign-in spread keeps the demo accessible on desktop and phone", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/ru/login");
+  const main = page.getByRole("main");
+  const title = main.getByRole("heading", { name: "Вход", exact: true });
+  const context = main.getByRole("heading", { name: "Личная библиотека", exact: true });
+  const demo = main.getByRole("link", { name: "Открыть демо" });
+
+  await expect(context).toBeVisible();
+  await expect(demo).toHaveAttribute("href", "/ru/demo");
+  const [contextBounds, titleBounds] = await Promise.all([context.boundingBox(), title.boundingBox()]);
+  if (!contextBounds || !titleBounds) throw new Error("Missing sign-in spread");
+  expect(contextBounds.x + contextBounds.width).toBeLessThan(titleBounds.x);
+
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(context).toBeHidden();
+    await expect(title).toBeVisible();
+    await expect(demo).toBeVisible();
+    const [demoBounds, submitBounds] = await Promise.all([
+      demo.boundingBox(),
+      main.getByRole("button", { name: "Войти", exact: true }).boundingBox(),
+    ]);
+    if (!demoBounds || !submitBounds) throw new Error("Missing mobile actions");
+    expect(demoBounds.y).toBeGreaterThan(submitBounds.y + submitBounds.height);
+    expect(await page.locator("html").evaluate((root) => root.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+
+  await demo.click();
+  await expect(page).toHaveURL("/ru/demo");
+});
 
 test("the public root temporarily redirects an English browser to the Russian landing", async ({
   page,
