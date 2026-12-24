@@ -191,3 +191,23 @@ test("interactive controls show a pointer cursor", async ({ page, request }) => 
     "pointer",
   );
 });
+
+test("navigation labels stay centered in their tabs", async ({ page, request }) => {
+  await signInAsNewReader(page, request);
+
+  const centerOffset = (name: string) =>
+    page.getByRole("link", { name, exact: true }).evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element.querySelector("span > span")!);
+      const text = range.getBoundingClientRect();
+      const box = element.getBoundingClientRect();
+      return Math.abs(text.x + text.width / 2 - (box.x + box.width / 2));
+    });
+
+  expect(await centerOffset("Библиотека")).toBeLessThan(1);
+
+  await page.getByRole("link", { name: "EN", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Find books" })).toBeVisible();
+  expect(await centerOffset("Search")).toBeLessThan(1);
+  expect(await centerOffset("Library")).toBeLessThan(1);
+});
