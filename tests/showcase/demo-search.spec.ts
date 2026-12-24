@@ -355,7 +355,22 @@ test("the search clear control and all interactive elements use a pointer cursor
     );
   expect(notPointer).toEqual([]);
 
-  await clear.click();
+  const resting = await clear.boundingBox();
+  if (!resting) throw new Error("Missing clear control");
+  await page.mouse.move(
+    resting.x + resting.width / 2,
+    resting.y + resting.height / 2,
+  );
+  await page.mouse.down();
+  const pressed = await clear.boundingBox();
+  expect(Math.abs((pressed?.y ?? 0) - resting.y)).toBeLessThan(2);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth === window.innerWidth,
+    ),
+  ).toBe(true);
+  await page.mouse.up();
+
   await expect(
     page.getByRole("searchbox", { name: "Название или автор" }),
   ).toHaveValue("");
