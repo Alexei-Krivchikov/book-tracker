@@ -22,7 +22,7 @@ import { getShelf, getShelfMetrics, yearGoal, type ShelfFilter } from "./shelf";
 
 export const searchTiming = { debounce: 400, response: 300 } as const;
 
-export type DemoScreen = "shelf" | "search";
+export type DemoScreen = "shelf" | "search" | "stats";
 export type SearchStatus = "idle" | "loading" | "ready";
 
 type State = {
@@ -33,6 +33,7 @@ type State = {
   searchStatus: SearchStatus;
   addedIds: string[];
   justAddedId: string | null;
+  previewOpen: boolean;
 };
 
 type Action =
@@ -43,7 +44,8 @@ type Action =
   | { type: "SEARCH_COMPLETED"; ids: string[] }
   | { type: "SEARCH_CLEARED" }
   | { type: "SEARCH_INITIALIZED"; query: string; ids: string[] }
-  | { type: "ADD_BOOK"; id: string };
+  | { type: "ADD_BOOK"; id: string }
+  | { type: "TOGGLE_PREVIEW" };
 
 const initialState: State = {
   screen: "shelf",
@@ -53,12 +55,15 @@ const initialState: State = {
   searchStatus: "idle",
   addedIds: [],
   justAddedId: null,
+  previewOpen: false,
 };
 
 function reducer(state: State, action: Action): State {
   switch (action.type) {
     case "SHOW_SCREEN":
       return { ...state, screen: action.screen };
+    case "TOGGLE_PREVIEW":
+      return { ...state, previewOpen: !state.previewOpen };
     case "SELECT_FILTER":
       return { ...state, filter: action.filter };
     case "QUERY_CHANGED":
@@ -101,6 +106,8 @@ type ContextValue = {
   metrics: ReturnType<typeof getShelfMetrics>;
   goal: typeof yearGoal;
   justAddedId: string | null;
+  previewOpen: boolean;
+  togglePreview: () => void;
   query: string;
   queryChanged: (query: string) => void;
   submitSearch: (query: string) => void;
@@ -198,6 +205,8 @@ export function DemoShelfProvider({ children }: { children: ReactNode }) {
     metrics: getShelfMetrics(addedBooks),
     goal: yearGoal,
     justAddedId: state.justAddedId,
+    previewOpen: state.previewOpen,
+    togglePreview: () => dispatch({ type: "TOGGLE_PREVIEW" }),
     query: state.query ?? "",
     queryChanged,
     submitSearch,

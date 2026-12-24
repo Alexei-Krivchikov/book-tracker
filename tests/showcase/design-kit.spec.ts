@@ -6,6 +6,7 @@ import {
   bookMessages,
   searchMessages,
   shelfMessages,
+  statsMessages,
 } from "../../apps/web/src/modules/demo/copy";
 
 const roles = [
@@ -24,11 +25,18 @@ const roles = [
   ["input-edge", "surface", 3],
 ] as const;
 
-function dictionaryShape(value: Record<string, unknown>, prefix = ""): string[] {
+function dictionaryShape(
+  value: Record<string, unknown>,
+  prefix = "",
+): string[] {
   return Object.entries(value)
     .flatMap(([key, entry]) => {
       const path = prefix + key;
-      if (typeof entry === "object" && entry !== null && !Array.isArray(entry)) {
+      if (
+        typeof entry === "object" &&
+        entry !== null &&
+        !Array.isArray(entry)
+      ) {
         return dictionaryShape(entry as Record<string, unknown>, path + ".");
       }
       return [path];
@@ -41,7 +49,9 @@ function luminance(color: string) {
   if (!values || values.length !== 3) throw new Error(`Expected RGB: ${color}`);
   const [red, green, blue] = values.map((value) => {
     const channel = value / 255;
-    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    return channel <= 0.04045
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4;
   });
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
@@ -53,6 +63,7 @@ test("Russian and English dictionaries expose the same keys", () => {
     shelfMessages,
     bookMessages,
     searchMessages,
+    statsMessages,
   ]) {
     expect(dictionaryShape(en)).toEqual(dictionaryShape(ru));
   }
@@ -62,7 +73,9 @@ test("the design kit demonstrates the shared palette and readable controls in bo
   page,
 }) => {
   await page.goto("/design-kit");
-  await expect(page.getByRole("heading", { name: "Book Tracker design kit" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Book Tracker design kit" }),
+  ).toBeVisible();
 
   for (const theme of ["Light", "Dark"]) {
     const panel = page.getByRole("region", { name: theme });
@@ -83,9 +96,10 @@ test("the design kit demonstrates the shared palette and readable controls in bo
     );
 
     for (const [foreground, background, minimum] of roles) {
-      const values = [luminance(palette[foreground]), luminance(palette[background])].sort(
-        (a, b) => b - a,
-      );
+      const values = [
+        luminance(palette[foreground]),
+        luminance(palette[background]),
+      ].sort((a, b) => b - a);
       expect(
         (values[0] + 0.05) / (values[1] + 0.05),
         `${theme}: ${foreground} against ${background}`,
@@ -95,18 +109,28 @@ test("the design kit demonstrates the shared palette and readable controls in bo
     const primary = panel.getByRole("button", { name: "Primary action" });
     await expect(primary).toHaveCSS("background-color", palette.accent);
     await expect(primary).toHaveCSS("color", palette["on-accent"]);
-    await expect(panel.getByRole("searchbox", { name: "Book search" })).toHaveCSS(
-      "border-top-color",
-      palette["input-edge"],
+    await expect(
+      panel.getByRole("searchbox", { name: "Book search" }),
+    ).toHaveCSS("border-top-color", palette["input-edge"]);
+    await expect(panel.getByRole("article")).toHaveCSS(
+      "background-color",
+      palette.surface,
     );
-    await expect(panel.getByRole("article")).toHaveCSS("background-color", palette.surface);
-    await expect(panel.getByRole("img", { name: /Rated/ })).toHaveCSS("color", palette.gold);
-    await expect(panel.getByRole("progressbar")).toHaveCSS("background-color", palette.line);
-    await expect(panel.getByText("Book saved.")).toHaveCSS("color", palette.success);
-    await expect(panel.getByRole("link", { name: "View sample shelf" })).toHaveCSS(
+    await expect(panel.getByRole("img", { name: /Rated/ })).toHaveCSS(
       "color",
-      palette.accent,
+      palette.gold,
     );
+    await expect(panel.getByRole("progressbar")).toHaveCSS(
+      "background-color",
+      palette.line,
+    );
+    await expect(panel.getByText("Book saved.")).toHaveCSS(
+      "color",
+      palette.success,
+    );
+    await expect(
+      panel.getByRole("link", { name: "View sample shelf" }),
+    ).toHaveCSS("color", palette.accent);
   }
 
   const covers = page.getByTestId("book-cover");
@@ -117,7 +141,9 @@ test("the design kit demonstrates the shared palette and readable controls in bo
   expect(coverColors[0]).toBe(coverColors[1]);
 });
 
-test("design kit controls consume custom properties instead of fixed colors", async ({ page }) => {
+test("design kit controls consume custom properties instead of fixed colors", async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/design-kit");
   const panel = page.getByRole("region", { name: "Light" });
@@ -134,19 +160,29 @@ test("design kit controls consume custom properties instead of fixed colors", as
   });
 
   await expect(primary).toHaveCSS("background-color", "rgb(80, 29, 61)");
-  await expect(panel.getByRole("button", { name: "Read", exact: true })).toHaveCSS(
-    "background-color",
-    "rgb(80, 29, 61)",
-  );
-  await expect(panel.getByRole("link", { name: "View sample shelf" })).toHaveCSS(
-    "color",
-    "rgb(80, 29, 61)",
-  );
+  await expect(
+    panel.getByRole("button", { name: "Read", exact: true }),
+  ).toHaveCSS("background-color", "rgb(80, 29, 61)");
+  await expect(
+    panel.getByRole("link", { name: "View sample shelf" }),
+  ).toHaveCSS("color", "rgb(80, 29, 61)");
   await expect(field).toHaveCSS("border-top-color", "rgb(94, 97, 121)");
-  await expect(panel.getByRole("article")).toHaveCSS("background-color", "rgb(233, 239, 242)");
-  await expect(panel.getByRole("img", { name: /Rated/ })).toHaveCSS("color", "rgb(71, 59, 85)");
-  await expect(panel.getByRole("progressbar")).toHaveCSS("background-color", "rgb(88, 85, 100)");
-  await expect(panel.getByText("Book saved.")).toHaveCSS("color", "rgb(30, 67, 55)");
+  await expect(panel.getByRole("article")).toHaveCSS(
+    "background-color",
+    "rgb(233, 239, 242)",
+  );
+  await expect(panel.getByRole("img", { name: /Rated/ })).toHaveCSS(
+    "color",
+    "rgb(71, 59, 85)",
+  );
+  await expect(panel.getByRole("progressbar")).toHaveCSS(
+    "background-color",
+    "rgb(88, 85, 100)",
+  );
+  await expect(panel.getByText("Book saved.")).toHaveCSS(
+    "color",
+    "rgb(30, 67, 55)",
+  );
   await page.keyboard.press("Tab");
   await expect(primary).toBeFocused();
   await expect(primary).toHaveCSS("outline-color", "rgb(54, 74, 112)");
@@ -156,9 +192,31 @@ test("translated shelf messages use the expected parameters", () => {
   for (const locale of ["ru", "en"] as const) {
     const names = (template: string) =>
       [...template.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
-    expect(names(shelfMessages[locale].visibleBooks)).toEqual(["total", "visible"]);
+    expect(names(shelfMessages[locale].visibleBooks)).toEqual([
+      "total",
+      "visible",
+    ]);
     expect(names(bookMessages[locale].rating)).toEqual(["rating"]);
-    expect(names(bookMessages[locale].readingProgress)).toEqual(["percent", "read", "total"]);
+    expect(names(bookMessages[locale].readingProgress)).toEqual([
+      "percent",
+      "read",
+      "total",
+    ]);
     expect(names(searchMessages[locale].found)).toEqual(["count"]);
+    expect(names(statsMessages[locale].goalProgress)).toEqual([
+      "read",
+      "target",
+    ]);
+    expect(names(statsMessages[locale].goalRemaining)).toEqual(["left"]);
+    expect(names(statsMessages[locale].rating)).toEqual(["rating"]);
+    expect(names(statsMessages[locale].monthItem)).toEqual(["count", "month"]);
+    expect(names(statsMessages[locale].monthlySummary)).toEqual([
+      "details",
+      "total",
+    ]);
+    expect(names(statsMessages[locale].cardGoalValue)).toEqual([
+      "read",
+      "target",
+    ]);
   }
 });
