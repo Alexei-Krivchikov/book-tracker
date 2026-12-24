@@ -11,6 +11,11 @@
   min-block-size: 1lh;
 }
 
+.fieldError > span {
+  position: relative;
+  inset-block-start: 2px;
+}
+
 .formError {
   min-block-size: 3lh;
 }
