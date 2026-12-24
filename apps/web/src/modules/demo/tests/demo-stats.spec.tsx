@@ -4,8 +4,15 @@ import { afterEach, expect, test } from "vitest";
 import { DemoStats } from "@modules/demo";
 import { DemoShelfProvider, useDemoShelf } from "@modules/demo/client";
 import { findBook } from "../model/sample-books";
-import { favoriteBookId, monthKeys, monthlyBooks, yearSummary } from "../model/stats";
 import { yearGoal } from "../model/shelf";
+import {
+  favoriteBookId,
+  genreCounts,
+  genreKeys,
+  monthKeys,
+  monthlyBooks,
+  yearSummary,
+} from "../model/stats";
 import { statsMessages } from "../model/stats-messages";
 
 afterEach(cleanup);
@@ -17,10 +24,13 @@ test("stats fixtures describe a full sample reading year", () => {
   expect(yearGoal).toEqual({ read: 12, target: 20 });
   expect(Object.keys(statsMessages.ru.months)).toEqual(Object.keys(statsMessages.en.months));
   expect(Object.keys(statsMessages.en.months)).toEqual([...monthKeys]);
+  expect(Object.keys(statsMessages.en.genres)).toEqual(Object.keys(statsMessages.ru.genres));
+  expect(Object.keys(statsMessages.en.genres)).toEqual([...genreKeys]);
+  expect(genreCounts.scifi).toBe(5);
   expect(findBook(favoriteBookId)?.rating).toBe(5);
 });
 
-test("the year card preview opens and closes and resets with a new provider", () => {
+test("the year preview opens and closes and resets with a new provider", () => {
   const { result, unmount } = renderHook(useDemoShelf, { wrapper: DemoShelfProvider });
 
   act(() => result.current.showScreen("stats"));
@@ -41,32 +51,37 @@ test("the year card preview opens and closes and resets with a new provider", ()
   expect(next.result.current.screen).toBe("shelf");
 });
 
-test("the statistics screen renders the goal, best book, months and toggles the year card", () => {
+test("the statistics screen renders the prototype cards and toggles the year preview", () => {
   render(
     <DemoShelfProvider>
       <DemoStats locale="ru" />
     </DemoShelfProvider>,
   );
 
-  expect(screen.getByRole("heading", { name: "Статистика чтения" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Мой 2026 год в книгах" })).toBeTruthy();
+  expect(screen.getByText("Цель года · 60%")).toBeTruthy();
   expect(screen.getByText("12 из 20 книг")).toBeTruthy();
-  expect(screen.getByText("Осталось до цели: 8")).toBeTruthy();
-  expect(screen.getByText("Мастер и Маргарита")).toBeTruthy();
-  expect(screen.getAllByTestId("month-bar")).toHaveLength(12);
-  expect(screen.getByText("Янв")).toBeTruthy();
-  expect(screen.getByText("Дек")).toBeTruthy();
+  expect(screen.getByText("Осталось 8 книг · 22 дня до конца года")).toBeTruthy();
+  expect(screen.getAllByText("Мастер и Маргарита").length).toBeGreaterThan(0);
+  const bars = screen.getAllByTestId("month-bar");
+  expect(bars).toHaveLength(12);
+  expect(bars[0].textContent).toContain("Янв");
+  expect(bars[11].textContent).toContain("Дек");
+  expect(screen.getByText("Фантастика")).toBeTruthy();
+  expect(screen.getAllByTestId("stats-track-fill")).toHaveLength(5);
 
   const toggle = screen.getByRole("button", { name: "Показать карточку года" });
-  expect(toggle.getAttribute("aria-expanded")).toBe("false");
   expect(screen.queryByTestId("year-card")).toBeNull();
 
   fireEvent.click(toggle);
 
   expect(screen.getByTestId("year-card")).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "Мой читательский год — 2026" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Скрыть карточку года" })).toBeTruthy();
-  expect(screen.getByText("12 из 20")).toBeTruthy();
+  expect(screen.getByText("BOOK TRACKER")).toBeTruthy();
+  expect(screen.getByText("Средняя оценка 4,3 · Фантастика")).toBeTruthy();
+  expect(screen.getByText("Только превью")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "К статистике" })).toBeTruthy();
 
-  fireEvent.click(screen.getByRole("button", { name: "Скрыть карточку года" }));
+  fireEvent.click(screen.getByRole("button", { name: "К статистике" }));
   expect(screen.queryByTestId("year-card")).toBeNull();
+  expect(screen.getByText("Цель года · 60%")).toBeTruthy();
 });

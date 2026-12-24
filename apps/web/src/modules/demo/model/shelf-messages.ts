@@ -3,31 +3,35 @@ import type { Locale } from "@shared/config/locale";
 const ru = {
   sample: "Демо · образцовые данные",
   shelf: "Моя полка",
-  shelfIntro: "Посмотрите, как устроена библиотека, и отфильтруйте книги по статусу.",
   filterLabel: "Фильтр полки",
   all: "Все",
   metrics: {
-    onShelf: "На полке",
-    readThisYear: "Прочитано в 2026",
-    pagesRead: "Страниц прочитано",
-    averageRating: "Средняя оценка",
+    onShelf: "на полке",
+    readThisYear: "прочитано в 2026",
+    pagesRead: "страниц прочитано",
+    averageRating: "средняя оценка",
   },
-  visibleBooks: "{visible} из {total} книг",
+  sublinePrefix: "12 прочитано · 2 читаю · ",
+  plannedWord: " в планах",
+  notice: "✓ «Дюна: Мессия» добавлена в планы",
+  footer: "Показано {visible} из {total} · {status}",
 };
 
 const en: typeof ru = {
   sample: "Demo · sample data",
   shelf: "My shelf",
-  shelfIntro: "Explore a sample library and filter books by reading status.",
   filterLabel: "Shelf filter",
   all: "All",
   metrics: {
-    onShelf: "On the shelf",
-    readThisYear: "Read in 2026",
-    pagesRead: "Pages read",
-    averageRating: "Average rating",
+    onShelf: "on the shelf",
+    readThisYear: "read in 2026",
+    pagesRead: "pages read",
+    averageRating: "average rating",
   },
-  visibleBooks: "{visible} of {total} books",
+  sublinePrefix: "12 read · 2 reading · ",
+  plannedWord: " to read",
+  notice: "✓ Added Dune Messiah to “Want to read”",
+  footer: "Showing {visible} of {total} · {status}",
 };
 
 export const shelfMessages = { ru, en } satisfies Record<Locale, typeof ru>;

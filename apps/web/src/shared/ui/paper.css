@@ -31,6 +31,10 @@
 .paper-button:hover {
   border-color: var(--paper-accent);
 }
+.paper-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
 .paper-button-primary,
 .paper-filter[aria-pressed="true"] {
   border-color: var(--paper-accent);

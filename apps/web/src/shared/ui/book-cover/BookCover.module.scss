@@ -1,0 +1,42 @@
+.cover {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: 3px 7px 7px 3px;
+  overflow: hidden;
+  box-shadow:
+    1px 2px var(--paper-surface),
+    2px 3px #8a7967,
+    3px 7px 11px #160e0629;
+}
+
+.image {
+  background: var(--paper-bg);
+}
+
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  background: linear-gradient(155deg, #67784a, #3f4e2d 55%, #1d2614);
+  color: #fff2cf;
+}
+
+.placeholder::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 7px;
+  background: rgb(0 0 0 / 0.26);
+  content: "";
+}
+
+.noCover {
+  max-width: 100%;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+}

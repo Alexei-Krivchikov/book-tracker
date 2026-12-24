@@ -1,0 +1,78 @@
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  margin: 10px 0 0;
+  font: bold 1.18rem/1.2 var(--paper-display);
+  overflow-wrap: anywhere;
+}
+
+.author {
+  margin: 0;
+  color: var(--paper-muted);
+  font-size: 0.83rem;
+}
+
+.description {
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--paper-muted);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.label {
+  color: var(--paper-muted);
+  font-size: 0.75rem;
+}
+
+.stars {
+  display: flex;
+}
+
+.saving {
+  margin: 0;
+  color: var(--paper-muted);
+  font-size: 0.8rem;
+}
+
+.errorRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.errorText {
+  margin: 0;
+  color: var(--paper-error);
+  font-size: 0.83rem;
+}

@@ -11,5 +11,5 @@ export function DemoShelfCoverPreview({ locale }: { locale: Locale }) {
 }
 
 export function DemoShelfSampleCard({ locale }: { locale: Locale }) {
-  return <SampleBookCard book={sampleBooks[0]} locale={locale} />;
+  return <SampleBookCard book={sampleBooks[0]} locale={locale} framed />;
 }

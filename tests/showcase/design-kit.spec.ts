@@ -192,7 +192,8 @@ test("translated shelf messages use the expected parameters", () => {
   for (const locale of ["ru", "en"] as const) {
     const names = (template: string) =>
       [...template.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
-    expect(names(shelfMessages[locale].visibleBooks)).toEqual([
+    expect(names(shelfMessages[locale].footer)).toEqual([
+      "status",
       "total",
       "visible",
     ]);
@@ -202,21 +203,9 @@ test("translated shelf messages use the expected parameters", () => {
       "read",
       "total",
     ]);
-    expect(names(searchMessages[locale].found)).toEqual(["count"]);
-    expect(names(statsMessages[locale].goalProgress)).toEqual([
-      "read",
-      "target",
-    ]);
-    expect(names(statsMessages[locale].goalRemaining)).toEqual(["left"]);
-    expect(names(statsMessages[locale].rating)).toEqual(["rating"]);
-    expect(names(statsMessages[locale].monthItem)).toEqual(["count", "month"]);
-    expect(names(statsMessages[locale].monthlySummary)).toEqual([
-      "details",
-      "total",
-    ]);
-    expect(names(statsMessages[locale].cardGoalValue)).toEqual([
-      "read",
-      "target",
-    ]);
+    expect(names(searchMessages[locale].results)).toEqual(["count"]);
+    expect(Object.keys(statsMessages[locale].months)).toEqual(
+      Object.keys(statsMessages.en.months),
+    );
   }
 });

@@ -1,0 +1,74 @@
+.card {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  grid-template-areas:
+    "cover body"
+    "footer footer";
+  gap: 10px 12px;
+  align-items: start;
+  min-width: 0;
+  padding: 0;
+}
+
+.cover {
+  grid-area: cover;
+  min-width: 0;
+}
+
+.body {
+  grid-area: body;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.footer {
+  grid-area: footer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.footerInside .body {
+  gap: 6px;
+}
+
+@media (min-width: 640px) {
+  .card {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "cover"
+      "body"
+      "footer";
+    gap: 8px;
+  }
+}
+
+.footerInside {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.footerInside .cover {
+  width: 28%;
+  flex: none;
+}
+
+.footerInside .body {
+  flex: 1;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .cover {
+    transition:
+      transform 0.26s ease-out,
+      box-shadow 0.26s;
+  }
+
+  .card:hover .cover {
+    transform: translateY(-5px) rotate(-1deg);
+  }
+}

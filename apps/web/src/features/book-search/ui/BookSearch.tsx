@@ -2,14 +2,13 @@
 
 import { errorMessage, retryMessage } from "@shared/api/error-messages";
 import { defaultLocale, otherLocale, type Locale } from "@shared/config/locale";
-import { Button } from "@shared/ui/button";
-import { Input } from "@shared/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { BookCard } from "@shared/ui/book-card/BookCard";
+import { BookCover } from "@shared/ui/book-cover/BookCover";
 import { StableText } from "@shared/ui/stable-text/StableText";
-import Image from "next/image";
 import { AddToLibraryButton } from "@features/book-search/ui/AddToLibraryButton";
 import { useSearchDraft } from "../model/SearchDraftProvider";
 import { bookSearchMessages } from "../model/messages";
+import styles from "./BookSearch.module.scss";
 
 export const BookSearch = ({ locale = defaultLocale }: { locale?: Locale }) => {
   const { query, setQuery, submittedQuery, setSubmittedQuery, search } = useSearchDraft();
@@ -25,6 +24,7 @@ export const BookSearch = ({ locale = defaultLocale }: { locale?: Locale }) => {
   const isSuccessful = hasSubmittedQuery && !isSearching && !error && isSuccess;
   const showEmpty = isSuccessful && books.length === 0;
   const showResults = isSuccessful && books.length > 0;
+  const buttonLabels = [copy.find, copy.searching, alternate.find, alternate.searching];
 
   const handleSearch = () => {
     if (!query.trim() || isSearching) return;
@@ -43,25 +43,30 @@ export const BookSearch = ({ locale = defaultLocale }: { locale?: Locale }) => {
   };
 
   return (
-    <div className="flex w-full flex-col gap-5">
+    <div className={styles.search}>
       <form
-        className="flex items-start gap-2"
+        className={styles.form}
         onSubmit={(event) => {
           event.preventDefault();
           handleSearch();
         }}
       >
-        <Input
-          className="min-h-11 min-w-0 bg-card text-base"
+        <input
+          className={`paper-field ${styles.input}`}
           aria-label={copy.field}
           placeholder={copy.placeholder}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
 
-        <Button type="submit" className="min-h-11 min-w-28" disabled={isSearching}>
-          {isSearching ? copy.searching : copy.find}
-        </Button>
+        <button
+          type="submit"
+          className={`paper-button paper-button-primary ${styles.submit}`}
+          disabled={isSearching}
+        >
+          {isSearching && <span className={styles.spinner} aria-hidden="true" />}
+          <StableText text={isSearching ? copy.searching : copy.find} alternatives={buttonLabels} />
+        </button>
       </form>
 
       <span className="sr-only" role="status">
@@ -69,77 +74,58 @@ export const BookSearch = ({ locale = defaultLocale }: { locale?: Locale }) => {
       </span>
 
       {isFailure && (
-        <div className="flex flex-col items-start gap-2">
-          <div role="alert" className="text-sm text-(--paper-error)">
+        <div className={`${styles.error} paper-panel`}>
+          <p role="alert" className={styles.errorText}>
             <StableText
               text={errorMessage(error, locale)}
               alternatives={[errorMessage(error, alternateLocale)]}
             />
-          </div>
-          <Button variant="outline" className="min-h-11" onClick={handleRetry}>
+          </p>
+          <button type="button" className="paper-button" onClick={handleRetry}>
             <StableText
               text={retryMessage(locale)}
               alternatives={[retryMessage(alternateLocale)]}
             />
-          </Button>
+          </button>
         </div>
       )}
 
       {showEmpty && (
-        <p role="status" className="text-sm text-muted-foreground">
+        <p role="status" className={`${styles.empty} paper-panel`}>
           <StableText text={copy.empty} alternatives={[alternate.empty]} />
         </p>
       )}
 
       {showResults && (
-        <div className="grid gap-4">
+        <div className={styles.results} data-testid="search-results">
           {books.map((book) => (
-            <Card key={book.externalId} className="overflow-hidden">
-              <div className="flex gap-4 p-4">
-                {book.cover ? (
-                  <div className="relative aspect-[2/3] w-14 shrink-0 overflow-hidden rounded-md border sm:w-24">
-                    <Image
-                      src={book.cover}
-                      alt=""
-                      fill
-                      className="object-cover"
-                      sizes="(min-width: 640px) 96px, 56px"
-                    />
-                  </div>
-                ) : (
-                  <div className="flex aspect-[2/3] w-14 shrink-0 items-center justify-center rounded-md border bg-muted px-1 text-center text-xs text-muted-foreground sm:w-24">
-                    {copy.noCover}
-                  </div>
-                )}
-
-                <div className="flex flex-1 flex-col min-w-0">
-                  <CardHeader className="p-0">
-                    <CardTitle className="break-words font-(family-name:--paper-display) text-lg leading-tight">
-                      {book.title}
-                    </CardTitle>
-                  </CardHeader>
-
-                  <CardContent className="p-0 pt-3 flex flex-col gap-3">
-                    {book.authors.length > 0 && (
-                      <div className="text-sm text-muted-foreground">
-                        <StableText
-                          text={`${copy.author}: ${book.authors.join(", ")}`}
-                          alternatives={[`${alternate.author}: ${book.authors.join(", ")}`]}
-                        />
-                      </div>
-                    )}
-
-                    {book.description && (
-                      <div className="text-sm text-muted-foreground line-clamp-4">
-                        {book.description}
-                      </div>
-                    )}
-
-                    <AddToLibraryButton book={book} locale={locale} />
-                  </CardContent>
-                </div>
-              </div>
-            </Card>
+            <BookCard
+              key={book.externalId}
+              testId="search-result-card"
+              bookId={book.externalId}
+              footerInside
+              className={styles.resultCard}
+              cover={
+                <BookCover
+                  cover={book.cover}
+                  placeholder={copy.noCover}
+                  placeholderAlternate={alternate.noCover}
+                  sizes="(min-width: 640px) 260px, 92px"
+                />
+              }
+              footer={<AddToLibraryButton book={book} locale={locale} />}
+            >
+              <h2 className={styles.title}>{book.title}</h2>
+              {book.authors.length > 0 && (
+                <p className={styles.author}>
+                  <StableText
+                    text={`${copy.author}: ${book.authors.join(", ")}`}
+                    alternatives={[`${alternate.author}: ${book.authors.join(", ")}`]}
+                  />
+                </p>
+              )}
+              {book.description && <p className={styles.description}>{book.description}</p>}
+            </BookCard>
           ))}
         </div>
       )}
