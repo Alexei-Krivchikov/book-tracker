@@ -1,21 +1,10 @@
 .header {
-  position: relative;
   border-block-end: 1px solid var(--paper-line);
   background: var(--paper-surface);
   color: var(--paper-text);
   transition:
     background-color var(--paper-motion),
     color var(--paper-motion);
-}
-
-.header::after {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 100%;
-  width: calc(100vw - 100%);
-  border-bottom: 1px solid var(--paper-line);
-  background: var(--paper-surface);
-  pointer-events: none;
 }
 
 .inner,

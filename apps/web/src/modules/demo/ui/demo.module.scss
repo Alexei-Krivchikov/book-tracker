@@ -6,22 +6,17 @@
   font: 15px/1.45 var(--paper-body);
 }
 
+.page :focus-visible {
+  outline: 3px solid var(--paper-focus);
+  outline-offset: 3px;
+}
+
 .header {
   position: sticky;
   top: 0;
   z-index: 2;
   background: var(--paper-surface);
   border-bottom: 1px solid var(--paper-line);
-}
-
-.header::after {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 100%;
-  width: calc(100vw - 100%);
-  border-bottom: 1px solid var(--paper-line);
-  background: var(--paper-surface);
-  pointer-events: none;
 }
 
 .wrap {
@@ -490,7 +485,7 @@
 
 .clearButton {
   position: absolute;
-  top: 50%;
+  top: 5px;
   right: 5px;
   display: grid;
   place-items: center;
@@ -502,7 +497,6 @@
   background: transparent;
   color: var(--paper-muted);
   cursor: pointer;
-  transform: translateY(-50%);
 }
 
 .clearButton:hover {
