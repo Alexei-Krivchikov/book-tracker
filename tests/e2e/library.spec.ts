@@ -36,6 +36,37 @@ test("a saved book keeps its status and rating after reload", async ({
   await expect(fifthStar.locator("svg")).toHaveCSS("fill", "none");
 });
 
+test("search reflects a book added to and removed from the library", async ({
+  page,
+  request,
+}) => {
+  await signInAsNewReader(page, request);
+  const findSolaris = async () => {
+    await page.getByPlaceholder("Введите название книги...").fill("Солярис");
+    await page.getByRole("button", { name: "Найти", exact: true }).click();
+  };
+  const add = page.getByRole("button", { name: "В библиотеку", exact: true });
+  const added = page.getByRole("button", { name: "В библиотеке", exact: true });
+  const library = page.getByRole("link", { name: "Библиотека", exact: true });
+  const search = page.getByRole("link", { name: "Поиск", exact: true });
+
+  await findSolaris();
+  await add.click();
+  await expect(added).toBeDisabled();
+  await library.click();
+  await expect(page.getByTestId("library-book-card")).toHaveCount(1);
+  await search.click();
+  await findSolaris();
+  await expect(added).toBeDisabled();
+
+  await library.click();
+  await page.getByRole("button", { name: "Удалить «Солярис»" }).click();
+  await expect(page.getByTestId("library-book-card")).toHaveCount(0);
+  await search.click();
+  await findSolaris();
+  await expect(add).toBeEnabled();
+});
+
 test("private screens use the localized header and theme on phone and desktop", async ({
   page,
   request,

@@ -156,7 +156,7 @@ export function LibraryBookCard({ book, locale }: { book: UserBook; locale: Loca
           className="size-11 shrink-0 text-muted-foreground hover:text-destructive"
           aria-label={copy.remove(book.title)}
           disabled={pending}
-          onClick={() => void run(() => deleteBook.mutateAsync(book.id))}
+          onClick={() => void run(() => deleteBook.mutateAsync(book))}
         >
           <Trash2 aria-hidden="true" />
         </Button>
