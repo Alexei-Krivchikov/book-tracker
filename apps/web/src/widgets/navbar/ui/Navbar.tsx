@@ -4,12 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BookOpen, LogOut } from "lucide-react";
 import { Button } from "@shared/ui/button";
+import { StableText } from "@shared/ui/stable-text/StableText";
 import { signOut } from "next-auth/react";
 import {
   getLocalizedRoute,
   isProtectedSection,
   locales,
   localizedPath,
+  otherLocale,
   type Locale,
 } from "@shared/config/locale";
 import { ThemeToggle } from "@shared/ui/theme-toggle/ThemeToggle";
@@ -22,6 +24,7 @@ export const Navbar = ({ locale }: { locale: Locale }) => {
   const route = getLocalizedRoute(usePathname() ?? "");
   const section = route && isProtectedSection(route.section) ? route.section : "books";
   const copy = navbarMessages[locale];
+  const alternate = navbarMessages[otherLocale(locale)];
 
   async function logOut() {
     const login = localizedPath(locale, "login");
@@ -43,7 +46,7 @@ export const Navbar = ({ locale }: { locale: Locale }) => {
               href={localizedPath(locale, item)}
               aria-current={section === item ? "page" : undefined}
             >
-              {copy[item]}
+              <StableText text={copy[item]} alternatives={[alternate[item]]} />
             </Link>
           ))}
         </nav>
@@ -70,7 +73,9 @@ export const Navbar = ({ locale }: { locale: Locale }) => {
             onClick={logOut}
           >
             <LogOut aria-hidden="true" />
-            <span className="hidden sm:inline">{copy.logout}</span>
+            <span className="hidden sm:inline">
+              <StableText text={copy.logout} alternatives={[alternate.logout]} />
+            </span>
           </Button>
         </div>
       </div>

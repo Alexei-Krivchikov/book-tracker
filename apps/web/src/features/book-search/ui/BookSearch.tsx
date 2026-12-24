@@ -1,10 +1,11 @@
 "use client";
 
 import { errorMessage, retryMessage } from "@shared/api/error-messages";
-import { defaultLocale, type Locale } from "@shared/config/locale";
+import { defaultLocale, otherLocale, type Locale } from "@shared/config/locale";
 import { Button } from "@shared/ui/button";
 import { Input } from "@shared/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { StableText } from "@shared/ui/stable-text/StableText";
 import Image from "next/image";
 import { AddToLibraryButton } from "@features/book-search/ui/AddToLibraryButton";
 import { useSearchDraft } from "../model/SearchDraftProvider";
@@ -13,6 +14,8 @@ import { bookSearchMessages } from "../model/messages";
 export const BookSearch = ({ locale = defaultLocale }: { locale?: Locale }) => {
   const { query, setQuery, submittedQuery, setSubmittedQuery, search } = useSearchDraft();
   const copy = bookSearchMessages[locale];
+  const alternateLocale = otherLocale(locale);
+  const alternate = bookSearchMessages[alternateLocale];
 
   const { data: books = [], error, isFetching, isSuccess, refetch } = search;
 
@@ -68,17 +71,23 @@ export const BookSearch = ({ locale = defaultLocale }: { locale?: Locale }) => {
       {isFailure && (
         <div className="flex flex-col items-start gap-2">
           <div role="alert" className="text-sm text-(--paper-error)">
-            {errorMessage(error, locale)}
+            <StableText
+              text={errorMessage(error, locale)}
+              alternatives={[errorMessage(error, alternateLocale)]}
+            />
           </div>
           <Button variant="outline" className="min-h-11" onClick={handleRetry}>
-            {retryMessage(locale)}
+            <StableText
+              text={retryMessage(locale)}
+              alternatives={[retryMessage(alternateLocale)]}
+            />
           </Button>
         </div>
       )}
 
       {showEmpty && (
         <p role="status" className="text-sm text-muted-foreground">
-          {copy.empty}
+          <StableText text={copy.empty} alternatives={[alternate.empty]} />
         </p>
       )}
 
@@ -113,7 +122,10 @@ export const BookSearch = ({ locale = defaultLocale }: { locale?: Locale }) => {
                   <CardContent className="p-0 pt-3 flex flex-col gap-3">
                     {book.authors.length > 0 && (
                       <div className="text-sm text-muted-foreground">
-                        {copy.author}: {book.authors.join(", ")}
+                        <StableText
+                          text={`${copy.author}: ${book.authors.join(", ")}`}
+                          alternatives={[`${alternate.author}: ${book.authors.join(", ")}`]}
+                        />
                       </div>
                     )}
 

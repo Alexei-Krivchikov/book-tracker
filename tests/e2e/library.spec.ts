@@ -97,3 +97,72 @@ test("private screens use the localized header and theme on phone and desktop", 
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
 });
+
+for (const width of [320, 472, 1280]) {
+  test(`private screens keep their layout when switching language at ${width}px`, async ({
+    page,
+    request,
+  }) => {
+    await signInAsNewReader(page, request);
+    await page.setViewportSize({ width, height: 900 });
+    await page.evaluate(() => document.fonts.ready);
+
+    const main = page.getByRole("main");
+    const header = page.getByRole("banner");
+    const card = main.locator('[data-slot="card"]');
+    const boxes = () =>
+      page.evaluate(() =>
+        Array.from(
+          document.querySelectorAll(
+            'header a, header button, main h1, main p, main input, main button, main a, main [data-slot="card"]',
+          ),
+        ).map((element) => {
+          const { x, y, width, height } = element.getBoundingClientRect();
+          return [x, y, width, height];
+        }),
+      );
+
+    const compareLanguages = async (
+      ruHeading: string,
+      enHeading: string,
+      hasBook = false,
+    ) => {
+      await expect(
+        main.getByRole("heading", { name: ruHeading }),
+      ).toBeVisible();
+      if (hasBook) await expect(card).toBeVisible();
+      const initial = await boxes();
+      for (const [language, heading] of [
+        ["EN", enHeading],
+        ["RU", ruHeading],
+      ]) {
+        await header.getByRole("link", { name: language, exact: true }).click();
+        await expect(
+          main.getByRole("heading", { name: heading }),
+        ).toBeVisible();
+        if (hasBook) await expect(card).toBeVisible();
+        expect(await boxes()).toEqual(initial);
+      }
+    };
+
+    await compareLanguages("Поиск книг", "Find books");
+    await header.getByRole("link", { name: "Библиотека", exact: true }).click();
+    await expect(
+      main.getByText("Библиотека пока пустая", { exact: true }),
+    ).toBeVisible();
+    await compareLanguages("Моя библиотека", "My library");
+
+    await header.getByRole("link", { name: "Поиск", exact: true }).click();
+    await main.getByRole("textbox").fill("Солярис");
+    await main.getByRole("button", { name: "Найти", exact: true }).click();
+    await compareLanguages("Поиск книг", "Find books", true);
+    await main
+      .getByRole("button", { name: "В библиотеку", exact: true })
+      .click();
+    await expect(
+      main.getByRole("button", { name: "В библиотеке", exact: true }),
+    ).toBeDisabled();
+    await header.getByRole("link", { name: "Библиотека", exact: true }).click();
+    await compareLanguages("Моя библиотека", "My library", true);
+  });
+}

@@ -2,14 +2,20 @@
 
 import { useState } from "react";
 import { errorMessage, retryMessage } from "@shared/api/error-messages";
-import { defaultLocale, type Locale } from "@shared/config/locale";
+import { defaultLocale, locales, otherLocale, type Locale } from "@shared/config/locale";
 import type { Book } from "@entities/book/model/book";
 import { Button } from "@shared/ui/button";
+import { StableText } from "@shared/ui/stable-text/StableText";
 import { UserBookStatus } from "@entities/user-book/model/models";
 import { useQueryClient } from "@tanstack/react-query";
 import { userBookKeys } from "@entities/user-book/model/keys";
 import { useAddUserBookMutation } from "@entities/user-book/api";
 import { bookSearchMessages } from "../model/messages";
+
+const actionLabels = locales.flatMap((locale) => {
+  const { add, adding, added } = bookSearchMessages[locale];
+  return [add, adding, added, retryMessage(locale)];
+});
 
 type Props = {
   book: Book;
@@ -63,11 +69,14 @@ export const AddToLibraryButton = ({ book, locale = defaultLocale }: Props) => {
         disabled={addBook.isPending || isAdded}
         variant={isAdded ? "outline" : "secondary"}
       >
-        {getButtonText()}
+        <StableText text={getButtonText()} alternatives={actionLabels} />
       </Button>
       {addBook.error && !isAdded && (
         <p role="alert" className="text-sm text-(--paper-error)">
-          {errorMessage(addBook.error, locale)}
+          <StableText
+            text={errorMessage(addBook.error, locale)}
+            alternatives={[errorMessage(addBook.error, otherLocale(locale))]}
+          />
         </p>
       )}
     </div>

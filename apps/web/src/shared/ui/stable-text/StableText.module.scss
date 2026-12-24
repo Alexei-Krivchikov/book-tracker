@@ -9,3 +9,7 @@
 .measurement {
   visibility: hidden;
 }
+
+.measurement::before {
+  content: attr(data-text);
+}

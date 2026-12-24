@@ -6,9 +6,10 @@ import { useRef, useState } from "react";
 import { useDeleteUserBookMutation, useUpdateUserBookMutation } from "@entities/user-book/api";
 import { UserBookStatus, type UserBook } from "@entities/user-book/model/models";
 import { errorMessage, retryMessage } from "@shared/api/error-messages";
-import type { Locale } from "@shared/config/locale";
+import { otherLocale, type Locale } from "@shared/config/locale";
 import { Button } from "@shared/ui/button";
 import { Card } from "@shared/ui/card";
+import { StableText } from "@shared/ui/stable-text/StableText";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@shared/ui/select";
 import { libraryMessages } from "../model/messages";
 
@@ -16,6 +17,8 @@ type BookAction = () => Promise<unknown>;
 
 export function LibraryBookCard({ book, locale }: { book: UserBook; locale: Locale }) {
   const copy = libraryMessages[locale];
+  const alternateLocale = otherLocale(locale);
+  const alternate = libraryMessages[alternateLocale];
   const updateBook = useUpdateUserBookMutation();
   const deleteBook = useDeleteUserBookMutation();
   const [failure, setFailure] = useState<{ error: unknown; action: BookAction }>();
@@ -90,7 +93,12 @@ export function LibraryBookCard({ book, locale }: { book: UserBook; locale: Loca
               }
             >
               <SelectTrigger aria-label={copy.status} className="min-h-11">
-                <SelectValue />
+                <SelectValue>
+                  <StableText
+                    text={copy.statuses[book.status]}
+                    alternatives={[alternate.statuses[book.status]]}
+                  />
+                </SelectValue>
               </SelectTrigger>
               <SelectContent position="popper" align="start">
                 {Object.values(UserBookStatus).map((status) => (
@@ -140,10 +148,16 @@ export function LibraryBookCard({ book, locale }: { book: UserBook; locale: Loca
         {failure && (
           <div className="flex flex-wrap items-center gap-2">
             <p role="alert" className="text-sm text-(--paper-error)">
-              {errorMessage(failure.error, locale)}
+              <StableText
+                text={errorMessage(failure.error, locale)}
+                alternatives={[errorMessage(failure.error, alternateLocale)]}
+              />
             </p>
             <Button variant="outline" className="min-h-11" onClick={() => void run(failure.action)}>
-              {retryMessage(locale)}
+              <StableText
+                text={retryMessage(locale)}
+                alternatives={[retryMessage(alternateLocale)]}
+              />
             </Button>
           </div>
         )}

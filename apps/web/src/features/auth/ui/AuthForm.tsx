@@ -10,11 +10,11 @@ import { ApiError } from "@shared/api/api-error";
 import { errorMessage, fieldErrorMessage } from "@shared/api/error-messages";
 import { getLocalizedRoute, localizedPath, type Locale } from "@shared/config/locale";
 import { readSignInError } from "@shared/auth/sign-in-error";
+import { StableText } from "@shared/ui/stable-text/StableText";
 
 import { signInWithPassword } from "../api/sign-in";
 import { useAuthDraft } from "../model/AuthDraftProvider";
 import { authMessages } from "../model/messages";
-import { StableAuthText } from "./StableAuthText";
 import styles from "./AuthForm.module.scss";
 
 const titles = Object.values(authMessages).flatMap(({ loginTitle, registerTitle }) => [
@@ -132,10 +132,7 @@ export const AuthForm = ({ locale }: { locale: Locale }) => {
     >
       <div className={styles.heading}>
         <h1>
-          <StableAuthText
-            text={isLogin ? copy.loginTitle : copy.registerTitle}
-            alternatives={titles}
-          />
+          <StableText text={isLogin ? copy.loginTitle : copy.registerTitle} alternatives={titles} />
         </h1>
         <button
           type="button"
@@ -143,7 +140,7 @@ export const AuthForm = ({ locale }: { locale: Locale }) => {
           onClick={() => changeMode(isLogin ? "register" : "login")}
           disabled={loading}
         >
-          <StableAuthText
+          <StableText
             text={isLogin ? copy.switchToRegister : copy.switchToLogin}
             alternatives={modeLabels}
           />

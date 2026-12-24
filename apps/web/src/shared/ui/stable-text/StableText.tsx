@@ -1,6 +1,6 @@
-import styles from "./StableAuthText.module.scss";
+import styles from "./StableText.module.scss";
 
-export function StableAuthText({
+export function StableText({
   text,
   alternatives,
 }: {
@@ -13,9 +13,12 @@ export function StableAuthText({
       {alternatives
         .filter((alternative) => alternative !== text)
         .map((alternative) => (
-          <span key={alternative} className={styles.measurement} aria-hidden="true">
-            {alternative}
-          </span>
+          <span
+            key={alternative}
+            className={styles.measurement}
+            aria-hidden="true"
+            data-text={alternative}
+          />
         ))}
     </span>
   );
