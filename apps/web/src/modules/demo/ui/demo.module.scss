@@ -14,6 +14,16 @@
   border-bottom: 1px solid var(--paper-line);
 }
 
+.header::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 100%;
+  width: calc(100vw - 100%);
+  border-bottom: 1px solid var(--paper-line);
+  background: var(--paper-surface);
+  pointer-events: none;
+}
+
 .wrap {
   width: min(1120px, 91%);
   margin: auto;
@@ -340,7 +350,7 @@
 }
 
 .notice {
-  margin-top: 18px;
+  margin: 18px 0 24px;
   padding: 12px 16px;
   border: 1px solid var(--paper-line);
   border-radius: 14px;
@@ -448,11 +458,18 @@
   margin: 26px 0 10px;
 }
 
+.inputWrap {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
 .input {
   width: 100%;
   min-width: 0;
   height: 46px;
-  padding: 0 15px;
+  padding: 0 45px 0 15px;
   border: 1px solid var(--paper-muted);
   border-radius: 9px;
   background: var(--paper-surface);
@@ -461,8 +478,40 @@
   cursor: text;
 }
 
+.input::-webkit-search-cancel-button,
+.input::-webkit-search-decoration {
+  display: none;
+  appearance: none;
+}
+
 .input::placeholder {
   color: var(--paper-muted);
+}
+
+.clearButton {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--paper-muted);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.clearButton:hover {
+  color: var(--paper-text);
+}
+
+.clearButton svg {
+  width: 18px;
+  height: 18px;
 }
 
 .primaryWrap {
