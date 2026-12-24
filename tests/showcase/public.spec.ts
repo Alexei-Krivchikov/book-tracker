@@ -177,6 +177,8 @@ test("the English landing opens its sample shelf and language changes keep its f
   page,
 }) => {
   await page.goto("/ru");
+  // The dev server keeps the old canonical link when the click beats hydration.
+  await page.waitForLoadState("networkidle");
   await page.getByRole("link", { name: "EN", exact: true }).click();
   await expect(page).toHaveURL(/\/en$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -465,6 +467,8 @@ test("the English demo signs its own URL and the matching language URLs", async 
   page,
 }) => {
   await page.goto("/ru/demo");
+  // The dev server keeps the old canonical link when the click beats hydration.
+  await page.waitForLoadState("networkidle");
   await page.getByRole("link", { name: "EN", exact: true }).click();
   await expect(page).toHaveURL(/\/en\/demo$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");

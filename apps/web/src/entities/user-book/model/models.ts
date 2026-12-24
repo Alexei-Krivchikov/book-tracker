@@ -19,6 +19,7 @@ export type NewUserBook = {
 
 export type UserBook = {
   id: string;
+  externalId?: string | null;
   title: string;
   authors: string[];
   cover?: string | null;

@@ -471,6 +471,16 @@
               }
             }
           },
+          "409": {
+            "description": "Email already registered",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Internal server error",
             "content": {

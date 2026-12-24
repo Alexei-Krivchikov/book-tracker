@@ -31,10 +31,21 @@ test.each([
     },
     message: "Enter a valid email address",
   },
+  {
+    locale: "ru",
+    body: { code: "EMAIL_ALREADY_REGISTERED", status: 409 },
+    message: "Этот email уже зарегистрирован",
+  },
+  {
+    locale: "en",
+    body: { code: "EMAIL_ALREADY_REGISTERED", status: 409 },
+    message: "This email is already registered",
+  },
 ] as const)(
   "places the registration error under the email field in $locale",
   async ({ locale, body, message }) => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(body, { status: 400 })));
+    const status = "status" in body ? body.status : 400;
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(body, { status })));
     const copy = authMessages[locale];
     render(<AuthForm locale={locale} />, { wrapper: AuthDraftProvider });
     fireEvent.click(screen.getByRole("button", { name: copy.switchToRegister }));

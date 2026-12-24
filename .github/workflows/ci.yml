@@ -29,3 +29,22 @@ jobs:
         run: npm run test:api
       - name: Run web tests (Vitest)
         run: npm run test:web
+
+  browser:
+    name: Browser tests (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: package.json
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Start PostgreSQL
+        run: docker run --detach --name book-db --env POSTGRES_PASSWORD=ci-only --publish 5432:5432 postgres:16
+      - name: Run public and end-to-end scenarios
+        run: npm run test:e2e

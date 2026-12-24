@@ -5,6 +5,7 @@ const messages = {
   ru: {
     BOOK_ALREADY_ADDED: "Книга уже добавлена",
     CATALOG_UNAVAILABLE: "Поиск временно недоступен",
+    EMAIL_ALREADY_REGISTERED: "Этот email уже зарегистрирован",
     INVALID_CREDENTIALS: "Неверный email или пароль",
     NETWORK_ERROR: "Нет связи с сервером. Попробуйте ещё раз",
     generic: "Что-то пошло не так. Попробуйте ещё раз",
@@ -21,6 +22,7 @@ const messages = {
   en: {
     BOOK_ALREADY_ADDED: "Book already added",
     CATALOG_UNAVAILABLE: "Search is temporarily unavailable",
+    EMAIL_ALREADY_REGISTERED: "This email is already registered",
     INVALID_CREDENTIALS: "Incorrect email or password",
     NETWORK_ERROR: "Could not reach the server. Try again",
     generic: "Something went wrong. Try again",
@@ -42,6 +44,7 @@ export function errorMessage(error: unknown, locale: Locale) {
     switch (error.code) {
       case "BOOK_ALREADY_ADDED":
       case "CATALOG_UNAVAILABLE":
+      case "EMAIL_ALREADY_REGISTERED":
       case "INVALID_CREDENTIALS":
       case "NETWORK_ERROR":
         return copy[error.code];

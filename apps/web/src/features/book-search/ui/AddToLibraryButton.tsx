@@ -1,13 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import { errorMessage, retryMessage } from "@shared/api/error-messages";
 import { defaultLocale, locales, otherLocale, type Locale } from "@shared/config/locale";
 import type { Book } from "@entities/book/model/book";
 import { StableText } from "@shared/ui/stable-text/StableText";
 import { UserBookStatus } from "@entities/user-book/model/models";
-import { useQueryClient } from "@tanstack/react-query";
-import { userBookKeys } from "@entities/user-book/model/keys";
 import { useAddUserBookMutation } from "@entities/user-book/api";
 import { bookSearchMessages } from "../model/messages";
 
@@ -23,34 +20,20 @@ type Props = {
 
 export const AddToLibraryButton = ({ book, locale = defaultLocale }: Props) => {
   const copy = bookSearchMessages[locale];
-  const [isAddedLocally, setIsAddedLocally] = useState(book.isAdded);
-
   const addBook = useAddUserBookMutation();
-  const queryClient = useQueryClient();
-  const isAdded = book.isAdded || isAddedLocally;
+  const { isAdded } = book;
 
   const handleAdd = () => {
     if (isAdded || addBook.isPending) return;
 
-    addBook.mutate(
-      {
-        externalId: book.externalId,
-        title: book.title,
-        authors: book.authors,
-        description: book.description,
-        cover: book.cover,
-        status: UserBookStatus.PLANNED,
-      },
-      {
-        onSuccess: async () => {
-          setIsAddedLocally(true);
-
-          await queryClient.invalidateQueries({
-            queryKey: userBookKeys.all,
-          });
-        },
-      },
-    );
+    addBook.mutate({
+      externalId: book.externalId,
+      title: book.title,
+      authors: book.authors,
+      description: book.description,
+      cover: book.cover,
+      status: UserBookStatus.PLANNED,
+    });
   };
 
   const getButtonText = () => {
