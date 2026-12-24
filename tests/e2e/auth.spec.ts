@@ -23,6 +23,7 @@ for (const copy of [
     signIn: "Войти",
     register: "Зарегистрироваться",
     switchMode: "Создать аккаунт",
+    switchToLogin: "Уже есть аккаунт",
     waiting: "Входим…",
     invalidEmail: "Некорректный email",
     credentialsError: "Неверный email или пароль",
@@ -36,6 +37,7 @@ for (const copy of [
     signIn: "Sign in",
     register: "Create account",
     switchMode: "Create an account",
+    switchToLogin: "Already have an account?",
     waiting: "Signing in…",
     invalidEmail: "Enter a valid email address",
     credentialsError: "Incorrect email or password",
@@ -88,6 +90,46 @@ for (const copy of [
   });
 
   for (const width of [390, 1280]) {
+    test(`keeps the ${locale} layout steady when switching auth mode at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+      await page.goto(`/${locale}/login`);
+      await page.evaluate(() => document.fonts.ready);
+      const main = page.getByRole("main");
+      const switchToRegister = main.getByRole("button", {
+        name: switchMode,
+        exact: true,
+      });
+      const switchToLogin = main.getByRole("button", {
+        name: copy.switchToLogin,
+        exact: true,
+      });
+      const illustration = main.getByRole("heading", { level: 2 });
+      const layout = async () => {
+        const controls = await Promise.all([
+          main.getByLabel(emailLabel).boundingBox(),
+          main.getByLabel(passwordLabel).boundingBox(),
+          main.locator('button[type="submit"]').boundingBox(),
+        ]);
+        return {
+          controls,
+          illustration: (await illustration.isVisible())
+            ? await illustration.boundingBox()
+            : null,
+        };
+      };
+
+      const initial = await layout();
+      await switchToRegister.click();
+      await expect(switchToLogin).toBeVisible();
+      expect(await layout()).toEqual(initial);
+      await switchToLogin.click();
+      await expect(switchToRegister).toBeVisible();
+      expect(await layout()).toEqual(initial);
+    });
+
     for (const colorScheme of ["light", "dark"] as const) {
       test(`keeps the ${locale} form steady at ${width}px in ${colorScheme} mode`, async ({
         page,

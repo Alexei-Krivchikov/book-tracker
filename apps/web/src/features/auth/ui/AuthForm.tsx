@@ -121,7 +121,12 @@ export const AuthForm = ({ locale }: { locale: Locale }) => {
       className="flex flex-col gap-2"
     >
       <div className={styles.heading}>
-        <h1>{isLogin ? copy.loginTitle : copy.registerTitle}</h1>
+        <h1>
+          <span>{isLogin ? copy.loginTitle : copy.registerTitle}</span>
+          <span className={styles.inactiveTitle} aria-hidden="true">
+            {isLogin ? copy.registerTitle : copy.loginTitle}
+          </span>
+        </h1>
         <button
           type="button"
           className="paper-link text-start"

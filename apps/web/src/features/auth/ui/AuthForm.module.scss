@@ -30,15 +30,23 @@
   opacity: 0.7;
 }
 .heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 12px;
+  display: grid;
+  justify-items: start;
+  gap: 4px;
   margin-block-end: 10px;
 }
 
 .heading h1 {
+  display: grid;
+  inline-size: 100%;
   font: 700 clamp(28px, 4vw, 37px) / 1.08 var(--paper-display);
   letter-spacing: -0.035em;
+}
+
+.heading h1 > span {
+  grid-area: 1 / 1;
+}
+
+.inactiveTitle {
+  visibility: hidden;
 }
