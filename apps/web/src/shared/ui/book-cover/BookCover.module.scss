@@ -1,0 +1,31 @@
+.cover {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border: 1px solid var(--paper-line);
+  border-radius: 3px 8px 8px 3px;
+  overflow: hidden;
+}
+
+.image {
+  position: relative;
+  background: var(--paper-bg);
+}
+
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px;
+  background: linear-gradient(135deg, var(--paper-bg), var(--paper-surface));
+  color: var(--paper-muted);
+}
+
+.noCover {
+  max-width: 100%;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+}
