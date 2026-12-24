@@ -98,7 +98,7 @@ export function DemoStats({ locale }: { locale: Locale }) {
   return (
     <div ref={rootRef}>
       <div className={styles.row}>
-        <h1 className={styles.h1}>
+        <h1 className="paper-title">
           <LocalizedText text={copy.title} alternate={alternate.title} />
         </h1>
         <button type="button" className={styles.primary} onClick={togglePreview}>

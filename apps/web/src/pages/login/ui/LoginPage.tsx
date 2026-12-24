@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
+import { DemoShelfCoverPreview } from "@modules/demo";
 import { AuthForm } from "@features/auth/ui/AuthForm";
 import { StableText } from "@shared/ui/stable-text/StableText";
 import { localizedPath, otherLocale, type Locale } from "@shared/config/locale";
@@ -27,7 +28,7 @@ export const LoginPage = ({ locale }: { locale: Locale }) => {
 
   return (
     <main className="showcase-width flex-1">
-      <div className={styles.spread}>
+      <div className={`${styles.spread} paper-panel`}>
         <aside className={styles.library} aria-labelledby="login-library-heading">
           <h2 id="login-library-heading">
             <StableText text={copy.title} alternatives={[alternateCopy.title]} />
@@ -35,12 +36,8 @@ export const LoginPage = ({ locale }: { locale: Locale }) => {
           <p>
             <StableText text={copy.description} alternatives={[alternateCopy.description]} />
           </p>
-          <div className={styles.shelf} aria-hidden="true">
-            <span />
-            <span />
-            <span />
-            <span />
-            <span />
+          <div className={styles.covers} aria-hidden="true">
+            <DemoShelfCoverPreview locale={locale} />
           </div>
           <Link className="paper-link gap-1.5" href={demo}>
             <StableText text={copy.demo} alternatives={[alternateCopy.demo]} />

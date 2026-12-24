@@ -72,7 +72,9 @@ test("shows no books found for a successful empty Google Books result", async ({
 }) => {
   await signInAsNewReader(page, request);
 
-  await page.getByPlaceholder("Введите название книги...").fill("Пустая выдача");
+  await page
+    .getByPlaceholder("Введите название книги...")
+    .fill("Пустая выдача");
   await page.getByRole("button", { name: "Найти", exact: true }).click();
 
   await expect(
@@ -98,13 +100,13 @@ test("stays loading while waiting for the slow Open Library fallback", async ({
   await expect(
     page.getByRole("button", { name: "Поиск...", exact: true }),
   ).toBeDisabled();
-  await expect(
-    page.getByText("Книги не найдены", { exact: true }),
-  ).toHaveCount(0);
+  await expect(page.getByText("Книги не найдены", { exact: true })).toHaveCount(
+    0,
+  );
   await expect(page.getByText("Поиск временно недоступен")).toHaveCount(0);
 
   await expect(
-    page.getByText("Медленная Дюна", { exact: true }),
+    page.getByRole("heading", { name: "Медленная Дюна", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Найти", exact: true }),
@@ -129,10 +131,12 @@ test("fails visibly when both catalogs fail and succeeds on retry", async ({
   await expect(
     page.getByRole("button", { name: "Повторить", exact: true }),
   ).toBeVisible();
+  await expect(page.getByText("Книги не найдены", { exact: true })).toHaveCount(
+    0,
+  );
   await expect(
-    page.getByText("Книги не найдены", { exact: true }),
+    page.getByRole("heading", { name: "Повторная книга", exact: true }),
   ).toHaveCount(0);
-  await expect(page.getByText("Повторная книга")).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Найти", exact: true }),
   ).toBeEnabled();
@@ -145,7 +149,9 @@ test("fails visibly when both catalogs fail and succeeds on retry", async ({
   ).toBeDisabled();
   await expect(page.getByText("Поиск временно недоступен")).toHaveCount(0);
 
-  await expect(page.getByText("Повторная книга", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Повторная книга", exact: true }),
+  ).toBeVisible();
   await expect(page.getByText("Поиск временно недоступен")).toHaveCount(0);
   expect(searchRequests).toHaveLength(2);
 });
@@ -168,12 +174,15 @@ test("allows entering a new query after a failed search", async ({
   await page.getByRole("button", { name: "Найти", exact: true }).click();
 
   await expect(
-    page.getByText("Новая книга после ошибки", { exact: true }),
+    page.getByRole("heading", {
+      name: "Новая книга после ошибки",
+      exact: true,
+    }),
   ).toBeVisible();
   await expect(page.getByText("Поиск временно недоступен")).toHaveCount(0);
-  await expect(
-    page.getByText("Книги не найдены", { exact: true }),
-  ).toHaveCount(0);
+  await expect(page.getByText("Книги не найдены", { exact: true })).toHaveCount(
+    0,
+  );
   expect(searchRequests).toHaveLength(2);
 });
 
@@ -184,13 +193,14 @@ test("URL-encodes spaces, Cyrillic and special characters in the query", async (
   const searchRequests = trackSearchRequests(page);
   await signInAsNewReader(page, request);
 
-  await page
-    .getByPlaceholder("Введите название книги...")
-    .fill(SPECIAL_QUERY);
+  await page.getByPlaceholder("Введите название книги...").fill(SPECIAL_QUERY);
   await page.getByRole("button", { name: "Найти", exact: true }).click();
 
   await expect(
-    page.getByText("Найдено со спецсимволами", { exact: true }),
+    page.getByRole("heading", {
+      name: "Найдено со спецсимволами",
+      exact: true,
+    }),
   ).toBeVisible();
   expect(searchRequests).toHaveLength(1);
   expect(new URL(searchRequests[0]).searchParams.get("q")).toBe(SPECIAL_QUERY);

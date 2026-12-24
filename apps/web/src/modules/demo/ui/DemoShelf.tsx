@@ -167,7 +167,7 @@ export function DemoShelf({ locale }: { locale: Locale }) {
   return (
     <>
       <div className={styles.row}>
-        <h1 className={styles.h1}>
+        <h1 className="paper-title">
           <LocalizedText text={copy.shelf} alternate={alternate.shelf} />
         </h1>
         <button type="button" className={styles.primary} onClick={() => showScreen("search")}>
@@ -199,7 +199,7 @@ export function DemoShelf({ locale }: { locale: Locale }) {
           {alternate.plannedWord}
         </span>
       </p>
-      <div className={styles.metrics} data-testid="shelf-metrics">
+      <div className="paper-metrics" data-testid="shelf-metrics">
         {metrics.map(([metric, value]) => (
           <div key={metric}>
             <b
@@ -215,12 +215,12 @@ export function DemoShelf({ locale }: { locale: Locale }) {
           </div>
         ))}
       </div>
-      <div className={styles.filters} role="group" aria-label={copy.filterLabel}>
+      <div className="paper-filters" role="group" aria-label={copy.filterLabel}>
         {shelfFilters.map((value) => (
           <button
             key={value}
             type="button"
-            className={styles.filterButton}
+            className="paper-filter"
             aria-pressed={filter === value}
             onClick={() => handleFilter(value)}
           >

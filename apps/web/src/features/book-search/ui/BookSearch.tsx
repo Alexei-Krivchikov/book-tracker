@@ -2,7 +2,6 @@
 
 import { errorMessage, retryMessage } from "@shared/api/error-messages";
 import { defaultLocale, otherLocale, type Locale } from "@shared/config/locale";
-import { BookCard } from "@shared/ui/book-card/BookCard";
 import { BookCover } from "@shared/ui/book-cover/BookCover";
 import { StableText } from "@shared/ui/stable-text/StableText";
 import { AddToLibraryButton } from "@features/book-search/ui/AddToLibraryButton";
@@ -99,33 +98,37 @@ export const BookSearch = ({ locale = defaultLocale }: { locale?: Locale }) => {
       {showResults && (
         <div className={styles.results} data-testid="search-results">
           {books.map((book) => (
-            <BookCard
+            <article
               key={book.externalId}
-              testId="search-result-card"
-              bookId={book.externalId}
-              footerInside
+              data-slot="card"
+              data-testid="search-result-card"
+              data-book-id={book.externalId}
               className={styles.resultCard}
-              cover={
+            >
+              <div className={styles.resultCover}>
                 <BookCover
                   cover={book.cover}
-                  placeholder={copy.noCover}
-                  placeholderAlternate={alternate.noCover}
-                  sizes="(min-width: 640px) 260px, 92px"
+                  title={book.title}
+                  authors={book.authors}
+                  sizes="(min-width: 981px) 150px, 29vw"
                 />
-              }
-              footer={<AddToLibraryButton book={book} locale={locale} />}
-            >
-              <h2 className={styles.title}>{book.title}</h2>
-              {book.authors.length > 0 && (
-                <p className={styles.author}>
-                  <StableText
-                    text={`${copy.author}: ${book.authors.join(", ")}`}
-                    alternatives={[`${alternate.author}: ${book.authors.join(", ")}`]}
-                  />
-                </p>
-              )}
-              {book.description && <p className={styles.description}>{book.description}</p>}
-            </BookCard>
+              </div>
+              <div className={styles.resultBody}>
+                <h2 className={styles.title}>{book.title}</h2>
+                {book.authors.length > 0 && (
+                  <p className={styles.author}>
+                    <StableText
+                      text={`${copy.author}: ${book.authors.join(", ")}`}
+                      alternatives={[`${alternate.author}: ${book.authors.join(", ")}`]}
+                    />
+                  </p>
+                )}
+                {book.description && <p className={styles.description}>{book.description}</p>}
+                <div className={styles.action}>
+                  <AddToLibraryButton book={book} locale={locale} />
+                </div>
+              </div>
+            </article>
           ))}
         </div>
       )}

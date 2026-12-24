@@ -50,7 +50,7 @@ export function DemoExperience({ locale }: { locale: Locale }) {
   return (
     <div ref={rootRef} className={styles.page}>
       <DemoHeader locale={locale} />
-      <main className={styles.main}>
+      <main className={`showcase-width ${styles.main}`}>
         <div className={styles.label}>
           <LocalizedText text={copy.sample} alternate={alternate.sample} />
         </div>
