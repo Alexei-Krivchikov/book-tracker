@@ -1,25 +1,18 @@
 import { BookSearch } from "@features/book-search/ui/BookSearch";
-import { Metadata } from "next";
+import { bookSearchMessages } from "@features/book-search/model/messages";
+import type { Locale } from "@shared/config/locale";
 
-export const booksMetadata: Metadata = {
-  title: "Книги",
-  description: "Список всех книг",
-};
-
-export default async function BooksPage() {
+export default function BooksPage({ locale }: { locale: Locale }) {
+  const copy = bookSearchMessages[locale];
   return (
-    <div className="min-h-[auto] min-w-full flex flex-col items-center">
-      <div className="container max-w-screen-lg flex flex-col gap-8 px-4 py-10">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-3xl font-bold tracking-tight">Поиск книг</h1>
-
-          <p className="text-muted-foreground">
-            Найдите книги по названию и сохраните их в свою библиотеку.
-          </p>
-        </div>
-
-        <BookSearch />
+    <div className="flex flex-col gap-5">
+      <div>
+        <h1 className="font-(family-name:--paper-display) text-3xl font-bold sm:text-4xl">
+          {copy.title}
+        </h1>
+        <p className="mt-2 text-muted-foreground">{copy.description}</p>
       </div>
+      <BookSearch locale={locale} />
     </div>
   );
 }

@@ -42,7 +42,7 @@ test.each([
     const email = screen.getByLabelText<HTMLInputElement>(copy.email);
     fireEvent.change(email, { target: { value: "reader@example.com" } });
     fireEvent.change(screen.getByLabelText(copy.password), { target: { value: "password123" } });
-    fireEvent.click(screen.getByRole("button", { name: copy.register, exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: copy.register }));
 
     const error = await screen.findByText(message);
     expect(email.getAttribute("aria-describedby")).toBe(error.parentElement?.id);
@@ -62,7 +62,7 @@ test("shows the public request ID returned through sign-in", async () => {
     target: { value: "reader@example.com" },
   });
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: "password123" } });
-  fireEvent.click(screen.getByRole("button", { name: "Sign in", exact: true }));
+  fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
   expect((await screen.findByRole("alert")).textContent).toBe(
     `Something went wrong. Try again (Request ID: ${requestId})`,
@@ -84,7 +84,7 @@ test.each([
     const password = screen.getByLabelText<HTMLInputElement>(copy.password);
     fireEvent.change(email, { target: { value: "reader@example.com" } });
     fireEvent.change(password, { target: { value: "password123" } });
-    fireEvent.click(screen.getByRole("button", { name: copy.register, exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: copy.register }));
 
     expect((await screen.findByRole("alert")).textContent).toBe(explanation);
     expect(screen.getByRole("heading", { name: copy.loginTitle })).toBeTruthy();

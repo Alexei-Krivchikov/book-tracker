@@ -39,6 +39,18 @@ authentication.
   library screens and preserves the locale in their navigation. #9 owns
   translation and restyling of the private screens and navigation.
 
+## Localized search and library (#9)
+
+- Switching language opens the equivalent private page. The search draft and
+  submitted query survive a language or theme change, including while a result
+  is pending. Reloading or leaving the search page resets both.
+- The private header shares the public theme control. On narrow screens the
+  search and library links occupy a second row. Private pages are noindex.
+- Loading, an empty result, and a request failure are distinct states. A
+  retry uses the last submitted search or the failed library operation. While
+  a library write is pending, that book's controls are unavailable. A failed
+  write leaves the last confirmed status, rating, and membership visible.
+
 Read the validated theme cookie on the server and put the explicit choice on
 the root element before the first paint. With no valid cookie, CSS follows
 `prefers-color-scheme`. The client toggle updates the same attribute and

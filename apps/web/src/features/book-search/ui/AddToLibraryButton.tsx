@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { errorMessage } from "@shared/api/error-messages";
+import { errorMessage, retryMessage } from "@shared/api/error-messages";
 import { defaultLocale, type Locale } from "@shared/config/locale";
 import type { Book } from "@entities/book/model/book";
 import { Button } from "@shared/ui/button";
@@ -9,19 +9,15 @@ import { UserBookStatus } from "@entities/user-book/model/models";
 import { useQueryClient } from "@tanstack/react-query";
 import { userBookKeys } from "@entities/user-book/model/keys";
 import { useAddUserBookMutation } from "@entities/user-book/api";
+import { bookSearchMessages } from "../model/messages";
 
 type Props = {
   book: Book;
   locale?: Locale;
 };
 
-const buttonCopy = {
-  ru: { add: "В библиотеку", adding: "Добавляем...", added: "В библиотеке" },
-  en: { add: "Add to library", adding: "Adding...", added: "In library" },
-};
-
 export const AddToLibraryButton = ({ book, locale = defaultLocale }: Props) => {
-  const copy = buttonCopy[locale];
+  const copy = bookSearchMessages[locale];
   const [isAddedLocally, setIsAddedLocally] = useState(book.isAdded);
 
   const addBook = useAddUserBookMutation();
@@ -55,12 +51,14 @@ export const AddToLibraryButton = ({ book, locale = defaultLocale }: Props) => {
   const getButtonText = () => {
     if (isAdded) return copy.added;
     if (addBook.isPending) return copy.adding;
+    if (addBook.error) return retryMessage(locale);
     return copy.add;
   };
 
   return (
     <div className="flex flex-col gap-1">
       <Button
+        className="min-h-11 self-start"
         onClick={handleAdd}
         disabled={addBook.isPending || isAdded}
         variant={isAdded ? "outline" : "secondary"}
@@ -68,7 +66,7 @@ export const AddToLibraryButton = ({ book, locale = defaultLocale }: Props) => {
         {getButtonText()}
       </Button>
       {addBook.error && !isAdded && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-(--paper-error)">
           {errorMessage(addBook.error, locale)}
         </p>
       )}

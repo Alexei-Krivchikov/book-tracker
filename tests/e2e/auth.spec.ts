@@ -26,6 +26,8 @@ for (const copy of [
     waiting: "Входим…",
     invalidEmail: "Некорректный email",
     credentialsError: "Неверный email или пароль",
+    library: "Библиотека",
+    signOut: "Выйти",
   },
   {
     locale: "en",
@@ -37,6 +39,8 @@ for (const copy of [
     waiting: "Signing in…",
     invalidEmail: "Enter a valid email address",
     credentialsError: "Incorrect email or password",
+    library: "Library",
+    signOut: "Sign out",
   },
 ]) {
   const {
@@ -64,9 +68,9 @@ for (const copy of [
 
     await page.goto(`/${locale}/login`);
     await expect(page).toHaveURL(`/${locale}/books`);
-    await page.getByRole("link", { name: "Библиотека" }).click();
+    await page.getByRole("link", { name: copy.library, exact: true }).click();
     await expect(page).toHaveURL(`/${locale}/library`);
-    await page.getByRole("button", { name: "Выйти" }).click();
+    await page.getByRole("button", { name: copy.signOut }).click();
     await expect(page).toHaveURL(`/${locale}/login`);
   });
 

@@ -4,6 +4,7 @@ import { afterEach, expect, test, vi } from "vitest";
 
 import { AddToLibraryButton } from "./AddToLibraryButton";
 import { BookSearch } from "./BookSearch";
+import { SearchDraftProvider } from "../model/SearchDraftProvider";
 
 vi.mock("next-auth/react", () => ({ getSession: async () => null }));
 
@@ -56,12 +57,14 @@ test("retries the same query after losing the connection", async () => {
   vi.stubGlobal("fetch", request);
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <BookSearch locale="en" />
+      <SearchDraftProvider>
+        <BookSearch locale="en" />
+      </SearchDraftProvider>
     </QueryClientProvider>,
   );
-  const input = screen.getByPlaceholderText<HTMLInputElement>("Введите название книги...");
+  const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Book title" });
   fireEvent.change(input, { target: { value: "Солярис" } });
-  fireEvent.click(screen.getByRole("button", { name: "Найти" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Search$/ }));
 
   expect((await screen.findByRole("alert")).textContent).toBe(
     "Could not reach the server. Try again",
@@ -91,13 +94,15 @@ test("shows a generic message and request ID for an unknown problem code", async
   );
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <BookSearch locale="en" />
+      <SearchDraftProvider>
+        <BookSearch locale="en" />
+      </SearchDraftProvider>
     </QueryClientProvider>,
   );
-  fireEvent.change(screen.getByPlaceholderText("Введите название книги..."), {
+  fireEvent.change(screen.getByRole("textbox", { name: "Book title" }), {
     target: { value: "Солярис" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Найти" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Search$/ }));
 
   expect((await screen.findByRole("alert")).textContent).toBe(
     "Something went wrong. Try again (Request ID: lookup-123)",
