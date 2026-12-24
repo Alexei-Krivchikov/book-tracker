@@ -7,7 +7,15 @@ import type { SampleBook } from "../model/sample-books";
 import { BookCover } from "./BookCover";
 import styles from "./SampleBookCard.module.scss";
 
-export function SampleBookCard({ book, locale }: { book: SampleBook; locale: Locale }) {
+export function SampleBookCard({
+  book,
+  locale,
+  justAdded = false,
+}: {
+  book: SampleBook;
+  locale: Locale;
+  justAdded?: boolean;
+}) {
   const copy = bookMessages[locale];
   const alternateLocale = otherLocale(locale);
   const alternate = bookMessages[alternateLocale];
@@ -15,7 +23,11 @@ export function SampleBookCard({ book, locale }: { book: SampleBook; locale: Loc
   const progressLabel = progress && formatProgress(copy.readingProgress, progress);
 
   return (
-    <article className={`${styles.card} paper-panel`}>
+    <article
+      className={`${styles.card} paper-panel${justAdded ? ` ${styles.enter}` : ""}`}
+      data-book-id={book.id}
+      data-just-added={justAdded ? "true" : undefined}
+    >
       <BookCover book={book} locale={locale} />
       <div className={styles.info}>
         <div className={styles.description}>

@@ -8,7 +8,8 @@ import { formatMessage } from "@shared/i18n/formatMessage";
 import { LocalizedText } from "@shared/i18n/LocalizedText";
 
 import { useDemoShelf } from "../model/DemoShelfProvider";
-import { shelfFilters, shelfMetrics } from "../model/shelf";
+import { shelfFilters } from "../model/shelf";
+import { DemoNav } from "./DemoNav";
 import styles from "./DemoShelf.module.scss";
 
 export function DemoShelf({ locale }: { locale: Locale }) {
@@ -17,7 +18,7 @@ export function DemoShelf({ locale }: { locale: Locale }) {
   const alternate = shelfMessages[alternateLocale];
   const labels = { all: copy.all, ...bookMessages[locale].statuses };
   const alternateLabels = { all: alternate.all, ...bookMessages[alternateLocale].statuses };
-  const { filter, selectFilter, books, total } = useDemoShelf();
+  const { filter, selectFilter, books, total, metrics, justAddedId } = useDemoShelf();
   const number = new Intl.NumberFormat(locale);
 
   function formatCount(template: string, formatter: Intl.NumberFormat) {
@@ -29,6 +30,7 @@ export function DemoShelf({ locale }: { locale: Locale }) {
 
   return (
     <main className={`showcase-width ${styles.shelf}`}>
+      <DemoNav locale={locale} />
       <header className={styles.heading}>
         <p className="paper-sample">
           <LocalizedText text={copy.sample} alternate={alternate.sample} />
@@ -41,12 +43,18 @@ export function DemoShelf({ locale }: { locale: Locale }) {
         </p>
       </header>
       <dl className={`${styles.metrics} paper-panel`} data-testid="shelf-metrics">
-        {shelfMetrics.map(([metric, value]) => (
+        {metrics.map(([metric, value]) => (
           <div key={metric}>
             <dt>
               <LocalizedText text={copy.metrics[metric]} alternate={alternate.metrics[metric]} />
             </dt>
-            <dd>{number.format(value)}</dd>
+            <dd
+              className={styles.metricValue}
+              data-updated={justAddedId ? "true" : undefined}
+              data-metric={metric}
+            >
+              {number.format(value)}
+            </dd>
           </div>
         ))}
       </dl>
@@ -65,7 +73,12 @@ export function DemoShelf({ locale }: { locale: Locale }) {
       </div>
       <div className={styles.grid} data-testid="shelf-grid">
         {books.map((book) => (
-          <SampleBookCard key={book.id} book={book} locale={locale} />
+          <SampleBookCard
+            key={book.id}
+            book={book}
+            locale={locale}
+            justAdded={book.id === justAddedId}
+          />
         ))}
       </div>
       <p className={styles.count} role="status">

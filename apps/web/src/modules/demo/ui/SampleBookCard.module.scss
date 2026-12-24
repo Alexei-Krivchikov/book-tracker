@@ -4,6 +4,23 @@
   min-width: 0;
   padding: 8px;
 }
+
+.enter {
+  animation: book-enter var(--paper-motion) ease-out;
+}
+
+@keyframes book-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter {
+    animation: none;
+  }
+}
 .info {
   display: flex;
   flex: 1;
