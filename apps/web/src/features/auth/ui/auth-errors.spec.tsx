@@ -1,13 +1,14 @@
-import { signIn } from "next-auth/react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { AuthForm } from "./AuthForm";
 import { authMessages } from "../model/messages";
 import { AuthDraftProvider } from "../model/AuthDraftProvider";
+import { signInWithPassword } from "../api/sign-in";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
-vi.mock("next-auth/react", () => ({ getSession: async () => null, signIn: vi.fn() }));
+vi.mock("next-auth/react", () => ({ getSession: async () => null }));
+vi.mock("../api/sign-in", () => ({ signInWithPassword: vi.fn() }));
 
 afterEach(() => {
   cleanup();
@@ -52,12 +53,9 @@ test.each([
 
 test("shows the public request ID returned through sign-in", async () => {
   const requestId = "103bd93d-78d3-44c2-9618-aabb64c13950";
-  vi.mocked(signIn).mockResolvedValue({
-    error: "CredentialsSignin",
+  vi.mocked(signInWithPassword).mockResolvedValue({
     code: `auth-api:${requestId}`,
-    status: 200,
     ok: false,
-    url: null,
   });
   render(<AuthForm locale="en" />, { wrapper: AuthDraftProvider });
   fireEvent.change(screen.getByLabelText("Email"), {
@@ -79,7 +77,7 @@ test.each([
   async (locale, explanation) => {
     const copy = authMessages[locale];
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({}, { status: 201 })));
-    vi.mocked(signIn).mockRejectedValue(new Error("Connection interrupted"));
+    vi.mocked(signInWithPassword).mockRejectedValue(new Error("Connection interrupted"));
     render(<AuthForm locale={locale} />, { wrapper: AuthDraftProvider });
     fireEvent.click(screen.getByRole("button", { name: copy.switchToRegister }));
     const email = screen.getByLabelText<HTMLInputElement>(copy.email);

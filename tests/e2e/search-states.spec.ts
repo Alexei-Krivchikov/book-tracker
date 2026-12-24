@@ -1,33 +1,8 @@
-import { randomUUID } from "node:crypto";
-import {
-  expect,
-  test,
-  type APIRequestContext,
-  type Page,
-} from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+import { signInAsNewReader } from "./auth-fixtures";
 
 const SPECIAL_QUERY = "Дюна & Лем: 100%?";
-
-async function signInAsNewReader(
-  page: Page,
-  request: APIRequestContext,
-): Promise<void> {
-  const email = `search-${randomUUID()}@example.com`;
-  const password = randomUUID();
-  const { apiUrl } = test.info().config.metadata;
-  const registration = await request.post(`${apiUrl}/auth/register`, {
-    data: { email, password },
-  });
-  expect(registration.status(), "test reader registration").toBe(201);
-
-  await page.goto("/ru/login");
-  await page.getByLabel("Электронная почта").fill(email);
-  await page.getByLabel("Пароль").fill(password);
-  await page.getByRole("button", { name: "Войти", exact: true }).click();
-  await expect(
-    page.getByPlaceholder("Введите название книги..."),
-  ).toBeVisible();
-}
 
 function trackSearchRequests(page: Page): string[] {
   const requests: string[] = [];

@@ -21,9 +21,13 @@ authentication.
   the email and mode for the current visit. Changing mode keeps the email. Both
   actions clear the password and errors, and keep the selected theme.
 - While a submission is pending, show localized progress and prevent duplicate
-  submission and mode changes. Preserve input after a failed submission. If
+  submission, mode changes, and language changes from the sign-in header.
+  Preserve input after a failed submission. If
   registration succeeds and automatic sign-in fails, return to sign-in with
   the email, a clear password field, and a localized explanation.
+- Submit credentials through the Auth.js server action and return only the
+  result needed by the form. This keeps errors inside the localized flow
+  when the browser cannot load the Auth.js providers list.
 - Reserve space for field and submission errors from the first render so that
   validation, pending requests, and failed requests leave controls in place.
 - An anonymous visit to `/{locale}/books` or `/{locale}/library` opens

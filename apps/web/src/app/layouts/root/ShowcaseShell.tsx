@@ -16,12 +16,18 @@ export function ShowcaseShell({ children }: { children: ReactNode }) {
     document.documentElement.lang = locale;
   }, [locale]);
 
-  return (
-    <DemoShelfProvider>
+  const content = (
+    <>
       {route && !isProtectedSection(route.section) && (
         <ShowcaseHeader locale={locale} section={route.section} />
       )}
-      {route?.section === "login" ? <AuthDraftProvider>{children}</AuthDraftProvider> : children}
+      {children}
+    </>
+  );
+
+  return (
+    <DemoShelfProvider>
+      {route?.section === "login" ? <AuthDraftProvider>{content}</AuthDraftProvider> : content}
     </DemoShelfProvider>
   );
 }

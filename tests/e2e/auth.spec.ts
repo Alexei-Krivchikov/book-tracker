@@ -1,5 +1,19 @@
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+import { registerReader } from "./auth-fixtures";
+
+async function holdSignIn(page: Page, locale: string) {
+  let release!: () => void;
+  const delay = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(`**/${locale}/login`, async (route) => {
+    if (route.request().method() === "POST") await delay;
+    await route.continue();
+  });
+  return release;
+}
 
 for (const copy of [
   {
@@ -38,13 +52,7 @@ for (const copy of [
     page,
     request,
   }) => {
-    const email = `reader-${randomUUID()}@example.test`;
-    const password = randomUUID();
-    const { apiUrl } = test.info().config.metadata;
-    const account = await request.post(`${apiUrl}/auth/register`, {
-      data: { email, password },
-    });
-    expect(account.status()).toBe(201);
+    const { email, password } = await registerReader(request);
 
     await page.goto(`/${locale}/library`);
     await expect(page).toHaveURL(`/${locale}/login`);
@@ -128,17 +136,12 @@ for (const copy of [
         await expect(password).toHaveCSS("outline-width", "2px");
 
         await submit.click();
-        await expect(main.getByText(copy.invalidEmail)).toBeVisible();
+        await expect(
+          main.getByRole("alert").filter({ hasText: copy.invalidEmail }),
+        ).toBeVisible();
         expect(await positions()).toEqual(initial);
 
-        let release!: () => void;
-        const delay = new Promise<void>((resolve) => {
-          release = resolve;
-        });
-        await page.route("**/api/auth/callback/credentials", async (route) => {
-          await delay;
-          await route.continue();
-        });
+        const release = await holdSignIn(page, locale);
         try {
           await email.fill(`missing-${randomUUID()}@example.test`);
           await password.fill("not-the-password");
@@ -179,9 +182,7 @@ test("switching auth mode or language keeps the email and clears the password an
   await page.getByRole("button", { name: "Войти", exact: true }).click();
   await expect(form.getByRole("alert")).toHaveText("Минимум 6 символов");
 
-  await page
-    .getByRole("button", { name: "Создать аккаунт" })
-    .click();
+  await page.getByRole("button", { name: "Создать аккаунт" }).click();
   await expect(page.getByLabel("Пароль")).toBeEmpty();
   await expect(form.getByRole("alert")).toHaveCount(0);
   await page.getByLabel("Пароль").fill("short");
@@ -199,6 +200,80 @@ test("switching auth mode or language keeps the email and clears the password an
   await expect(page.getByLabel("Password")).toBeEmpty();
   await expect(form.getByRole("alert")).toHaveCount(0);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
+test("language selection cannot interrupt a pending sign-in", async ({
+  page,
+  request,
+}) => {
+  const { email, password } = await registerReader(request);
+  await page.goto("/ru/login");
+  const release = await holdSignIn(page, "ru");
+  try {
+    await page.getByLabel("Электронная почта").fill(email);
+    await page.getByLabel("Пароль").fill(password);
+    await page.getByRole("button", { name: "Войти", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Входим…" })).toBeDisabled();
+    const english = page.getByRole("link", { name: "EN", exact: true });
+    await expect(english).toBeDisabled();
+    await english.click({ force: true });
+    await expect(page).toHaveURL("/ru/login");
+  } finally {
+    release();
+  }
+  await expect(page).toHaveURL("/ru/books");
+});
+
+test("a failed provider lookup cannot redirect readers away from the localized sign-in form", async ({
+  page,
+}) => {
+  await page.route("**/api/auth/providers", (route) =>
+    route.fulfill({ status: 503, json: {} }),
+  );
+  await page.goto("/en/login");
+  const email = page.getByLabel("Email");
+  const password = page.getByLabel("Password");
+  const address = `missing-${randomUUID()}@example.test`;
+  await email.fill(address);
+  await password.fill("not-the-password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText(
+    "Incorrect email or password",
+  );
+  await expect(page).toHaveURL("/en/login");
+  await expect(email).toHaveValue(address);
+  await expect(password).toHaveValue("not-the-password");
+});
+
+test("an interrupted automatic sign-in after registration shows how to continue", async ({
+  page,
+}) => {
+  await page.goto("/en/login");
+  await page.route("**/en/login", (route) =>
+    route.request().method() === "POST"
+      ? route.abort("connectionreset")
+      : route.continue(),
+  );
+  const address = `reader-${randomUUID()}@example.test`;
+  await page.getByRole("button", { name: "Create an account" }).click();
+  const email = page.getByLabel("Email");
+  const password = page.getByLabel("Password");
+  await email.fill(address);
+  await password.fill(randomUUID());
+  await page
+    .getByRole("button", { name: "Create account", exact: true })
+    .click();
+
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText(
+    "Your account is ready. Enter your password to sign in",
+  );
+  await expect(page).toHaveURL("/en/login");
+  await expect(
+    page.getByRole("button", { name: "Sign in", exact: true }),
+  ).toBeEnabled();
+  await expect(email).toHaveValue(address);
+  await expect(password).toBeEmpty();
 });
 
 test("legacy login, search and library addresses point to their Russian counterparts", async ({

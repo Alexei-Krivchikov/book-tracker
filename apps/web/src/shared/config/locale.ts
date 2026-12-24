@@ -32,7 +32,7 @@ export function localizedPath(locale: Locale, section: LocalizedSection) {
 }
 
 export function isProtectedSection(section: LocalizedSection): section is ProtectedSection {
-  return section === "books" || section === "library";
+  return protectedSections.some((value) => value === section);
 }
 
 export function getLocalizedRoute(pathname: string) {

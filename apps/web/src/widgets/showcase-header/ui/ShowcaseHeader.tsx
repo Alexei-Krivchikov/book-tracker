@@ -1,5 +1,6 @@
 import { BookOpen } from "lucide-react";
 import Link from "next/link";
+import { useAuthSubmissionPending } from "@features/auth/model/AuthDraftProvider";
 
 import { locales, localizedPath, type Locale, type ShowcaseSection } from "@shared/config/locale";
 import { headerMessages } from "../model/messages";
@@ -9,6 +10,7 @@ import styles from "./ShowcaseHeader.module.scss";
 
 export function ShowcaseHeader({ locale, section }: { locale: Locale; section: ShowcaseSection }) {
   const copy = headerMessages[locale];
+  const languageDisabled = useAuthSubmissionPending();
 
   return (
     <header className={styles.header}>
@@ -27,6 +29,10 @@ export function ShowcaseHeader({ locale, section }: { locale: Locale; section: S
                 hrefLang={language}
                 lang={language}
                 aria-current={language === locale ? "page" : undefined}
+                aria-disabled={languageDisabled || undefined}
+                onClick={(event) => {
+                  if (languageDisabled) event.preventDefault();
+                }}
               >
                 {language.toUpperCase()}
               </Link>

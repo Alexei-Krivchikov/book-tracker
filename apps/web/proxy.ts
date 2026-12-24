@@ -35,10 +35,7 @@ export default function proxy(request: NextRequest, event: Parameters<typeof pro
   const { pathname } = request.nextUrl;
   const path = pathname.replace(/\/$/, "");
   const legacyRoute = getLocalizedRoute(`/${defaultLocale}${path}`);
-  if (
-    legacyRoute &&
-    (path === "" || path === "/login" || isProtectedSection(legacyRoute.section))
-  ) {
+  if (legacyRoute && legacyRoute.section !== "demo") {
     const url = request.nextUrl.clone();
     url.pathname = localizedPath(legacyRoute.locale, legacyRoute.section);
     return NextResponse.redirect(url);

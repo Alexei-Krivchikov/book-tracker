@@ -1,22 +1,12 @@
-import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+
+import { signInAsNewReader } from "./auth-fixtures";
 
 test("a saved Open Library fallback book survives reload", async ({
   page,
   request,
 }) => {
-  const email = `fallback-${randomUUID()}@example.com`;
-  const password = randomUUID();
-  const { apiUrl } = test.info().config.metadata;
-  const registration = await request.post(`${apiUrl}/auth/register`, {
-    data: { email, password },
-  });
-  expect(registration.status(), "test reader registration").toBe(201);
-
-  await page.goto("/ru/login");
-  await page.getByLabel("Электронная почта").fill(email);
-  await page.getByLabel("Пароль").fill(password);
-  await page.getByRole("button", { name: "Войти", exact: true }).click();
+  await signInAsNewReader(page, request);
 
   await page.getByPlaceholder("Введите название книги...").fill("Дюна");
   await page.getByRole("button", { name: "Найти", exact: true }).click();

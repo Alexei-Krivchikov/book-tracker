@@ -1,17 +1,17 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId } from "react";
 import { useRouter } from "next/navigation";
-import { signIn } from "next-auth/react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { registerUser } from "@entities/user/api/registerUser";
 import { ApiError } from "@shared/api/api-error";
 import { errorMessage, fieldErrorMessage } from "@shared/api/error-messages";
-import { localizedPath, type Locale } from "@shared/config/locale";
+import { getLocalizedRoute, localizedPath, type Locale } from "@shared/config/locale";
 import { readSignInError } from "@shared/auth/sign-in-error";
 
+import { signInWithPassword } from "../api/sign-in";
 import { useAuthDraft } from "../model/AuthDraftProvider";
 import { authMessages } from "../model/messages";
 import styles from "./AuthForm.module.scss";
@@ -31,9 +31,15 @@ type AuthFormValues = z.infer<ReturnType<typeof authSchema>>;
 export const AuthForm = ({ locale }: { locale: Locale }) => {
   const router = useRouter();
   const id = useId();
-  const submission = useRef(false);
-  const [loading, setLoading] = useState(false);
-  const { email, mode, setEmail, setMode } = useAuthDraft();
+  const {
+    email,
+    mode,
+    setEmail,
+    setMode,
+    submitting: loading,
+    startSubmission,
+    finishSubmission,
+  } = useAuthDraft();
   const copy = authMessages[locale];
   const isLogin = mode === "login";
 
@@ -72,9 +78,7 @@ export const AuthForm = ({ locale }: { locale: Locale }) => {
   }
 
   const onSubmit = async ({ email, password }: AuthFormValues) => {
-    if (submission.current) return;
-    submission.current = true;
-    setLoading(true);
+    if (!startSubmission()) return;
     setEmail(email);
 
     let accountCreated = false;
@@ -83,14 +87,19 @@ export const AuthForm = ({ locale }: { locale: Locale }) => {
         await registerUser({ email, password });
         accountCreated = true;
       }
-      const result = await signIn("credentials", { email, password, redirect: false });
-      if (!result?.ok || result.error) {
-        throw result?.error === "CredentialsSignin"
-          ? readSignInError(result.code)
-          : new Error("Sign-in failed");
+      const result = await signInWithPassword(email, password);
+      if (!result.ok) {
+        throw result.code === undefined
+          ? new Error("Sign-in failed")
+          : readSignInError(result.code);
       }
 
-      router.replace(localizedPath(locale, "books"));
+      const route = getLocalizedRoute(window.location.pathname);
+      if (route?.section === "login") {
+        router.replace(localizedPath(route.locale, "books"));
+      } else {
+        finishSubmission();
+      }
     } catch (error) {
       if (accountCreated) {
         changeMode("login");
@@ -98,8 +107,7 @@ export const AuthForm = ({ locale }: { locale: Locale }) => {
       } else {
         showError(error);
       }
-      submission.current = false;
-      setLoading(false);
+      finishSubmission();
     }
   };
 
