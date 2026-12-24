@@ -26,7 +26,7 @@
 }
 
 .controls {
-  gap: 6px;
+  gap: 12px;
 }
 
 .sections a,
@@ -70,12 +70,25 @@
   }
 
   .controls {
-    gap: 2px;
+    gap: 10px;
   }
 }
 
 @media (width < 375px) {
+  .inner {
+    width: calc(100% - 24px);
+  }
+
+  .brand {
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+
   .brandIcon {
     display: none;
+  }
+
+  .controls {
+    gap: 6px;
   }
 }
