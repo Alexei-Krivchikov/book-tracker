@@ -10,7 +10,7 @@
 flowchart LR
   Browser[Браузер] --> Demo[Demo в памяти]
   Browser -->|Cookie| BFF[Next.js BFF]
-  BFF -->|Bearer| Nest[NestJS]
+  BFF -->|Идентификатор сессии| Nest[NestJS]
   Nest --> DB[(PostgreSQL)]
   Nest --> Google[Google Books]
   Nest -->|При сбое Google| Open[Open Library]
@@ -51,7 +51,7 @@ flowchart TD
 | Модуль | Что доступно вызывающему коду | Что скрыто внутри |
 | --- | --- | --- |
 | Demo | Выбрать экран и фильтр, искать, добавить пример, открыть превью | Образцы, таймеры, отмена устаревших результатов, пересчёт показателей |
-| Session | Войти, получить состояние входа, выполнить авторизованный запрос на сервере, выйти | Токены, сроки, координация обновления и завершение сессии |
+| Session | Войти, получить состояние входа, выполнить авторизованный запрос на сервере, выйти | Срок веб-сессии и её отзыв в NestJS |
 | Catalog | Найти книги по строке запроса | Выбор источника, таймауты и преобразование ответов через два адаптера `BookCatalog` |
 | Library | Прочитать полку и принадлежность книг читателю, добавить, изменить, удалить | Проверка владельца, уникальность и хранение записей |
 | Statistics, Phase 1 | Получить показатели за период и прогресс цели | Агрегация данных чтения через интерфейс Library |
@@ -79,7 +79,7 @@ flowchart TD
 | [#16](https://github.com/Alexei-Krivchikov/book-tracker/issues/16) | Разделяем Catalog и Library. Сценарий поиска получает идентификаторы читателя через интерфейс Library | Jest проверяет результаты и ошибки поиска и изоляцию читателей. Playwright проходит резервный каталог и сохранение книги в библиотеке |
 | [#17](https://github.com/Alexei-Krivchikov/book-tracker/issues/17) → [#19](https://github.com/Alexei-Krivchikov/book-tracker/issues/19) | Сверяем DTO с ответами и генерируем типы. NestJS выдаёт Problem Details по умолчанию. Клиент понимает оба формата ошибок при независимом выпуске приложений | Сборки используют сгенерированные типы. Jest проверяет HTTP-ответы, клиентские проверки покрывают оба формата и обе локали |
 | [#18](https://github.com/Alexei-Krivchikov/book-tracker/issues/18) | Подключаем Vitest и React Testing Library для проверок через интерфейс Demo | Фильтрация модели и выбор фильтра через доступное имя проверяются без сети и БД |
-| [#20](https://github.com/Alexei-Krivchikov/book-tracker/issues/20), после #15, #19 и [#8](https://github.com/Alexei-Krivchikov/book-tracker/issues/8) | Переводим веб-запросы на свой origin и переносим токены в серверный модуль Session. Сохраняем локализованный вход | Проверяем два экземпляра BFF, одно обновление токенов, временный сбой, возврат после входа и выход во время обновления |
+| [#20](https://github.com/Alexei-Krivchikov/book-tracker/issues/20), после #15, #19 и [#8](https://github.com/Alexei-Krivchikov/book-tracker/issues/8) | Переводим веб-запросы на свой origin, храним и проверяем веб-сессии в NestJS. Сохраняем локализованный вход. [ADR 009](adr/009-nestjs-web-sessions.md) | Проверяем одну сессию через два экземпляра BFF, истечение срока, отзыв только текущей сессии, повтор при сбое выхода и возврат после входа |
 | [#21](https://github.com/Alexei-Krivchikov/book-tracker/issues/21), после #16, #18, #20 и [#9](https://github.com/Alexei-Krivchikov/book-tracker/issues/9) | Переносим синхронизацию кеша из кнопки в сценарий поиска | После добавления и удаления обе сохранённые выдачи отражают состояние библиотеки без вызова каталога. Смена аккаунта очищает кеш читателя |
 | [#22](https://github.com/Alexei-Krivchikov/book-tracker/issues/22), после #20 | Описываем контейнерный запуск обоих приложений на собственном сервере | Проверяем вход, поиск, запись, перезапуск web и выход. Демо доступно при выключенном API |
 | [#23](https://github.com/Alexei-Krivchikov/book-tracker/issues/23), после #15–#18 | Запускаем в CI проверки импортов, генерации, сборки и тестов | Чистый checkout проходит проверки. Запрещённый импорт и рассинхронизация контракта дают понятные ошибки |
@@ -92,7 +92,7 @@ flowchart TD
 | Сценарий | Вход | Где живут данные |
 | --- | --- | --- |
 | Посмотреть витрину и отфильтровать демо-полку | `/ru`, `/en`, затем `/{locale}/demo` | Двуязычная подборка входит в сборку Next.js. Выбранный фильтр живёт в памяти открытого документа |
-| Войти и найти книгу | `/{locale}/login` → `/{locale}/books` | Auth.js ведёт сессию. NestJS получает метаданные из каталога и сверяет их с библиотекой читателя |
+| Войти и найти книгу | `/{locale}/login` → `/{locale}/books` | Next.js передаёт запросы в NestJS. NestJS проверяет сессию, получает метаданные из каталога и сверяет их с библиотекой читателя |
 | Сохранить книгу, изменить статус или оценку | Добавление из поиска, редактирование в `/{locale}/library` | PostgreSQL хранит запись `UserBook` с владельцем, метаданными книги и состоянием чтения |
 
 Маршруты Next.js находятся в [apps/web/app](../apps/web/app), пользовательские действия — в [features](../apps/web/src/features), клиентские запросы и модели книг — в [entities](../apps/web/src/entities). NestJS и миграции Prisma находятся в [apps/api](../apps/api). Оба приложения используют общий lockfile и развёртываются отдельно. [ADR 001](adr/001-book-tracker-monorepo.md)
@@ -109,7 +109,7 @@ flowchart TD
 
 ### Поиск в личном кабинете
 
-1. При входе Auth.js передаёт учётные данные в `POST /auth/login`. Для последующих запросов к защищённым маршрутам `clientFetch` берёт access token из сессии и отправляет его как Bearer token. Контроллер поиска получает идентификатор читателя из проверенного JWT. [Конфигурация входа](../apps/web/src/shared/auth/config.ts) · [clientFetch](../apps/web/src/shared/api/clientFetch.ts) · [Контроллер поиска](../apps/api/src/modules/book-search/books.controller.ts)
+1. Браузер отправляет данные входа в Next.js. BFF вызывает `POST /auth/web-session` и устанавливает HttpOnly cookie. `clientFetch` отправляет запросы на тот же origin. BFF передаёт идентификатор сессии в NestJS, где контроллер поиска получает читателя из проверенной записи PostgreSQL. [ADR 009](adr/009-nestjs-web-sessions.md)
 2. По одному вызову `GET /books/search?q=…` клиент получает список книг с признаком `isAdded`. Модуль BookSearch вызывает `CatalogService.search(query)`. Для непустой выдачи он запрашивает у Library набор идентификаторов текущего читателя через `LibraryBookLookup.findSavedExternalIds(userId)` и по нему выставляет `isAdded`. [BookSearch](../apps/api/src/modules/book-search/books.service.ts) · [Интерфейс чтения Library](../apps/api/src/modules/library/library-book-lookup.ts)
 3. Место подстановки каталога (seam) — [BookCatalog](../apps/api/src/modules/catalog/adapters/book-catalog.ts). Два адаптера реализуют `search(query)` и приводят ответы к типу `CatalogBook[]`. Сначала вызывается Google Books. Пустая выдача завершает поиск. При ошибке выполняется одна попытка через Open Library. Если оба запроса завершились ошибкой, клиент получает HTTP 502. Сбой чтения библиотеки при вычислении `isAdded` даёт HTTP 500. [Адаптеры и парсеры](../apps/api/src/modules/catalog/adapters) · [ADR 003](adr/003-book-catalog-fallback.md)
 
@@ -124,6 +124,8 @@ flowchart TD
 Swagger в NestJS и команда `npm run openapi:generate` используют [одну сборку документа](../apps/api/src/openapi/create-document.ts). HTTP-адаптеры web берут типы из [сгенерированного файла](../apps/web/src/shared/api/openapi.generated.ts) и возвращают предметные модели. Команда `npm run openapi:check` сверяет [спецификацию](../apps/api/openapi.json) и типы с текущими DTO, без запуска API и подключения к PostgreSQL.
 
 NestJS выдаёт Problem Details с машинным кодом, идентификатором запроса и ошибками полей. HTTP-адаптер web понимает и прежние ответы NestJS. Поиск показывает ошибку добавления рядом с кнопкой и сохраняет запрос для повтора, форма регистрации связывает ошибки с полями. [ADR 008](adr/008-http-contracts.md)
+
+На стороне сайта `POST /api/bff/auth/web-session` принимает email и пароль, устанавливает cookie и возвращает `201` с `id` и `email`. `GET` возвращает те же сведения о читателе при действующей сессии. `DELETE` возвращает `204` и очищает cookie после подтверждения отзыва. Поиск, полка и регистрация сохраняют формат ответов NestJS на соответствующих путях под `/api/bff`. [OpenAPI веб-сессии](../apps/web/openapi.yaml)
 
 ### Проверки CI
 

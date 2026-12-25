@@ -10,7 +10,9 @@ test("a saved book keeps its status and rating after reload", async ({
 
   await page.getByPlaceholder("Введите название книги...").fill("Солярис");
   await page.getByRole("button", { name: "Найти", exact: true }).click();
-  await expect(page.getByText("Солярис", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Солярис", exact: true }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "В библиотеку", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "В библиотеке", exact: true }),
@@ -30,10 +32,43 @@ test("a saved book keeps its status and rating after reload", async ({
   await expect(fourthStar).toHaveAttribute("aria-pressed", "true");
 
   await page.reload();
-  await expect(page.getByText("Солярис", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Солярис", exact: true }),
+  ).toBeVisible();
   await expect(status).toHaveText("Прочитано");
   await expect(fourthStar).toHaveAttribute("aria-pressed", "true");
   await expect(fifthStar.locator("svg")).toHaveCSS("fill", "none");
+});
+
+test("search reflects a book added to and removed from the library", async ({
+  page,
+  request,
+}) => {
+  await signInAsNewReader(page, request);
+  const findSolaris = async () => {
+    await page.getByPlaceholder("Введите название книги...").fill("Солярис");
+    await page.getByRole("button", { name: "Найти", exact: true }).click();
+  };
+  const add = page.getByRole("button", { name: "В библиотеку", exact: true });
+  const added = page.getByRole("button", { name: "В библиотеке", exact: true });
+  const library = page.getByRole("link", { name: "Библиотека", exact: true });
+  const search = page.getByRole("link", { name: "Поиск", exact: true });
+
+  await findSolaris();
+  await add.click();
+  await expect(added).toBeDisabled();
+  await library.click();
+  await expect(page.getByTestId("library-book-card")).toHaveCount(1);
+  await search.click();
+  await findSolaris();
+  await expect(added).toBeDisabled();
+
+  await library.click();
+  await page.getByRole("button", { name: "Удалить «Солярис»" }).click();
+  await expect(page.getByTestId("library-book-card")).toHaveCount(0);
+  await search.click();
+  await findSolaris();
+  await expect(add).toBeEnabled();
 });
 
 test("private screens use the localized header and theme on phone and desktop", async ({
@@ -167,32 +202,41 @@ for (const width of [320, 472, 1280]) {
   });
 }
 
-test("interactive controls show a pointer cursor", async ({ page, request }) => {
+test("interactive controls show a pointer cursor", async ({
+  page,
+  request,
+}) => {
   await signInAsNewReader(page, request);
 
-  await expect(page.getByRole("button", { name: "Выйти" })).toHaveCSS("cursor", "pointer");
-  await expect(page.getByRole("button", { name: "Переключить тему" })).toHaveCSS(
+  await expect(page.getByRole("button", { name: "Выйти" })).toHaveCSS(
     "cursor",
     "pointer",
   );
-  await expect(page.getByRole("button", { name: "Найти", exact: true })).toHaveCSS(
-    "cursor",
-    "pointer",
-  );
+  await expect(
+    page.getByRole("button", { name: "Переключить тему" }),
+  ).toHaveCSS("cursor", "pointer");
+  await expect(
+    page.getByRole("button", { name: "Найти", exact: true }),
+  ).toHaveCSS("cursor", "pointer");
   await expect(page.getByRole("link", { name: "EN", exact: true })).toHaveCSS(
     "cursor",
     "pointer",
   );
 
   await page.getByRole("link", { name: "EN", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Sign out" })).toHaveCSS("cursor", "pointer");
-  await expect(page.getByRole("button", { name: "Search", exact: true })).toHaveCSS(
+  await expect(page.getByRole("button", { name: "Sign out" })).toHaveCSS(
     "cursor",
     "pointer",
   );
+  await expect(
+    page.getByRole("button", { name: "Search", exact: true }),
+  ).toHaveCSS("cursor", "pointer");
 });
 
-test("navigation labels stay centered in their tabs", async ({ page, request }) => {
+test("navigation labels stay centered in their tabs", async ({
+  page,
+  request,
+}) => {
   await signInAsNewReader(page, request);
 
   const centerOffset = (name: string) =>

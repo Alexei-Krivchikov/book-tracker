@@ -5,9 +5,9 @@ import { AuthForm } from "./AuthForm";
 import { authMessages } from "../model/messages";
 import { AuthDraftProvider } from "../model/AuthDraftProvider";
 import { signInWithPassword } from "../api/sign-in";
+import { ApiError } from "@shared/api/api-error";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
-vi.mock("next-auth/react", () => ({ getSession: async () => null }));
 vi.mock("../api/sign-in", () => ({ signInWithPassword: vi.fn() }));
 
 afterEach(() => {
@@ -31,10 +31,21 @@ test.each([
     },
     message: "Enter a valid email address",
   },
+  {
+    locale: "ru",
+    body: { code: "EMAIL_ALREADY_REGISTERED", status: 409 },
+    message: "Этот email уже зарегистрирован",
+  },
+  {
+    locale: "en",
+    body: { code: "EMAIL_ALREADY_REGISTERED", status: 409 },
+    message: "This email is already registered",
+  },
 ] as const)(
   "places the registration error under the email field in $locale",
   async ({ locale, body, message }) => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(body, { status: 400 })));
+    const status = "status" in body ? body.status : 400;
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(body, { status })));
     const copy = authMessages[locale];
     render(<AuthForm locale={locale} />, { wrapper: AuthDraftProvider });
     fireEvent.click(screen.getByRole("button", { name: copy.switchToRegister }));
@@ -53,10 +64,7 @@ test.each([
 
 test("shows the public request ID returned through sign-in", async () => {
   const requestId = "103bd93d-78d3-44c2-9618-aabb64c13950";
-  vi.mocked(signInWithPassword).mockResolvedValue({
-    code: `auth-api:${requestId}`,
-    ok: false,
-  });
+  vi.mocked(signInWithPassword).mockRejectedValue(new ApiError("API_UNAVAILABLE", 502, requestId));
   render(<AuthForm locale="en" />, { wrapper: AuthDraftProvider });
   fireEvent.change(screen.getByLabelText("Email"), {
     target: { value: "reader@example.com" },
@@ -65,7 +73,7 @@ test("shows the public request ID returned through sign-in", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
   expect((await screen.findByRole("alert")).textContent).toBe(
-    `Something went wrong. Try again (Request ID: ${requestId})`,
+    `Could not reach the server. Try again (Request ID: ${requestId})`,
   );
 });
 

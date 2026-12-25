@@ -17,9 +17,8 @@ export default defineConfig({
     cwd: "./apps/web",
     url: webUrl + "/ru/login",
     env: {
-      AUTH_URL: webUrl,
-      AUTH_SECRET: "public-showcase-test-only",
-      NEXT_PUBLIC_API_URL: apiUrl,
+      API_URL: apiUrl,
+      NEXT_DIST_DIR: ".next-e2e-showcase",
     },
   },
 });

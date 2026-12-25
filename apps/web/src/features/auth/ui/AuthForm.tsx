@@ -1,15 +1,17 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { registerUser } from "@entities/user/api/registerUser";
 import { ApiError } from "@shared/api/api-error";
+import { resetReaderSession } from "@shared/api/clientFetch";
 import { errorMessage, fieldErrorMessage } from "@shared/api/error-messages";
-import { getLocalizedRoute, localizedPath, type Locale } from "@shared/config/locale";
-import { readSignInError } from "@shared/auth/sign-in-error";
+import { getLocalizedRoute, type Locale } from "@shared/config/locale";
+import { returnPath } from "@shared/auth/session-paths";
+import { notifyReaderSessionChanged } from "@shared/auth/session-events";
 import { StableText } from "@shared/ui/stable-text/StableText";
 
 import { signInWithPassword } from "../api/sign-in";
@@ -26,6 +28,10 @@ const modeLabels = Object.values(authMessages).flatMap(({ switchToRegister, swit
   switchToLogin,
 ]);
 
+const subscribeToHydration = () => () => {};
+const clientIsReady = () => true;
+const serverIsReady = () => false;
+
 function authSchema(locale: Locale) {
   return z.object({
     email: z.email(fieldErrorMessage("INVALID_EMAIL", locale)),
@@ -41,6 +47,7 @@ type AuthFormValues = z.infer<ReturnType<typeof authSchema>>;
 export const AuthForm = ({ locale }: { locale: Locale }) => {
   const router = useRouter();
   const id = useId();
+  const ready = useSyncExternalStore(subscribeToHydration, clientIsReady, serverIsReady);
   const {
     email,
     mode,
@@ -72,6 +79,11 @@ export const AuthForm = ({ locale }: { locale: Locale }) => {
   }
 
   function showError(error: unknown) {
+    if (error instanceof ApiError && error.code === "EMAIL_ALREADY_REGISTERED") {
+      setError("email", { type: "server", message: errorMessage(error, locale) });
+      return;
+    }
+
     let hasFieldError = false;
     if (error instanceof ApiError && error.code === "VALIDATION_FAILED") {
       for (const name of ["email", "password"] as const) {
@@ -97,23 +109,26 @@ export const AuthForm = ({ locale }: { locale: Locale }) => {
         await registerUser({ email, password });
         accountCreated = true;
       }
-      const result = await signInWithPassword(email, password);
-      if (!result.ok) {
-        throw result.code === undefined
-          ? new Error("Sign-in failed")
-          : readSignInError(result.code);
-      }
+      await signInWithPassword(email, password);
+      resetReaderSession();
+      notifyReaderSessionChanged();
 
       const route = getLocalizedRoute(window.location.pathname);
       if (route?.section === "login") {
-        router.replace(localizedPath(route.locale, "books"));
+        const next = new URLSearchParams(window.location.search).get("next");
+        router.replace(returnPath(next, route.locale));
       } else {
         finishSubmission();
       }
     } catch (error) {
       if (accountCreated) {
         changeMode("login");
-        setError("root.server", { type: "server", message: copy.autoSignInFailed });
+        const detail =
+          error instanceof ApiError && error.requestId ? errorMessage(error, locale) : "";
+        setError("root.server", {
+          type: "server",
+          message: [copy.autoSignInFailed, detail].filter(Boolean).join(" "),
+        });
       } else {
         showError(error);
       }
@@ -126,6 +141,7 @@ export const AuthForm = ({ locale }: { locale: Locale }) => {
 
   return (
     <form
+      method="post"
       onSubmit={(event) => void handleSubmit(onSubmit)(event)}
       noValidate
       className="flex flex-col gap-2"
@@ -138,7 +154,7 @@ export const AuthForm = ({ locale }: { locale: Locale }) => {
           type="button"
           className="paper-link text-start"
           onClick={() => changeMode(isLogin ? "register" : "login")}
-          disabled={loading}
+          disabled={!ready || loading}
         >
           <StableText
             text={isLogin ? copy.switchToRegister : copy.switchToLogin}
@@ -156,6 +172,7 @@ export const AuthForm = ({ locale }: { locale: Locale }) => {
           className={`paper-field ${styles.field}`}
           type="email"
           autoComplete="email"
+          disabled={!ready}
           readOnly={loading}
           aria-invalid={Boolean(errors.email)}
           aria-describedby={errors.email ? `${id}-email-error` : undefined}
@@ -175,6 +192,7 @@ export const AuthForm = ({ locale }: { locale: Locale }) => {
           className={`paper-field ${styles.field}`}
           type="password"
           autoComplete={isLogin ? "current-password" : "new-password"}
+          disabled={!ready}
           readOnly={loading}
           aria-invalid={Boolean(errors.password)}
           aria-describedby={errors.password ? `${id}-password-error` : undefined}
@@ -188,7 +206,7 @@ export const AuthForm = ({ locale }: { locale: Locale }) => {
       <button
         type="submit"
         className={`paper-button paper-button-primary ${styles.submit}`}
-        disabled={loading}
+        disabled={!ready || loading}
       >
         <span aria-live="polite">{loading ? waiting : action}</span>
       </button>

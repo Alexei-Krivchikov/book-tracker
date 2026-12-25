@@ -53,7 +53,13 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts",
     "**/*.ts",
-    "**/*.tsx"
+    "**/*.tsx",
+    ".next-e2e/types/**/*.ts",
+    ".next-e2e/dev/types/**/*.ts",
+    ".next-e2e-second/types/**/*.ts",
+    ".next-e2e-second/dev/types/**/*.ts",
+    ".next-e2e-showcase/types/**/*.ts",
+    ".next-e2e-showcase/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

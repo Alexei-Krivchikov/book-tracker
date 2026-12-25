@@ -30,6 +30,7 @@ NestJS и BFF возвращают ошибки в формате `application/p
 | --- | --- | --- |
 | `/problems/book-already-added` | Book already added | 409 |
 | `/problems/catalog-unavailable` | Book catalog is temporarily unavailable | 502 |
+| `/problems/email-already-registered` | Email already registered | 409 |
 | `/problems/invalid-credentials` | Invalid credentials | 401 |
 | `/problems/validation-failed` | Invalid request | 400 |
 

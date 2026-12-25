@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Alexei-Krivchikov/book-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/Alexei-Krivchikov/book-tracker/actions/workflows/ci.yml)
 
-**Личная библиотека для ваших книг.** Ищите книги, собирайте полку, отмечайте прочитанное, ставьте оценки и смотрите статистику чтения. Публичное демо открывается без регистрации и не зависит от API, а сам продукт двуязычный (RU/EN) и поддерживает светлую и тёмную темы.
+**Личная библиотека для ваших книг.** Ищите книги, собирайте полку, отмечайте прочитанное и ставьте оценки. Статистику чтения можно посмотреть в публичном демо. Оно открывается без регистрации и не зависит от API, а сам продукт двуязычный (RU/EN) и поддерживает светлую и тёмную темы.
 
 [Открыть демо](https://book-tracker-ten-swart.vercel.app/ru/demo) · [English demo](https://book-tracker-ten-swart.vercel.app/en/demo) · [GitHub](https://github.com/Alexei-Krivchikov/book-tracker) · [Swagger](https://book-tracker-monorepo-api.onrender.com/api) · [Архитектура](docs/architecture.md) · [План](docs/product/plan.md) · [ADR](docs/adr/)
 
@@ -41,7 +41,7 @@
 
 **Проблема.** Книги, статусы и оценки должны принадлежать конкретному читателю и переживать перезагрузку, а ошибки записи не должны молча терять данные.
 
-**Решение.** Auth.js ведёт сессию, запросы к NestJS авторизуются JWT; владелец записи берётся из проверенного токена. Уникальность пары `userId + externalId` закреплена в PostgreSQL, чужие записи возвращают 404. После добавления или удаления обновляются все сохранённые выдачи текущего читателя по `externalId`, а при ошибке сохраняется подтверждённое состояние и показывается повтор. Сквозные сценарии Playwright проверяют добавление, статус, оценку, удаление, повтор и сохранение после F5 через реальные web, NestJS и отдельную базу данных.
+**Решение.** Браузер отправляет запросы через Next.js BFF. NestJS хранит веб-сессии в PostgreSQL и определяет читателя по идентификатору из HttpOnly cookie, который передаёт BFF. JWT используется для совместимости с прежними клиентами API. Уникальность пары `userId + externalId` закреплена в PostgreSQL, чужие записи возвращают 404. После изменений полки данные перечитываются через TanStack Query. Сквозные сценарии Playwright проверяют добавление, статус, оценку, удаление, повтор и сохранение после F5 через реальные web, NestJS и отдельную базу данных.
 
 ### 4. Playwright как приёмочный контур
 
@@ -49,17 +49,11 @@
 
 **Решение.** Три уровня проверок: Jest для модулей API, Vitest и React Testing Library для веб-моделей и компонентов, Playwright для браузера. Публичные сценарии блокируют все запросы к API и падают, если витрина хотя бы раз обратилась к бэкенду; они проверяют обе локали, светлую и тёмную темы, 390 и 1280 px, уменьшенное движение, смену языка во время поиска и стабильность раскладки. Сквозные сценарии библиотеки и резервного каталога поднимают web, API и отдельную тестовую базу в контейнере `book-db`.
 
-### 5. Витрина для найма, а не просто CRUD
-
-**Проблема.** Рекрутеру и тимлиду нужно за минуту понять продукт и инженерный уровень автора.
-
-**Решение.** Публичный лендинг и демо без регистрации, две темы, двуязычный интерфейс, собственные CSS/SVG-обложки без внешних картинок, честная пометка «Демо · образцовые данные», документация решений и плана, а также измеримые проверки в CI.
-
 ## Стек
 
 | Слой | Технологии |
 | --- | --- |
-| Web | Next.js 16, React 19, TypeScript, Auth.js, TanStack Query, Tailwind CSS и CSS-модули, lucide-react |
+| Web | Next.js 16, React 19, TypeScript, TanStack Query, Tailwind CSS 4, SCSS-модули (Sass), shadcn/ui и Radix UI, lucide-react |
 | API | NestJS 11, Prisma 7, PostgreSQL, JWT, Swagger/OpenAPI |
 | Тесты | Jest, Supertest, Vitest, React Testing Library, Playwright |
 | Инфраструктура | GitHub Actions, Vercel, Render, Neon |
@@ -68,7 +62,7 @@
 
 1. Используйте Node.js 24 и выполните `npm ci` из корня репозитория.
 2. Запустите PostgreSQL. Скопируйте `apps/api/.env.example` в `apps/api/.env` и задайте `DATABASE_URL` и `JWT_SECRET`. Для основного каталога Google Books задайте `GOOGLE_API_KEY`; ключ остаётся на сервере и не попадает в web.
-3. Скопируйте `apps/web/.env.example` в `apps/web/.env.local` и задайте `AUTH_SECRET`. Для каждого секрета сгенерируйте своё значение: `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`.
+3. Скопируйте `apps/web/.env.example` в `apps/web/.env.local` При необходимости задайте `API_URL` с адресом NestJS вместо локального значения.
 4. Выполните `npm run db:migrate` и `npm run prisma:gen -w book-tracker-api`.
 5. Запустите `npm run dev:api` и `npm run dev:web` в отдельных терминалах.
 
@@ -77,7 +71,7 @@
 | `apps/web` | http://localhost:38470 |
 | `apps/api` | http://localhost:38471 |
 
-На пустой базе создайте пользователя через `POST /auth/register` с email и паролем, затем войдите через веб-приложение. Документация API доступна в [Swagger UI](http://localhost:38471/api).
+На пустой базе зарегистрируйтесь через веб-приложение. Документация API доступна в [Swagger UI](http://localhost:38471/api).
 
 ## Контракты OpenAPI
 
@@ -102,8 +96,9 @@ npm run test:e2e       # сквозные Playwright-сценарии с API и 
 
 1. Создайте базу в Neon и используйте её строку подключения как `DATABASE_URL`.
 2. Импортируйте `render.yaml` как Render Blueprint. Задайте `DATABASE_URL` и `UI_URL`, равный точному origin сайта на Vercel. Добавьте `GOOGLE_API_KEY` секретом Render: он нужен только API. `JWT_SECRET` Render сгенерирует сам; сборка применит миграции Prisma после компиляции.
-3. Импортируйте репозиторий в Vercel с пресетом Next.js, корневой директорией `apps/web` и Node.js 24. Разрешите сборке доступ к файлам за пределами корневой директории, чтобы использовать общий lockfile. Задайте `NEXT_PUBLIC_API_URL` с origin Render и сгенерируйте `AUTH_SECRET`.
-4. Проверьте `GET /health` на Render, зарегистрируйте пользователя, войдите на Vercel и убедитесь, что сохранённая книга остаётся после перезагрузки библиотеки.
+3. Сначала выложите совместимый релиз NestJS с миграцией веб-сессий. Проверьте `GET /health`, существующий вход через JWT и новый маршрут веб-сессии на Render.
+4. Импортируйте репозиторий в Vercel с пресетом Next.js, корневой директорией `apps/web` и Node.js 24. Разрешите сборке доступ к файлам за пределами корневой директории, чтобы использовать общий lockfile. Задайте серверную переменную `API_URL` с origin Render. Если обратный прокси меняет хост запроса, задайте точный публичный HTTPS-адрес в `WEB_ORIGIN`.
+5. Выложите Next.js. Пользователи со старой веб-сессией войдут повторно со своей учётной записью. Проверьте, что сохранённая книга остаётся на полке после повторного входа и перезагрузки.
 
 Секреты не коммитятся в репозиторий и не передаются в чат.
 
@@ -119,7 +114,7 @@ npm run test:e2e       # сквозные Playwright-сценарии с API и 
 
 ## English
 
-**A personal library for your books.** Find books, build your shelf, track what you have read, rate books and see your reading stats. The public demo opens without signing up and works without the API, while the product itself is bilingual (RU/EN) and supports light and dark themes.
+**A personal library for your books.** Find books, build your shelf, track what you have read and rate books. Explore reading stats in the public demo. It opens without signing up and works without the API, while the product itself is bilingual (RU/EN) and supports light and dark themes.
 
 [Open demo](https://book-tracker-ten-swart.vercel.app/en/demo) · [Русская версия](https://book-tracker-ten-swart.vercel.app/ru/demo) · [GitHub](https://github.com/Alexei-Krivchikov/book-tracker) · [Swagger](https://book-tracker-monorepo-api.onrender.com/api) · [Architecture](docs/architecture.md) · [Plan](docs/product/plan.md) · [ADR](docs/adr/)
 
@@ -139,15 +134,14 @@ The screenshot table above shows the landing page and demo shelf in Russian and 
 
 1. **Search must not depend on a single catalog.** Google Books is tried first and Open Library is used as a single fallback attempt when the primary catalog fails; an empty primary result ends the search. A double failure returns HTTP 502 as Problem Details with a machine-readable code and `requestId`. HTTP contracts are checked by generating TypeScript types from OpenAPI and verifying them in CI. Playwright covers the fallback catalog, an empty result, loading, an error and a retry.
 2. **Monorepo with independent releases.** `apps/web` (Next.js) and `apps/api` (NestJS, Prisma, PostgreSQL) share one root lockfile. Code is organized around modules with their own model, UI and tests; ESLint forbids importing another module's internals and dependency cycles. The public demo is a separate in-memory module, so the showcase works even when the API is asleep or unavailable.
-3. **Authorization and a durable personal library.** Auth.js manages the session and NestJS authorizes requests with a JWT; the owner is taken from the verified token. Uniqueness of `userId + externalId` is enforced in PostgreSQL, and other readers' records return 404. Adding or removing a book refreshes every cached result of the current reader by `externalId`; on failure the confirmed state stays visible and retry is offered. End-to-end Playwright scenarios verify adding, status, rating, removal, retry and persistence after reload against real web, NestJS and a separate test database.
+3. **Authorization and a durable personal library.** The browser sends requests through the Next.js BFF. NestJS stores web sessions in PostgreSQL and identifies the reader from the HttpOnly cookie's session ID forwarded by the BFF. JWT remains available for legacy API clients. Uniqueness of `userId + externalId` is enforced in PostgreSQL, and other readers' records return 404. After shelf changes, TanStack Query refreshes the data. End-to-end Playwright scenarios verify adding, status, rating, removal, retry and persistence after reload against real web, NestJS and a separate test database.
 4. **Playwright as the acceptance boundary.** Three levels of checks: Jest for API modules, Vitest and React Testing Library for web models and components, Playwright for the browser. Public scenarios abort every request to the API and fail if the showcase touches the backend; they cover both locales, light and dark themes, 390 and 1280 px, reduced motion, language switching during search and layout stability. The library and fallback-catalog scenarios start web, API and a separate database in the `book-db` container.
-5. **A hiring showcase, not just CRUD.** A public landing and demo without sign-up, two themes, bilingual routing, hand-built CSS/SVG covers with no hotlinked images, an honest “Demo · sample data” badge, decision records and a product plan, and measurable checks in CI.
 
 ### Stack
 
 | Layer | Technologies |
 | --- | --- |
-| Web | Next.js 16, React 19, TypeScript, Auth.js, TanStack Query, Tailwind CSS and CSS modules, lucide-react |
+| Web | Next.js 16, React 19, TypeScript, TanStack Query, Tailwind CSS 4, SCSS modules (Sass), shadcn/ui and Radix UI, lucide-react |
 | API | NestJS 11, Prisma 7, PostgreSQL, JWT, Swagger/OpenAPI |
 | Tests | Jest, Supertest, Vitest, React Testing Library, Playwright |
 | Infrastructure | GitHub Actions, Vercel, Render, Neon |
@@ -156,7 +150,7 @@ The screenshot table above shows the landing page and demo shelf in Russian and 
 
 1. Use Node.js 24 and run `npm ci` from the repository root.
 2. Start PostgreSQL. Copy `apps/api/.env.example` to `apps/api/.env` and set `DATABASE_URL` and `JWT_SECRET`. Set `GOOGLE_API_KEY` for the primary Google Books catalog; keep it server-side and never expose it in the web app.
-3. Copy `apps/web/.env.example` to `apps/web/.env.local` and set `AUTH_SECRET`. Generate an independent value for each secret: `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`.
+3. Copy `apps/web/.env.example` to `apps/web/.env.local` Set `API_URL` to the NestJS origin when it differs from the local default.
 4. Run `npm run db:migrate` and `npm run prisma:gen -w book-tracker-api`.
 5. Run `npm run dev:api` and `npm run dev:web` in separate terminals.
 
@@ -165,7 +159,7 @@ The screenshot table above shows the landing page and demo shelf in Russian and 
 | `apps/web` | http://localhost:38470 |
 | `apps/api` | http://localhost:38471 |
 
-On an empty database, create a user with `POST /auth/register` using an email and password, then sign in through the web app. API docs are available at [Swagger UI](http://localhost:38471/api).
+On an empty database, register through the web app. API docs are available at [Swagger UI](http://localhost:38471/api).
 
 ### OpenAPI contracts
 
@@ -190,8 +184,9 @@ npm run test:e2e       # end-to-end Playwright scenarios with API and PostgreSQL
 
 1. Create a Neon database and use its connection string as `DATABASE_URL`.
 2. Import `render.yaml` as a Render Blueprint. Set `DATABASE_URL` and `UI_URL` to the exact Vercel site origin. Add `GOOGLE_API_KEY` as a Render secret; it is used only by the API. Render generates `JWT_SECRET`, and the build applies Prisma migrations after compiling the API.
-3. Import this repository into Vercel with the Next.js preset, `apps/web` as the root directory and Node.js 24. Allow the build to access files outside the root directory so it can use the root lockfile. Set `NEXT_PUBLIC_API_URL` to the Render origin and generate `AUTH_SECRET`.
-4. Verify `GET /health` on Render, register a user, sign in on Vercel and verify that a saved book remains after reloading the library.
+3. Deploy the compatible NestJS release and apply the web-session migration first. Verify `GET /health`, existing JWT sign-in, and the new session route on Render.
+4. Import this repository into Vercel with the Next.js preset, `apps/web` as the root directory and Node.js 24. Allow the build to access files outside the root directory so it can use the root lockfile. Set the server-side `API_URL` to the Render origin. If a reverse proxy rewrites the host, set `WEB_ORIGIN` to the exact public HTTPS origin.
+5. Deploy Next.js. Readers with a legacy web session sign in again with their existing accounts. Verify that a saved book remains on the shelf after signing in and reloading.
 
 Secrets are never committed to the repository or shared in chat.
 

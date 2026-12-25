@@ -31,4 +31,15 @@ model User {
   createdAt DateTime   @default(now())
 
   userBooks UserBook[]
+  webSessions WebSession[]
+}
+
+model WebSession {
+  tokenHash String    @id
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revokedAt DateTime?
+
+  @@index([userId])
 }

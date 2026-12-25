@@ -332,6 +332,56 @@ test("English dark theme repeats the add journey and F5 resets demo while keepin
   await expect(page.getByTestId("demo-notice")).toHaveCount(0);
 });
 
+test("the search clear control and all interactive elements use a pointer cursor", async ({
+  page,
+}) => {
+  await page.goto("/ru/demo");
+  await openSearch(page, "ru");
+  const clear = page.getByRole("button", { name: "Очистить", exact: true });
+  await expect(clear).toHaveCSS("cursor", "pointer");
+
+  const notPointer = await page
+    .locator(":is(header, main) :is(button:not(:disabled), a[href])")
+    .evaluateAll((elements) =>
+      elements
+        .filter((element) => getComputedStyle(element).cursor !== "pointer")
+        .map((element) =>
+          (
+            element.textContent ||
+            element.getAttribute("aria-label") ||
+            ""
+          ).trim(),
+        ),
+    );
+  expect(notPointer).toEqual([]);
+
+  const resting = await clear.boundingBox();
+  if (!resting) throw new Error("Missing clear control");
+  await page.mouse.move(
+    resting.x + resting.width / 2,
+    resting.y + resting.height / 2,
+  );
+  await page.mouse.down();
+  const pressed = await clear.boundingBox();
+  expect(Math.abs((pressed?.y ?? 0) - resting.y)).toBeLessThan(2);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth === window.innerWidth,
+    ),
+  ).toBe(true);
+  await page.mouse.up();
+
+  await expect(
+    page.getByRole("searchbox", { name: "Название или автор" }),
+  ).toHaveValue("");
+  await expect(
+    page.getByTestId("search-results").getByRole("article"),
+  ).toHaveCount(0);
+  await expect(page.getByTestId("search-status")).toHaveText(
+    "Поиск по семи образцовым книгам",
+  );
+});
+
 test("adding a book respects reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/ru/demo");

@@ -1,17 +1,15 @@
-"use server";
+import { clientFetch } from "@shared/api/clientFetch";
+import type { paths } from "@shared/api/openapi.generated";
 
-import { CredentialsSignin } from "next-auth";
+type Credentials = paths["/auth/web-session"]["post"]["requestBody"]["content"]["application/json"];
 
-import { signIn } from "@shared/auth/auth";
-
-type SignInResult = { ok: true } | { ok: false; code?: string };
-
-export async function signInWithPassword(email: string, password: string): Promise<SignInResult> {
-  try {
-    await signIn("credentials", { email, password, redirect: false, redirectTo: "/" });
-    return { ok: true };
-  } catch (error) {
-    if (error instanceof CredentialsSignin) return { ok: false, code: error.code };
-    return { ok: false };
-  }
+export async function signInWithPassword(email: string, password: string) {
+  await clientFetch(
+    "/auth/web-session",
+    {
+      method: "POST",
+      body: JSON.stringify({ email, password } satisfies Credentials),
+    },
+    { reader: false },
+  );
 }

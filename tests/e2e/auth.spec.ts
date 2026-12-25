@@ -3,12 +3,25 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { registerReader } from "./auth-fixtures";
 
-async function holdSignIn(page: Page, locale: string) {
+test.describe("before the sign-in form hydrates", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("the browser cannot submit credentials without the sign-in handler", async ({ page }) => {
+    await page.goto("/en/login");
+    const form = page.getByRole("main").locator("form");
+    await expect(form).toHaveAttribute("method", "post");
+    await expect(form.getByLabel("Email")).toBeDisabled();
+    await expect(form.getByLabel("Password")).toBeDisabled();
+    await expect(form.getByRole("button", { name: "Sign in", exact: true })).toBeDisabled();
+  });
+});
+
+async function holdSignIn(page: Page) {
   let release!: () => void;
   const delay = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route(`**/${locale}/login`, async (route) => {
+  await page.route("**/api/bff/auth/web-session", async (route) => {
     if (route.request().method() === "POST") await delay;
     await route.continue();
   });
@@ -54,19 +67,19 @@ for (const copy of [
     switchMode,
     waiting,
   } = copy;
-  test(`anonymous ${locale} library visitors sign in and open search in the same locale`, async ({
+  test(`anonymous ${locale} library visitors sign in and return to the library`, async ({
     page,
     request,
   }) => {
     const { email, password } = await registerReader(request);
 
     await page.goto(`/${locale}/library`);
-    await expect(page).toHaveURL(`/${locale}/login`);
+    await expect(page).toHaveURL(`/${locale}/login?next=%2F${locale}%2Flibrary`);
     await expect(page.locator("html")).toHaveAttribute("lang", locale);
     await page.getByLabel(emailLabel).fill(email);
     await page.getByLabel(passwordLabel).fill(password);
     await page.getByRole("button", { name: signIn, exact: true }).click();
-    await expect(page).toHaveURL(`/${locale}/books`);
+    await expect(page).toHaveURL(`/${locale}/library`);
 
     await page.goto(`/${locale}/login`);
     await expect(page).toHaveURL(`/${locale}/books`);
@@ -210,7 +223,7 @@ for (const copy of [
         ).toBeVisible();
         expect(await positions()).toEqual(initial);
 
-        const release = await holdSignIn(page, locale);
+        const release = await holdSignIn(page);
         try {
           await email.fill(`missing-${randomUUID()}@example.test`);
           await password.fill("not-the-password");
@@ -277,7 +290,7 @@ test("language selection cannot interrupt a pending sign-in", async ({
 }) => {
   const { email, password } = await registerReader(request);
   await page.goto("/ru/login");
-  const release = await holdSignIn(page, "ru");
+  const release = await holdSignIn(page);
   try {
     await page.getByLabel("Электронная почта").fill(email);
     await page.getByLabel("Пароль").fill(password);
@@ -293,12 +306,9 @@ test("language selection cannot interrupt a pending sign-in", async ({
   await expect(page).toHaveURL("/ru/books");
 });
 
-test("a failed provider lookup cannot redirect readers away from the localized sign-in form", async ({
+test("incorrect credentials keep the reader on the localized sign-in form", async ({
   page,
 }) => {
-  await page.route("**/api/auth/providers", (route) =>
-    route.fulfill({ status: 503, json: {} }),
-  );
   await page.goto("/en/login");
   const email = page.getByLabel("Email");
   const password = page.getByLabel("Password");
@@ -319,7 +329,7 @@ test("an interrupted automatic sign-in after registration shows how to continue"
   page,
 }) => {
   await page.goto("/en/login");
-  await page.route("**/en/login", (route) =>
+  await page.route("**/api/bff/auth/web-session", (route) =>
     route.request().method() === "POST"
       ? route.abort("connectionreset")
       : route.continue(),
@@ -355,4 +365,20 @@ test("legacy login, search and library addresses point to their Russian counterp
       `/ru${path}`,
     );
   }
+});
+
+test("registering an email that is already taken explains the problem next to the field", async ({
+  page,
+  request,
+}) => {
+  const { email, password } = await registerReader(request);
+  await page.goto("/ru/login");
+  await page.getByRole("button", { name: "Создать аккаунт" }).click();
+  await page.getByLabel("Электронная почта").fill(email);
+  await page.getByLabel("Пароль").fill(password);
+  await page.getByRole("button", { name: "Зарегистрироваться" }).click();
+
+  await expect(page.getByLabel("Электронная почта")).toHaveAccessibleDescription(
+    "Этот email уже зарегистрирован",
+  );
 });

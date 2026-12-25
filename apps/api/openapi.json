@@ -25,355 +25,6 @@
         ]
       }
     },
-    "/user-books": {
-      "get": {
-        "operationId": "UserBooksController_findAll",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Books successfully loaded",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/UserBookResponseDto"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Get all books from user's library",
-        "tags": [
-          "user-books"
-        ]
-      },
-      "post": {
-        "operationId": "UserBooksController_add",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AddUserBookDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Book successfully added",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserBookResponseDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid input",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Book already exists",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Add a book to library",
-        "tags": [
-          "user-books"
-        ]
-      }
-    },
-    "/user-books/{id}": {
-      "patch": {
-        "operationId": "UserBooksController_update",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "example": "c45c54af-dab8-4d1e-a3d0-7d6c50a12345",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateUserBookDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Book successfully updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserBookResponseDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid input",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Book not found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Update book status or rating",
-        "tags": [
-          "user-books"
-        ]
-      },
-      "delete": {
-        "operationId": "UserBooksController_remove",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "example": "c45c54af-dab8-4d1e-a3d0-7d6c50a12345",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Book successfully deleted",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DeleteUserBookResponseDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Book not found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Delete a book from library",
-        "tags": [
-          "user-books"
-        ]
-      }
-    },
-    "/books/search": {
-      "get": {
-        "description": "Search books by query string and mark already added ones",
-        "operationId": "BooksController_search",
-        "parameters": [
-          {
-            "name": "q",
-            "required": true,
-            "in": "query",
-            "description": "Search query",
-            "schema": {
-              "example": "Harry Potter",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List of books returned successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/BookSearchResponseDto"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "Book catalogs unavailable",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Search books",
-        "tags": [
-          "books"
-        ]
-      }
-    },
     "/auth/login": {
       "post": {
         "operationId": "AuthController_login",
@@ -431,58 +82,6 @@
           }
         },
         "summary": "Login user",
-        "tags": [
-          "auth"
-        ]
-      }
-    },
-    "/auth/register": {
-      "post": {
-        "operationId": "AuthController_register",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RegisterDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "User successfully registered",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuthUserDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid input data",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetailsDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Register new user",
         "tags": [
           "auth"
         ]
@@ -582,6 +181,275 @@
         ]
       }
     },
+    "/auth/register": {
+      "post": {
+        "operationId": "AuthController_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "User successfully registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthUserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input data",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Email already registered",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Register new user",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/web-session": {
+      "post": {
+        "operationId": "WebSessionController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebSessionCreatedDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input data",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      },
+      "get": {
+        "operationId": "WebSessionController_reader",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebSessionReaderDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Web session ended",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "web-session": []
+          }
+        ],
+        "tags": [
+          "auth"
+        ]
+      },
+      "delete": {
+        "operationId": "WebSessionController_revoke",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "The web session has ended"
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "web-session": []
+          }
+        ],
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/books/search": {
+      "get": {
+        "description": "Search books by query string and mark already added ones",
+        "operationId": "BooksController_search",
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "description": "Search query",
+            "schema": {
+              "example": "Harry Potter",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of books returned successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BookSearchResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Book catalogs unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "web-session": []
+          },
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Search books",
+        "tags": [
+          "books"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "HealthController_check",
@@ -605,6 +473,295 @@
           "Health"
         ]
       }
+    },
+    "/user-books": {
+      "get": {
+        "operationId": "UserBooksController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Books successfully loaded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserBookResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "web-session": []
+          },
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Get all books from user's library",
+        "tags": [
+          "user-books"
+        ]
+      },
+      "post": {
+        "operationId": "UserBooksController_add",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddUserBookDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Book successfully added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserBookResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Book already exists",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "web-session": []
+          },
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Add a book to library",
+        "tags": [
+          "user-books"
+        ]
+      }
+    },
+    "/user-books/{id}": {
+      "patch": {
+        "operationId": "UserBooksController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "c45c54af-dab8-4d1e-a3d0-7d6c50a12345",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserBookDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Book successfully updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserBookResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Book not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "web-session": []
+          },
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Update book status or rating",
+        "tags": [
+          "user-books"
+        ]
+      },
+      "delete": {
+        "operationId": "UserBooksController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "c45c54af-dab8-4d1e-a3d0-7d6c50a12345",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Book successfully deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteUserBookResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Book not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "web-session": []
+          },
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Delete a book from library",
+        "tags": [
+          "user-books"
+        ]
+      }
     }
   },
   "info": {
@@ -621,17 +778,331 @@
         "scheme": "bearer",
         "bearerFormat": "JWT",
         "type": "http"
+      },
+      "web-session": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-web-session"
       }
     },
     "schemas": {
-      "UserBookStatus": {
-        "type": "string",
-        "enum": [
-          "planned",
-          "reading",
-          "completed",
-          "dropped"
+      "AddUserBookDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Harry Potter and the Philosopher's Stone",
+            "description": "Book title"
+          },
+          "externalId": {
+            "type": "string",
+            "example": "M6rFDQAAQBAJ",
+            "minLength": 1,
+            "description": "External provider ID (Google Books etc.)"
+          },
+          "authors": {
+            "example": [
+              "J.K. Rowling"
+            ],
+            "description": "Book authors",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cover": {
+            "type": "string",
+            "nullable": true,
+            "example": "https://books.google.com/cover.jpg",
+            "description": "Book cover URL"
+          },
+          "status": {
+            "example": "planned",
+            "description": "Current reading status",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserBookStatus"
+              }
+            ]
+          },
+          "rating": {
+            "type": "integer",
+            "nullable": true,
+            "example": 4,
+            "description": "Book rating from 1 to 5",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "example": "A fantasy novel about a young wizard.",
+            "description": "Book description"
+          }
+        },
+        "required": [
+          "title",
+          "externalId",
+          "authors",
+          "status"
         ]
+      },
+      "AuthUserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "createdAt"
+        ]
+      },
+      "BookSearchResponseDto": {
+        "type": "object",
+        "properties": {
+          "externalId": {
+            "type": "string",
+            "example": "M6rFDQAAQBAJ",
+            "description": "External book ID"
+          },
+          "title": {
+            "type": "string",
+            "example": "Harry Potter and the Philosopher's Stone",
+            "description": "Book title"
+          },
+          "authors": {
+            "example": [
+              "J.K. Rowling"
+            ],
+            "description": "Book authors",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "description": {
+            "type": "string",
+            "example": "A fantasy novel about a young wizard",
+            "description": "Book description"
+          },
+          "cover": {
+            "type": "string",
+            "example": "https://books.google.com/cover.jpg",
+            "description": "Book cover image URL"
+          },
+          "publishedDate": {
+            "type": "string",
+            "example": "1997-06-26",
+            "description": "Book publication date"
+          },
+          "isAdded": {
+            "type": "boolean",
+            "example": false,
+            "description": "Whether the book is already in user's library"
+          }
+        },
+        "required": [
+          "externalId",
+          "title",
+          "authors",
+          "isAdded"
+        ]
+      },
+      "DeleteUserBookResponseDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "example": 1
+          }
+        },
+        "required": [
+          "count"
+        ]
+      },
+      "FieldProblemDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "example": "email"
+          },
+          "code": {
+            "type": "string",
+            "example": "INVALID_EMAIL"
+          }
+        },
+        "required": [
+          "field",
+          "code"
+        ]
+      },
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "user@mail.com",
+            "description": "User email"
+          },
+          "password": {
+            "type": "string",
+            "example": "password123",
+            "description": "User password (min 6 chars)",
+            "minLength": 6
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "LoginResponseDto": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/AuthUserDto"
+          },
+          "accessToken": {
+            "type": "string"
+          },
+          "refreshToken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "user",
+          "accessToken",
+          "refreshToken"
+        ]
+      },
+      "LogoutResponseDto": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "ProblemDetailsDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "example": "/problems/book-already-added"
+          },
+          "title": {
+            "type": "string",
+            "example": "Book already added"
+          },
+          "status": {
+            "type": "integer",
+            "example": 409
+          },
+          "code": {
+            "type": "string",
+            "example": "BOOK_ALREADY_ADDED"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldProblemDto"
+            }
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code",
+          "requestId"
+        ]
+      },
+      "RefreshDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+            "description": "JWT refresh token"
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "RefreshResponseDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "accessToken"
+        ]
+      },
+      "RegisterDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "user@mail.com",
+            "description": "User email"
+          },
+          "password": {
+            "type": "string",
+            "example": "password123",
+            "description": "User password (min 6 characters)",
+            "minLength": 6
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "UpdateUserBookDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "example": "reading",
+            "description": "Updated reading status",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserBookStatus"
+              }
+            ]
+          },
+          "rating": {
+            "type": "integer",
+            "nullable": true,
+            "example": 4,
+            "description": "Updated book rating from 1 to 5",
+            "minimum": 1,
+            "maximum": 5
+          }
+        }
       },
       "UserBookResponseDto": {
         "type": "object",
@@ -705,322 +1176,48 @@
           "createdAt"
         ]
       },
-      "AddUserBookDto": {
+      "UserBookStatus": {
+        "type": "string",
+        "enum": [
+          "planned",
+          "reading",
+          "completed",
+          "dropped"
+        ]
+      },
+      "WebSessionCreatedDto": {
         "type": "object",
         "properties": {
-          "title": {
+          "token": {
+            "type": "string"
+          },
+          "expiresAt": {
             "type": "string",
-            "example": "Harry Potter and the Philosopher's Stone",
-            "description": "Book title"
+            "format": "date-time"
           },
-          "externalId": {
-            "type": "string",
-            "example": "M6rFDQAAQBAJ",
-            "minLength": 1,
-            "description": "External provider ID (Google Books etc.)"
-          },
-          "authors": {
-            "example": [
-              "J.K. Rowling"
-            ],
-            "description": "Book authors",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "cover": {
-            "type": "string",
-            "nullable": true,
-            "example": "https://books.google.com/cover.jpg",
-            "description": "Book cover URL"
-          },
-          "status": {
-            "example": "planned",
-            "description": "Current reading status",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/UserBookStatus"
-              }
-            ]
-          },
-          "rating": {
-            "type": "integer",
-            "nullable": true,
-            "example": 4,
-            "description": "Book rating from 1 to 5",
-            "minimum": 1,
-            "maximum": 5
-          },
-          "description": {
-            "type": "string",
-            "nullable": true,
-            "example": "A fantasy novel about a young wizard.",
-            "description": "Book description"
+          "user": {
+            "$ref": "#/components/schemas/WebSessionReaderDto"
           }
         },
         "required": [
-          "title",
-          "externalId",
-          "authors",
-          "status"
+          "token",
+          "expiresAt",
+          "user"
         ]
       },
-      "UpdateUserBookDto": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "example": "reading",
-            "description": "Updated reading status",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/UserBookStatus"
-              }
-            ]
-          },
-          "rating": {
-            "type": "integer",
-            "nullable": true,
-            "example": 4,
-            "description": "Updated book rating from 1 to 5",
-            "minimum": 1,
-            "maximum": 5
-          }
-        }
-      },
-      "DeleteUserBookResponseDto": {
-        "type": "object",
-        "properties": {
-          "count": {
-            "type": "integer",
-            "example": 1
-          }
-        },
-        "required": [
-          "count"
-        ]
-      },
-      "BookSearchResponseDto": {
-        "type": "object",
-        "properties": {
-          "externalId": {
-            "type": "string",
-            "example": "M6rFDQAAQBAJ",
-            "description": "External book ID"
-          },
-          "title": {
-            "type": "string",
-            "example": "Harry Potter and the Philosopher's Stone",
-            "description": "Book title"
-          },
-          "authors": {
-            "example": [
-              "J.K. Rowling"
-            ],
-            "description": "Book authors",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "description": {
-            "type": "string",
-            "example": "A fantasy novel about a young wizard",
-            "description": "Book description"
-          },
-          "cover": {
-            "type": "string",
-            "example": "https://books.google.com/cover.jpg",
-            "description": "Book cover image URL"
-          },
-          "publishedDate": {
-            "type": "string",
-            "example": "1997-06-26",
-            "description": "Book publication date"
-          },
-          "isAdded": {
-            "type": "boolean",
-            "example": false,
-            "description": "Whether the book is already in user's library"
-          }
-        },
-        "required": [
-          "externalId",
-          "title",
-          "authors",
-          "isAdded"
-        ]
-      },
-      "LoginDto": {
-        "type": "object",
-        "properties": {
-          "email": {
-            "type": "string",
-            "format": "email",
-            "example": "user@mail.com",
-            "description": "User email"
-          },
-          "password": {
-            "type": "string",
-            "example": "password123",
-            "description": "User password (min 6 chars)",
-            "minLength": 6
-          }
-        },
-        "required": [
-          "email",
-          "password"
-        ]
-      },
-      "AuthUserDto": {
+      "WebSessionReaderDto": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string"
           },
           "email": {
-            "type": "string",
-            "format": "email"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
+            "type": "string"
           }
         },
         "required": [
           "id",
-          "email",
-          "createdAt"
-        ]
-      },
-      "LoginResponseDto": {
-        "type": "object",
-        "properties": {
-          "user": {
-            "$ref": "#/components/schemas/AuthUserDto"
-          },
-          "accessToken": {
-            "type": "string"
-          },
-          "refreshToken": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "user",
-          "accessToken",
-          "refreshToken"
-        ]
-      },
-      "RegisterDto": {
-        "type": "object",
-        "properties": {
-          "email": {
-            "type": "string",
-            "format": "email",
-            "example": "user@mail.com",
-            "description": "User email"
-          },
-          "password": {
-            "type": "string",
-            "example": "password123",
-            "description": "User password (min 6 characters)",
-            "minLength": 6
-          }
-        },
-        "required": [
-          "email",
-          "password"
-        ]
-      },
-      "LogoutResponseDto": {
-        "type": "object",
-        "properties": {
-          "message": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "message"
-        ]
-      },
-      "RefreshDto": {
-        "type": "object",
-        "properties": {
-          "refreshToken": {
-            "type": "string",
-            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-            "description": "JWT refresh token"
-          }
-        },
-        "required": [
-          "refreshToken"
-        ]
-      },
-      "RefreshResponseDto": {
-        "type": "object",
-        "properties": {
-          "accessToken": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "accessToken"
-        ]
-      },
-      "FieldProblemDto": {
-        "type": "object",
-        "properties": {
-          "field": {
-            "type": "string",
-            "example": "email"
-          },
-          "code": {
-            "type": "string",
-            "example": "INVALID_EMAIL"
-          }
-        },
-        "required": [
-          "field",
-          "code"
-        ]
-      },
-      "ProblemDetailsDto": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "example": "/problems/book-already-added"
-          },
-          "title": {
-            "type": "string",
-            "example": "Book already added"
-          },
-          "status": {
-            "type": "integer",
-            "example": 409
-          },
-          "code": {
-            "type": "string",
-            "example": "BOOK_ALREADY_ADDED"
-          },
-          "requestId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "errors": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FieldProblemDto"
-            }
-          }
-        },
-        "required": [
-          "type",
-          "title",
-          "status",
-          "code",
-          "requestId"
+          "email"
         ]
       }
     }

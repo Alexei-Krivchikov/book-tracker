@@ -9,7 +9,7 @@ import { LocalizedText } from "@shared/i18n/LocalizedText";
 
 import styles from "./ShowcasePage.module.scss";
 
-const stack = ["Next.js", "React", "NestJS", "PostgreSQL", "Prisma", "Auth.js", "Playwright"];
+const stack = ["Next.js", "React", "NestJS", "PostgreSQL", "Prisma", "Playwright"];
 
 const features = [
   ["searchTitle", "searchDescription"],
@@ -32,7 +32,7 @@ export function ShowcasePage({ locale }: { locale: Locale }) {
     <main className={`showcase-width ${styles.landing}`}>
       <section className={styles.hero}>
         <div>
-          <p className={styles.byline}>{alignedText("author")}</p>
+          <p className="paper-label">{alignedText("author")}</p>
           <h1 className="paper-heading">{alignedText("title")}</h1>
           <p className="showcase-lead">{alignedText("description")}</p>
           <div className={`showcase-actions ${styles.actions}`}>

@@ -12,7 +12,7 @@ const showcaseSections = ["home", "demo", "login"] as const;
 export type ShowcaseSection = (typeof showcaseSections)[number];
 const protectedSections = ["books", "library"] as const;
 type ProtectedSection = (typeof protectedSections)[number];
-type LocalizedSection = ShowcaseSection | ProtectedSection;
+export type LocalizedSection = ShowcaseSection | ProtectedSection;
 const localizedSections = [...showcaseSections, ...protectedSections];
 
 const sectionPaths = {

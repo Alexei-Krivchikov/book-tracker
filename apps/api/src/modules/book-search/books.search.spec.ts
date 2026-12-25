@@ -4,7 +4,7 @@ import type { Request } from "express";
 import nock from "nock";
 import request from "supertest";
 import { App } from "supertest/types";
-import { JwtAuthGuard } from "../../auth/jwt-auth.guard";
+import { ReaderAuthGuard } from "../../auth/reader-auth.guard";
 import { PrismaService } from "../../prisma/prisma.service";
 import { configureHttpErrors } from "../../common/http-errors/configure-http-errors";
 import {
@@ -129,7 +129,7 @@ describe("GET /books/search catalog fallback", () => {
       .useValue(timeouts)
       .overrideProvider(PrismaService)
       .useValue({ userBook: { findMany: prismaFindMany } })
-      .overrideGuard(JwtAuthGuard)
+      .overrideGuard(ReaderAuthGuard)
       .useValue({
         canActivate(context: ExecutionContext) {
           const request = context

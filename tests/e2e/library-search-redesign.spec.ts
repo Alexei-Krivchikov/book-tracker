@@ -25,10 +25,10 @@ test("library shows a demo-style cover grid, filters and controls across locales
     page.getByRole("heading", { name: "Моя библиотека" }),
   ).toBeVisible();
   await expect(page.getByTestId("library-book-card")).toHaveCount(2);
-  await expect(page.getByTestId("book-cover-placeholder")).toHaveCount(2);
-  await expect(
-    page.getByTestId("book-cover-placeholder").first(),
-  ).toContainText("Нет обложки");
+  await expect(page.getByTestId("generated-book-cover")).toHaveCount(2);
+  await expect(page.getByTestId("generated-book-cover").first()).toContainText(
+    "ГЕРБЕРТ",
+  );
 
   const filters = page.getByRole("group", { name: "Фильтр полки" });
   await expect(filters.getByRole("button")).toHaveCount(5);
@@ -69,8 +69,8 @@ test("library shows a demo-style cover grid, filters and controls across locales
     page.getByRole("button", { name: "Reading", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("library-book-card")).toHaveCount(1);
-  await expect(page.getByTestId("book-cover-placeholder")).toContainText(
-    "No cover",
+  await expect(page.getByTestId("generated-book-cover")).toContainText(
+    "ГЕРБЕРТ",
   );
 
   await page.getByRole("button", { name: "Toggle theme" }).click();
@@ -107,9 +107,7 @@ test("search results use the shared demo-style card and cover across locales, th
     const card = page.getByTestId("search-result-card");
     await expect(card).toHaveCount(1);
     await expect(card).toHaveAttribute("data-slot", "card");
-    await expect(card.getByTestId("book-cover-placeholder")).toContainText(
-      "Нет обложки",
-    );
+    await expect(card.getByTestId("generated-book-cover")).toContainText("ЛЕМ");
     await expect(card).toContainText("Автор: Станислав Лем");
     await expect(
       card.getByRole("button", { name: "В библиотеку", exact: true }),

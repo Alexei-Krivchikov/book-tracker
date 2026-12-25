@@ -6,8 +6,6 @@ import { AddToLibraryButton } from "./AddToLibraryButton";
 import { BookSearch } from "./BookSearch";
 import { SearchDraftProvider } from "../model/SearchDraftProvider";
 
-vi.mock("next-auth/react", () => ({ getSession: async () => null }));
-
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -72,7 +70,7 @@ test("retries the same query after losing the connection", async () => {
   expect(input.value).toBe("Солярис");
 
   fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-  await screen.findByText("Солярис");
+  await screen.findByRole("heading", { name: "Солярис" });
   expect(request).toHaveBeenCalledTimes(2);
   expect(request.mock.calls[0][0]).toBe(request.mock.calls[1][0]);
 });

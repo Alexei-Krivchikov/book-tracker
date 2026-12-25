@@ -9,9 +9,17 @@ const problems = {
     status: HttpStatus.BAD_GATEWAY,
     title: "Book catalog is temporarily unavailable",
   },
+  EMAIL_ALREADY_REGISTERED: {
+    status: HttpStatus.CONFLICT,
+    title: "Email already registered",
+  },
   INVALID_CREDENTIALS: {
     status: HttpStatus.UNAUTHORIZED,
     title: "Invalid credentials",
+  },
+  WEB_SESSION_ENDED: {
+    status: HttpStatus.UNAUTHORIZED,
+    title: "Web session ended",
   },
   VALIDATION_FAILED: {
     status: HttpStatus.BAD_REQUEST,

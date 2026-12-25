@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { auth } from "@shared/auth/auth";
+import { sessionStatus, sessionUnavailableHeader } from "@shared/api/server-api";
+import { sessionCookie } from "@shared/auth/session-cookie";
+import { returnPath, signInPath } from "@shared/auth/session-paths";
 import {
   defaultLocale,
   getLocalizedRoute,
@@ -10,28 +12,36 @@ import {
   type Locale,
 } from "@shared/config/locale";
 
-function forwardLocale(request: NextRequest, locale: Locale) {
+function forwardLocale(request: NextRequest, locale: Locale, unavailable?: { requestId?: string }) {
   const headers = new Headers(request.headers);
   headers.set(localeHeader, locale);
-  return NextResponse.next({ request: { headers } });
+  headers.delete(sessionUnavailableHeader);
+  if (unavailable) headers.set(sessionUnavailableHeader, unavailable.requestId ?? "");
+  const response = NextResponse.next({ request: { headers } });
+  if (unavailable) response.headers.set("Cache-Control", "private, no-store");
+  return response;
 }
 
-const protect = auth((request) => {
-  const route = getLocalizedRoute(request.nextUrl.pathname);
-  if (!route) return NextResponse.next();
+function redirectPrivate(request: NextRequest, path: string) {
+  const response = NextResponse.redirect(new URL(path, request.url));
+  response.headers.set("Cache-Control", "private, no-store");
+  return response;
+}
 
-  const { locale, section } = route;
-  const signedIn = Boolean(request.auth?.user) && !request.auth?.error;
-  if (section === "login" && signedIn) {
-    return NextResponse.redirect(new URL(localizedPath(locale, "books"), request.url));
+async function protect(request: NextRequest, locale: Locale, login: boolean) {
+  const token = request.cookies.get(sessionCookie)?.value;
+  const session = token ? await sessionStatus(token) : ({ state: "ended" } as const);
+  if (login && session.state === "active") {
+    return redirectPrivate(request, returnPath(request.nextUrl.searchParams.get("next"), locale));
   }
-  if (isProtectedSection(section) && !signedIn) {
-    return NextResponse.redirect(new URL(localizedPath(locale, "login"), request.url));
+  if (!login && session.state === "ended") {
+    const destination = request.nextUrl.pathname + request.nextUrl.search;
+    return redirectPrivate(request, signInPath(locale, destination));
   }
-  return forwardLocale(request, locale);
-});
+  return forwardLocale(request, locale, session.state === "unavailable" ? session : undefined);
+}
 
-export default function proxy(request: NextRequest, event: Parameters<typeof protect>[1]) {
+export default function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const path = pathname.replace(/\/$/, "");
   const legacyRoute = getLocalizedRoute(`/${defaultLocale}${path}`);
@@ -44,7 +54,7 @@ export default function proxy(request: NextRequest, event: Parameters<typeof pro
   const route = getLocalizedRoute(path);
   if (!route) return NextResponse.next();
   if (route.section === "login" || isProtectedSection(route.section)) {
-    return protect(request, event);
+    return protect(request, route.locale, route.section === "login");
   }
   return forwardLocale(request, route.locale);
 }

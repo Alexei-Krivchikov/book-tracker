@@ -9,12 +9,15 @@
   align-items: center;
   gap: 14px;
   max-width: 720px;
-  margin: 16px 0 0;
+  margin: 26px 0 0;
 }
 
 .input {
   flex: 1;
   min-width: 0;
+  min-height: 46px;
+  padding-inline: 15px;
+  font-size: 16px;
 }
 
 .submit {
@@ -78,13 +81,18 @@
   background: var(--paper-surface);
 }
 
-.resultCard > div:first-child {
+.resultCover {
   width: 28%;
   flex: none;
 }
 
-.resultCard > div:nth-child(2) {
+.resultBody {
   flex: 1;
+  min-width: 0;
+}
+
+.action {
+  margin-top: 18px;
 }
 
 .title {
@@ -126,7 +134,7 @@
     padding: 15px;
   }
 
-  .resultCard > div:first-child {
+  .resultCover {
     width: 29%;
   }
 
