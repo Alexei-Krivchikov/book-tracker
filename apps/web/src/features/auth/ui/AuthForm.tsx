@@ -7,9 +7,11 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { registerUser } from "@entities/user/api/registerUser";
 import { ApiError } from "@shared/api/api-error";
+import { resetReaderSession } from "@shared/api/clientFetch";
 import { errorMessage, fieldErrorMessage } from "@shared/api/error-messages";
 import { getLocalizedRoute, type Locale } from "@shared/config/locale";
 import { returnPath } from "@shared/auth/session-paths";
+import { notifyReaderSessionChanged } from "@shared/auth/session-events";
 import { StableText } from "@shared/ui/stable-text/StableText";
 
 import { signInWithPassword } from "../api/sign-in";
@@ -98,6 +100,8 @@ export const AuthForm = ({ locale }: { locale: Locale }) => {
         accountCreated = true;
       }
       await signInWithPassword(email, password);
+      resetReaderSession();
+      notifyReaderSessionChanged();
 
       const route = getLocalizedRoute(window.location.pathname);
       if (route?.section === "login") {

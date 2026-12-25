@@ -3,7 +3,7 @@ import { defineConfig } from "@playwright/test";
 
 const webUrl = "http://127.0.0.1:4310";
 const apiUrl = "http://127.0.0.1:4311";
-const secondWebUrl = "http://127.0.0.1:4313";
+const secondWebUrl = "http://127.0.0.1:4315";
 
 export default defineConfig({
   testDir: "./tests",
@@ -44,7 +44,7 @@ export default defineConfig({
         },
         {
           name: "Second web",
-          command: "npm run dev -- --hostname 127.0.0.1 --port 4313",
+          command: "npm run dev -- --hostname 127.0.0.1 --port 4315",
           cwd: "./apps/web",
           url: `${secondWebUrl}/ru/login`,
           reuseExistingServer: false,

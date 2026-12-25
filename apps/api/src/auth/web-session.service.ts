@@ -11,6 +11,11 @@ function hash(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
+function activeSession(token: string | undefined) {
+  if (!token || !tokenFormat.test(token)) return null;
+  return { tokenHash: hash(token), revokedAt: null, expiresAt: { gt: new Date() } };
+}
+
 @Injectable()
 export class WebSessionService {
   constructor(private readonly prisma: PrismaService) {}
@@ -25,9 +30,10 @@ export class WebSessionService {
   }
 
   async reader(token: string | undefined) {
-    if (!token || !tokenFormat.test(token)) throw new ApiProblem("WEB_SESSION_ENDED");
+    const where = activeSession(token);
+    if (!where) throw new ApiProblem("WEB_SESSION_ENDED");
     const session = await this.prisma.webSession.findUnique({
-      where: { tokenHash: hash(token), revokedAt: null, expiresAt: { gt: new Date() } },
+      where,
       select: { user: { select: { id: true, email: true } } },
     });
     if (!session) throw new ApiProblem("WEB_SESSION_ENDED");
@@ -35,9 +41,10 @@ export class WebSessionService {
   }
 
   async revoke(token: string | undefined) {
-    if (!token || !tokenFormat.test(token)) return;
+    const where = activeSession(token);
+    if (!where) return;
     await this.prisma.webSession.updateMany({
-      where: { tokenHash: hash(token), revokedAt: null, expiresAt: { gt: new Date() } },
+      where,
       data: { revokedAt: new Date() },
     });
   }

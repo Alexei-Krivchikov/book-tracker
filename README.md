@@ -37,7 +37,7 @@ Run `npm run test:web` from the repository root for one Vitest run. In CI, run `
 
 1. Start Docker and make sure the existing `book-db` container publishes container port 5432 and has `POSTGRES_PASSWORD` configured.
 2. Install Chromium once with `npx playwright install chromium`.
-3. Run `npm run test:e2e` from the repository root. The two Next.js instances use ports 4310 and 4313, the API uses 4311, and loopback port 4312 reserves the run.
+3. Run `npm run test:e2e` from the repository root. The two Next.js instances use ports 4310 and 4315, the API uses 4311, and loopback port 4312 reserves the run.
 
 Playwright starts the web app and the API. It creates a separate database in `book-db`, applies the migrations, and drops that database during teardown. If `book-db` is stopped and its published port is occupied, setup exits before starting it. If the test starts the container, it stops it during teardown.
 

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { sessionStatus } from "@shared/api/server-api";
+import { sessionStatus, sessionUnavailableHeader } from "@shared/api/server-api";
 import { sessionCookie } from "@shared/auth/session-cookie";
 import { returnPath, signInPath } from "@shared/auth/session-paths";
 import {
@@ -15,8 +15,8 @@ import {
 function forwardLocale(request: NextRequest, locale: Locale, unavailable?: { requestId?: string }) {
   const headers = new Headers(request.headers);
   headers.set(localeHeader, locale);
-  headers.delete("x-book-tracker-session-unavailable");
-  if (unavailable) headers.set("x-book-tracker-session-unavailable", unavailable.requestId ?? "");
+  headers.delete(sessionUnavailableHeader);
+  if (unavailable) headers.set(sessionUnavailableHeader, unavailable.requestId ?? "");
   const response = NextResponse.next({ request: { headers } });
   if (unavailable) response.headers.set("Cache-Control", "private, no-store");
   return response;
@@ -38,11 +38,7 @@ async function protect(request: NextRequest, locale: Locale, login: boolean) {
     const destination = request.nextUrl.pathname + request.nextUrl.search;
     return redirectPrivate(request, signInPath(locale, destination));
   }
-  return forwardLocale(
-    request,
-    locale,
-    !login && session.state === "unavailable" ? session : undefined,
-  );
+  return forwardLocale(request, locale, session.state === "unavailable" ? session : undefined);
 }
 
 export default function proxy(request: NextRequest) {

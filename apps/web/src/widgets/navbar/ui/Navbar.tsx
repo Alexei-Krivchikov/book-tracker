@@ -8,6 +8,7 @@ import { Button } from "@shared/ui/button";
 import { StableText } from "@shared/ui/stable-text/StableText";
 import { clearReaderData, clientFetch } from "@shared/api/clientFetch";
 import { errorMessage, retryMessage } from "@shared/api/error-messages";
+import { notifyReaderSessionChanged } from "@shared/auth/session-events";
 import {
   getLocalizedRoute,
   isProtectedSection,
@@ -45,6 +46,7 @@ export const Navbar = ({ locale }: { locale: Locale }) => {
     try {
       await clientFetch("/auth/web-session", { method: "DELETE" }, { reader: false });
       clearReaderData();
+      notifyReaderSessionChanged();
       window.location.replace(localizedPath(locale, "login"));
     } catch (error) {
       setLogoutError(error);

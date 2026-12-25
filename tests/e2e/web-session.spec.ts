@@ -196,6 +196,11 @@ test("a late shelf response is cancelled on logout and stays out of the next rea
     },
   });
   expect(add.status()).toBe(201);
+  const otherTab = await page.context().newPage();
+  await otherTab.goto("/en/library");
+  await expect(
+    otherTab.getByRole("heading", { name: "First reader's book" }),
+  ).toBeVisible();
   let release!: () => void;
   const hold = new Promise<void>((resolve) => {
     release = resolve;
@@ -226,14 +231,19 @@ test("a late shelf response is cancelled on logout and stays out of the next rea
     await captured;
     await page.getByRole("button", { name: "Sign out", exact: true }).click();
     await expect(page).toHaveURL("/en/login");
+    await expect(otherTab).toHaveURL("/en/login?next=%2Fen%2Flibrary");
     await failed;
     const second = await registerReader(request);
     await signInEnglish(page, second);
     await expect(page).toHaveURL("/en/books");
     await page.getByRole("link", { name: "Library", exact: true }).click();
-    await expect(page.getByText("Your library is empty")).toBeVisible();
+    await expect(page.getByRole("main").getByRole("status")).toHaveText(
+      "Your library is empty",
+    );
     release();
-    await expect(page.getByText("First reader's book")).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "First reader's book" }),
+    ).toHaveCount(0);
     const existing = await add.json();
     const patch = await page.request.patch(`${libraryPath}/${existing.id}`, {
       headers: { origin },
@@ -264,25 +274,27 @@ test("a lost write response is never retried automatically", async ({
     await route.abort("connectionreset");
   });
 
-  await page.getByPlaceholder("Введите название книги...").fill("Солярис");
+  await page.getByRole("textbox", { name: "Название книги" }).fill("Солярис");
   await page.getByRole("button", { name: "Найти", exact: true }).click();
   await page.getByRole("button", { name: "В библиотеку", exact: true }).click();
-  await expect(
-    page.getByText("Нет связи с сервером. Попробуйте ещё раз"),
-  ).toBeVisible();
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText(
+    "Нет связи с сервером. Попробуйте ещё раз",
+  );
   await page.getByRole("link", { name: "Библиотека", exact: true }).click();
-  await expect(page.getByText("Солярис", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Солярис", exact: true }),
+  ).toBeVisible();
   expect(submissions).toBe(1);
   await page
     .getByRole("button", { name: "Удалить «Солярис»", exact: true })
     .click();
-  await expect(
-    page.getByText("Библиотека пока пустая", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("main").getByRole("status")).toHaveText(
+    "Библиотека пока пустая",
+  );
   await page.reload();
-  await expect(
-    page.getByText("Библиотека пока пустая", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("main").getByRole("status")).toHaveText(
+    "Библиотека пока пустая",
+  );
 });
 
 test("a legacy web cookie requires one sign-in and books saved through the JWT API remain", async ({
@@ -318,7 +330,11 @@ test("a legacy web cookie requires one sign-in and books saved through the JWT A
   await expect(page).toHaveURL("/en/login?next=%2Fen%2Flibrary");
   await signInEnglish(page, credentials);
   await expect(page).toHaveURL("/en/library");
-  await expect(page.getByText("Existing book", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Existing book" }),
+  ).toBeVisible();
   await page.reload();
-  await expect(page.getByText("Existing book", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Existing book" }),
+  ).toBeVisible();
 });

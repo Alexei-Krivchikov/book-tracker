@@ -2,15 +2,18 @@ import { NextResponse, type NextRequest } from "next/server";
 import {
   apiResponse,
   apiUnavailable,
+  isSessionEnded,
   problem,
   serverApi,
   sessionHeaders,
 } from "@shared/api/server-api";
-import type { paths } from "@shared/api/openapi.generated";
+import { readApiError } from "@shared/api/api-error";
+import type { components, paths } from "@shared/api/openapi.generated";
 import { sessionCookie, sessionCookieOptions } from "@shared/auth/session-cookie";
 
 type CreatedSession =
   paths["/auth/web-session"]["post"]["responses"][201]["content"]["application/json"];
+type Reader = components["schemas"]["WebSessionReaderDto"];
 type Context = { params: Promise<{ path: string[] }> };
 
 function isAllowed(path: string, method: string) {
@@ -69,7 +72,7 @@ async function handle(request: NextRequest, { params }: Context) {
     ) {
       return apiUnavailable();
     }
-    const result = NextResponse.json(
+    const result = NextResponse.json<Reader>(
       { id: session.user.id, email: session.user.email },
       {
         status: 201,
@@ -81,6 +84,10 @@ async function handle(request: NextRequest, { params }: Context) {
       expires: new Date(session.expiresAt),
     });
     return result;
+  }
+  if (endsSession && response.status === 401) {
+    const error = await readApiError(response.clone());
+    if (!isSessionEnded(error)) return error.requestId ? apiResponse(response) : apiUnavailable();
   }
   if (endsSession && (response.status === 204 || response.status === 401)) {
     const result = new NextResponse(null, {

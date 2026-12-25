@@ -2,9 +2,8 @@ import { headers } from "next/headers";
 import { isLocale } from "@shared/config/locale";
 import { notFound } from "next/navigation";
 import { Navbar } from "@widgets/navbar/ui/Navbar";
-import { ApiError } from "@shared/api/api-error";
-import { errorMessage, retryMessage } from "@shared/api/error-messages";
-import { SessionUnavailable } from "./SessionUnavailable";
+import { sessionUnavailableHeader } from "@shared/api/server-api";
+import { SessionUnavailable } from "@features/auth/ui/SessionUnavailable";
 import React from "react";
 
 export async function ProtectedLayout({
@@ -16,7 +15,7 @@ export async function ProtectedLayout({
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const unavailable = (await headers()).get("x-book-tracker-session-unavailable");
+  const unavailable = (await headers()).get(sessionUnavailableHeader);
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -25,10 +24,7 @@ export async function ProtectedLayout({
         {unavailable === null ? (
           children
         ) : (
-          <SessionUnavailable
-            message={errorMessage(new ApiError("API_UNAVAILABLE", 502, unavailable), locale)}
-            retry={retryMessage(locale)}
-          />
+          <SessionUnavailable locale={locale} requestId={unavailable} />
         )}
       </main>
     </div>

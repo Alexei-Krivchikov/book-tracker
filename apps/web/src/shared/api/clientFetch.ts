@@ -3,12 +3,17 @@ import { signInPath } from "@shared/auth/session-paths";
 import { ApiError, readApiError } from "./api-error";
 import { queryClient } from "./query-client";
 
-const readerRequests = new AbortController();
+let readerRequests = new AbortController();
 
 export function clearReaderData() {
   readerRequests.abort();
   void queryClient.cancelQueries();
   queryClient.clear();
+}
+
+export function resetReaderSession() {
+  clearReaderData();
+  readerRequests = new AbortController();
 }
 
 export async function clientFetch(

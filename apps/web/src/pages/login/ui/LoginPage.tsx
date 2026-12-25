@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 import { AuthForm } from "@features/auth/ui/AuthForm";
+import { SessionUnavailable } from "@features/auth/ui/SessionUnavailable";
 import { StableText } from "@shared/ui/stable-text/StableText";
 import { localizedPath, otherLocale, type Locale } from "@shared/config/locale";
 
@@ -20,7 +21,13 @@ const messages = {
   },
 } satisfies Record<Locale, { title: string; description: string; demo: string }>;
 
-export const LoginPage = ({ locale }: { locale: Locale }) => {
+export const LoginPage = ({
+  locale,
+  unavailable,
+}: {
+  locale: Locale;
+  unavailable: string | null;
+}) => {
   const copy = messages[locale];
   const alternateCopy = messages[otherLocale(locale)];
   const demo = localizedPath(locale, "demo");
@@ -48,7 +55,11 @@ export const LoginPage = ({ locale }: { locale: Locale }) => {
           </Link>
         </aside>
         <div className={styles.auth}>
-          <AuthForm key={locale} locale={locale} />
+          {unavailable === null ? (
+            <AuthForm key={locale} locale={locale} />
+          ) : (
+            <SessionUnavailable locale={locale} requestId={unavailable} />
+          )}
           <Link className={`paper-link gap-1.5 ${styles.mobileDemo}`} href={demo}>
             <StableText text={copy.demo} alternatives={[alternateCopy.demo]} />
             <ArrowRight size={14} aria-hidden="true" />
