@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { errorMessage, retryMessage } from "@shared/api/error-messages";
 import { defaultLocale, locales, otherLocale, type Locale } from "@shared/config/locale";
 import type { Book } from "@entities/book/model/book";
-import { updateSearchMembership } from "@entities/book/api/search-membership";
+import { updateSearchMembership } from "@entities/book/api";
 import { StableText } from "@shared/ui/stable-text/StableText";
 import { UserBookStatus } from "@entities/user-book/model/models";
 import { useAddUserBookMutation } from "@entities/user-book/api";

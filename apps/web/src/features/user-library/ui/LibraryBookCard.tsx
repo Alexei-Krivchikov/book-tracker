@@ -3,7 +3,7 @@
 import { Star, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { updateSearchMembership } from "@entities/book/api/search-membership";
+import { updateSearchMembership } from "@entities/book/api";
 import { useDeleteUserBookMutation, useUpdateUserBookMutation } from "@entities/user-book/api";
 import { UserBookStatus, type UserBook } from "@entities/user-book/model/models";
 import { errorMessage, retryMessage } from "@shared/api/error-messages";
@@ -34,13 +34,21 @@ export function LibraryBookCard({ book, locale }: { book: UserBook; locale: Loca
     updateSearchMembership(queryClient, externalId, false),
   );
   const [failure, setFailure] = useState<{ error: unknown; action: BookAction }>();
+  const [dismissedDeleteError, setDismissedDeleteError] = useState<unknown>();
   const inFlight = useRef(false);
   const pending = updateBook.isPending || deleteBook.isPending;
+  const remove = () => deleteBook.mutateAsync(book);
+  const visibleFailure =
+    failure ??
+    (deleteBook.error && deleteBook.error !== dismissedDeleteError
+      ? { error: deleteBook.error, action: remove }
+      : undefined);
 
   async function run(action: BookAction) {
     if (inFlight.current || pending) return;
     inFlight.current = true;
     setFailure(undefined);
+    setDismissedDeleteError(deleteBook.error);
     try {
       await action();
     } catch (error) {
@@ -109,7 +117,7 @@ export function LibraryBookCard({ book, locale }: { book: UserBook; locale: Loca
             className="size-11 shrink-0 text-muted-foreground hover:text-destructive"
             aria-label={copy.remove(book.title)}
             disabled={pending}
-            onClick={() => void run(() => deleteBook.mutateAsync(book))}
+            onClick={() => void run(remove)}
           >
             <Trash2 aria-hidden="true" />
           </Button>
@@ -144,15 +152,19 @@ export function LibraryBookCard({ book, locale }: { book: UserBook; locale: Loca
             <StableText text={copy.saving} alternatives={[alternate.saving]} />
           </p>
         )}
-        {failure && (
+        {visibleFailure && (
           <div className={styles.errorRow}>
             <p role="alert" className={styles.errorText}>
               <StableText
-                text={errorMessage(failure.error, locale)}
-                alternatives={[errorMessage(failure.error, alternateLocale)]}
+                text={errorMessage(visibleFailure.error, locale)}
+                alternatives={[errorMessage(visibleFailure.error, alternateLocale)]}
               />
             </p>
-            <button type="button" className="paper-button" onClick={() => void run(failure.action)}>
+            <button
+              type="button"
+              className="paper-button"
+              onClick={() => void run(visibleFailure.action)}
+            >
               <StableText
                 text={retryMessage(locale)}
                 alternatives={[retryMessage(alternateLocale)]}

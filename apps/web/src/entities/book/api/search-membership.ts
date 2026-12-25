@@ -5,7 +5,7 @@ import { readerRequestSignal } from "@shared/api/clientFetch";
 import { searchBooks } from "./searchBooks";
 
 const pendingSearches = new WeakMap<QueryClient, Set<Map<string, boolean>>>();
-const pendingResults = new WeakMap<object, () => Book[]>();
+const applyMembershipOnCommit = new WeakMap<object, () => Book[]>();
 
 export async function searchWithMembership(client: QueryClient, query: string) {
   const signal = readerRequestSignal();
@@ -24,8 +24,8 @@ export async function searchWithMembership(client: QueryClient, query: string) {
     const books = await searchBooks(query);
     signal.throwIfAborted();
     // Keep tracking changes until TanStack Query commits the response to the cache.
-    pendingResults.set(books, () => {
-      pendingResults.delete(books);
+    applyMembershipOnCommit.set(books, () => {
+      applyMembershipOnCommit.delete(books);
       finish();
       return books.map((book) => {
         const isAdded = changes.get(book.externalId);
@@ -39,9 +39,9 @@ export async function searchWithMembership(client: QueryClient, query: string) {
   }
 }
 
-export function mergeSearchResults(previous: unknown, incoming: unknown) {
+export function commitSearchResults(previous: unknown, incoming: unknown) {
   const current = Array.isArray(incoming)
-    ? (pendingResults.get(incoming)?.() ?? incoming)
+    ? (applyMembershipOnCommit.get(incoming)?.() ?? incoming)
     : incoming;
   return replaceEqualDeep(previous, current);
 }
