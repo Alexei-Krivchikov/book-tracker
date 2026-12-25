@@ -4,7 +4,7 @@ import { Test } from "@nestjs/testing";
 import { throwError } from "rxjs";
 import request from "supertest";
 import { App } from "supertest/types";
-import { JwtAuthGuard } from "../../auth/jwt-auth.guard";
+import { ReaderAuthGuard } from "../../auth/reader-auth.guard";
 import { PrismaService } from "../../prisma/prisma.service";
 import { BookSearchModule } from "./book-search.module";
 
@@ -21,7 +21,7 @@ describe("BooksController", () => {
       })
       .overrideProvider(PrismaService)
       .useValue({})
-      .overrideGuard(JwtAuthGuard)
+      .overrideGuard(ReaderAuthGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

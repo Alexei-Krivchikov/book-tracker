@@ -13,6 +13,10 @@ const problems = {
     status: HttpStatus.UNAUTHORIZED,
     title: "Invalid credentials",
   },
+  WEB_SESSION_ENDED: {
+    status: HttpStatus.UNAUTHORIZED,
+    title: "Web session ended",
+  },
   VALIDATION_FAILED: {
     status: HttpStatus.BAD_REQUEST,
     title: "Invalid request",

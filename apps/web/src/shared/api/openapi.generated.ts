@@ -52,26 +52,6 @@ export interface paths {
         patch: operations["UserBooksController_update"];
         trace?: never;
     };
-    "/books/search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Search books
-         * @description Search books by query string and mark already added ones
-         */
-        get: operations["BooksController_search"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -134,6 +114,42 @@ export interface paths {
         put?: never;
         /** Refresh access token */
         post: operations["AuthController_refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/web-session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WebSessionController_reader"];
+        put?: never;
+        post: operations["WebSessionController_create"];
+        delete: operations["WebSessionController_revoke"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/books/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search books
+         * @description Search books by query string and mark already added ones
+         */
+        get: operations["BooksController_search"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -249,45 +265,6 @@ export interface components {
             /** @example 1 */
             count: number;
         };
-        BookSearchResponseDto: {
-            /**
-             * @description External book ID
-             * @example M6rFDQAAQBAJ
-             */
-            externalId: string;
-            /**
-             * @description Book title
-             * @example Harry Potter and the Philosopher's Stone
-             */
-            title: string;
-            /**
-             * @description Book authors
-             * @example [
-             *       "J.K. Rowling"
-             *     ]
-             */
-            authors: string[];
-            /**
-             * @description Book description
-             * @example A fantasy novel about a young wizard
-             */
-            description?: string;
-            /**
-             * @description Book cover image URL
-             * @example https://books.google.com/cover.jpg
-             */
-            cover?: string;
-            /**
-             * @description Book publication date
-             * @example 1997-06-26
-             */
-            publishedDate?: string;
-            /**
-             * @description Whether the book is already in user's library
-             * @example false
-             */
-            isAdded: boolean;
-        };
         LoginDto: {
             /**
              * Format: email
@@ -338,6 +315,55 @@ export interface components {
         };
         RefreshResponseDto: {
             accessToken: string;
+        };
+        WebSessionReaderDto: {
+            id: string;
+            email: string;
+        };
+        WebSessionCreatedDto: {
+            token: string;
+            /** Format: date-time */
+            expiresAt: string;
+            user: components["schemas"]["WebSessionReaderDto"];
+        };
+        BookSearchResponseDto: {
+            /**
+             * @description External book ID
+             * @example M6rFDQAAQBAJ
+             */
+            externalId: string;
+            /**
+             * @description Book title
+             * @example Harry Potter and the Philosopher's Stone
+             */
+            title: string;
+            /**
+             * @description Book authors
+             * @example [
+             *       "J.K. Rowling"
+             *     ]
+             */
+            authors: string[];
+            /**
+             * @description Book description
+             * @example A fantasy novel about a young wizard
+             */
+            description?: string;
+            /**
+             * @description Book cover image URL
+             * @example https://books.google.com/cover.jpg
+             */
+            cover?: string;
+            /**
+             * @description Book publication date
+             * @example 1997-06-26
+             */
+            publishedDate?: string;
+            /**
+             * @description Whether the book is already in user's library
+             * @example false
+             */
+            isAdded: boolean;
         };
         FieldProblemDto: {
             /** @example email */
@@ -602,56 +628,6 @@ export interface operations {
             };
         };
     };
-    BooksController_search: {
-        parameters: {
-            query: {
-                /** @description Search query */
-                q: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description List of books returned successfully */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BookSearchResponseDto"][];
-                };
-            };
-            /** @description Authentication required */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Internal server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-            /** @description Book catalogs unavailable */
-            502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
-                };
-            };
-        };
-    };
     AuthController_login: {
         parameters: {
             query?: never;
@@ -816,6 +792,170 @@ export interface operations {
             };
             /** @description Internal server error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    WebSessionController_reader: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebSessionReaderDto"];
+                };
+            };
+            /** @description Web session ended */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    WebSessionController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebSessionCreatedDto"];
+                };
+            };
+            /** @description Invalid input data */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    WebSessionController_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The web session has ended */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    BooksController_search: {
+        parameters: {
+            query: {
+                /** @description Search query */
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List of books returned successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookSearchResponseDto"][];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description Book catalogs unavailable */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

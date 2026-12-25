@@ -1,5 +1,6 @@
 import type { INestApplication } from "@nestjs/common";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import { webSessionHeader } from "../auth/web-session.service";
 import { problemResponse } from "../common/http-errors/api-problem-response";
 import {
   FieldProblemDto,
@@ -19,6 +20,7 @@ export function createOpenApiDocument(app: INestApplication) {
       },
       "access-token",
     )
+    .addApiKey({ type: "apiKey", in: "header", name: webSessionHeader }, "web-session")
     .addGlobalResponse(problemResponse(500, "Internal server error"))
     .build();
 
