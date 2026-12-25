@@ -1,8 +1,10 @@
 import { BookOpen } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useAuthSubmissionPending } from "@features/auth/model/AuthDraftProvider";
 
 import { locales, localizedPath, type Locale, type ShowcaseSection } from "@shared/config/locale";
+import { returnPath } from "@shared/auth/session-paths";
 import { headerMessages } from "../model/messages";
 
 import { ThemeToggle } from "@shared/ui/theme-toggle/ThemeToggle";
@@ -11,6 +13,8 @@ import styles from "./ShowcaseHeader.module.scss";
 export function ShowcaseHeader({ locale, section }: { locale: Locale; section: ShowcaseSection }) {
   const copy = headerMessages[locale];
   const languageDisabled = useAuthSubmissionPending();
+  const search = useSearchParams();
+  const next = section === "login" ? search?.get("next") : null;
 
   return (
     <header className={styles.header}>
@@ -24,7 +28,10 @@ export function ShowcaseHeader({ locale, section }: { locale: Locale; section: S
             {locales.map((language) => (
               <Link
                 key={language}
-                href={localizedPath(language, section)}
+                href={{
+                  pathname: localizedPath(language, section),
+                  query: next ? { next: returnPath(next, language) } : undefined,
+                }}
                 scroll={false}
                 hrefLang={language}
                 lang={language}

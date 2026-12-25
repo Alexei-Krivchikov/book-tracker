@@ -8,8 +8,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { registerUser } from "@entities/user/api/registerUser";
 import { ApiError } from "@shared/api/api-error";
 import { errorMessage, fieldErrorMessage } from "@shared/api/error-messages";
-import { getLocalizedRoute, localizedPath, type Locale } from "@shared/config/locale";
-import { readSignInError } from "@shared/auth/sign-in-error";
+import { getLocalizedRoute, type Locale } from "@shared/config/locale";
+import { returnPath } from "@shared/auth/session-paths";
 import { StableText } from "@shared/ui/stable-text/StableText";
 
 import { signInWithPassword } from "../api/sign-in";
@@ -97,23 +97,24 @@ export const AuthForm = ({ locale }: { locale: Locale }) => {
         await registerUser({ email, password });
         accountCreated = true;
       }
-      const result = await signInWithPassword(email, password);
-      if (!result.ok) {
-        throw result.code === undefined
-          ? new Error("Sign-in failed")
-          : readSignInError(result.code);
-      }
+      await signInWithPassword(email, password);
 
       const route = getLocalizedRoute(window.location.pathname);
       if (route?.section === "login") {
-        router.replace(localizedPath(route.locale, "books"));
+        const next = new URLSearchParams(window.location.search).get("next");
+        router.replace(returnPath(next, route.locale));
       } else {
         finishSubmission();
       }
     } catch (error) {
       if (accountCreated) {
         changeMode("login");
-        setError("root.server", { type: "server", message: copy.autoSignInFailed });
+        const detail =
+          error instanceof ApiError && error.requestId ? errorMessage(error, locale) : "";
+        setError("root.server", {
+          type: "server",
+          message: [copy.autoSignInFailed, detail].filter(Boolean).join(" "),
+        });
       } else {
         showError(error);
       }

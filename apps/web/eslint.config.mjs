@@ -73,6 +73,7 @@ const eslintConfig = defineConfig([
   // Override default ignores of eslint-config-next.
   globalIgnores([
     ".next/**",
+    ".next-e2e*/**",
     "out/**",
     "build/**",
     "dist/**",

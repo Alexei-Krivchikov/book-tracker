@@ -59,7 +59,7 @@ test("switches search language without losing the pending query", async ({
 function trackSearchRequests(page: Page): string[] {
   const requests: string[] = [];
   page.on("request", (request) => {
-    if (new URL(request.url()).pathname === "/books/search") {
+    if (new URL(request.url()).pathname === "/api/bff/books/search") {
       requests.push(request.url());
     }
   });
@@ -124,8 +124,8 @@ test("fails visibly when both catalogs fail and succeeds on retry", async ({
   await page.getByRole("button", { name: "Найти", exact: true }).click();
 
   await expect(
-    page.getByText("Поиск временно недоступен", { exact: true }),
-  ).toBeVisible();
+    page.getByRole("main").getByRole("alert"),
+  ).toHaveText(/Поиск временно недоступен \(Идентификатор запроса: [\da-f-]+\)/);
   await expect(
     page.getByRole("button", { name: "Повторить", exact: true }),
   ).toBeVisible();
@@ -161,8 +161,8 @@ test("allows entering a new query after a failed search", async ({
   await input.fill("Ошибка перед новым запросом");
   await page.getByRole("button", { name: "Найти", exact: true }).click();
   await expect(
-    page.getByText("Поиск временно недоступен", { exact: true }),
-  ).toBeVisible();
+    page.getByRole("main").getByRole("alert"),
+  ).toHaveText(/Поиск временно недоступен \(Идентификатор запроса: [\da-f-]+\)/);
 
   await input.fill("Новая книга после ошибки");
   await page.getByRole("button", { name: "Найти", exact: true }).click();

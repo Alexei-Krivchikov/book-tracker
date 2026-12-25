@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { BookOpen, LogOut } from "lucide-react";
 import { Button } from "@shared/ui/button";
 import { StableText } from "@shared/ui/stable-text/StableText";
-import { signOut } from "next-auth/react";
+import { clearReaderData, clientFetch } from "@shared/api/clientFetch";
+import { errorMessage, retryMessage } from "@shared/api/error-messages";
 import {
   getLocalizedRoute,
   isProtectedSection,
@@ -25,11 +27,29 @@ export const Navbar = ({ locale }: { locale: Locale }) => {
   const section = route && isProtectedSection(route.section) ? route.section : "books";
   const copy = navbarMessages[locale];
   const alternate = navbarMessages[otherLocale(locale)];
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState<unknown>(null);
+
+  useEffect(() => {
+    function reloadRestoredPage(event: PageTransitionEvent) {
+      if (event.persisted) window.location.reload();
+    }
+
+    window.addEventListener("pageshow", reloadRestoredPage);
+    return () => window.removeEventListener("pageshow", reloadRestoredPage);
+  }, []);
 
   async function logOut() {
-    const login = localizedPath(locale, "login");
-    await signOut({ redirect: false, redirectTo: login });
-    window.location.assign(login);
+    setLoggingOut(true);
+    setLogoutError(null);
+    try {
+      await clientFetch("/auth/web-session", { method: "DELETE" }, { reader: false });
+      clearReaderData();
+      window.location.replace(localizedPath(locale, "login"));
+    } catch (error) {
+      setLogoutError(error);
+      setLoggingOut(false);
+    }
   }
 
   return (
@@ -70,6 +90,7 @@ export const Navbar = ({ locale }: { locale: Locale }) => {
             className="size-11 sm:w-auto sm:px-3"
             variant="outline"
             aria-label={copy.logout}
+            disabled={loggingOut}
             onClick={logOut}
           >
             <LogOut aria-hidden="true" />
@@ -79,6 +100,14 @@ export const Navbar = ({ locale }: { locale: Locale }) => {
           </Button>
         </div>
       </div>
+      {logoutError !== null && (
+        <div className="showcase-width flex flex-wrap items-center gap-3 pb-3">
+          <p role="alert">{errorMessage(logoutError, locale)}</p>
+          <Button type="button" variant="outline" onClick={logOut}>
+            {retryMessage(locale)}
+          </Button>
+        </div>
+      )}
     </header>
   );
 };
