@@ -62,7 +62,7 @@
 
 1. Используйте Node.js 24 и выполните `npm ci` из корня репозитория.
 2. Запустите PostgreSQL. Скопируйте `apps/api/.env.example` в `apps/api/.env` и задайте `DATABASE_URL` и `JWT_SECRET`. Для основного каталога Google Books задайте `GOOGLE_API_KEY`; ключ остаётся на сервере и не попадает в web.
-3. Скопируйте `apps/web/.env.example` в `apps/web/.env.local` При необходимости задайте `API_URL` с адресом NestJS вместо локального значения.
+3. Скопируйте `apps/web/.env.example` в `apps/web/.env.local`. При необходимости задайте `API_URL` с адресом NestJS вместо локального значения.
 4. Выполните `npm run db:migrate` и `npm run prisma:gen -w book-tracker-api`.
 5. Запустите `npm run dev:api` и `npm run dev:web` в отдельных терминалах.
 
@@ -150,7 +150,7 @@ The screenshot table above shows the landing page and demo shelf in Russian and 
 
 1. Use Node.js 24 and run `npm ci` from the repository root.
 2. Start PostgreSQL. Copy `apps/api/.env.example` to `apps/api/.env` and set `DATABASE_URL` and `JWT_SECRET`. Set `GOOGLE_API_KEY` for the primary Google Books catalog; keep it server-side and never expose it in the web app.
-3. Copy `apps/web/.env.example` to `apps/web/.env.local` Set `API_URL` to the NestJS origin when it differs from the local default.
+3. Copy `apps/web/.env.example` to `apps/web/.env.local`. Set `API_URL` to the NestJS origin when it differs from the local default.
 4. Run `npm run db:migrate` and `npm run prisma:gen -w book-tracker-api`.
 5. Run `npm run dev:api` and `npm run dev:web` in separate terminals.
 
