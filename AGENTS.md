@@ -6,7 +6,8 @@
 ## Git
 
 - Write commit messages in Conventional Commits format: `<type>(<optional scope>): <summary>`, e.g. `feat(web): ...`, `fix(api): ...`, `test(e2e): ...`, `docs: ...`. Use standard types (`feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `build`, `ci`, `perf`, `style`, `revert`), mark breaking changes with `!` and `BREAKING CHANGE:`, and reference the issue number where relevant.
-- Create a dedicated branch from `main` for every issue before changing anything: do not commit or push issue work directly to `main`, and do not mix issues in one branch. Name branches `<issue-number>-<short-slug>` (e.g. `2-library-e2e-api-tests`).
+- Create a dedicated branch from the latest `origin/develop` for each issue. Name it `<issue-number>-<short-slug>` (e.g. `2-library-e2e-api-tests`) and keep it scoped to that issue.
+- Target `develop` when opening a pull request for an issue. Reserve `main` for releases promoted from `develop`.
 
 ## Agent skills
 
