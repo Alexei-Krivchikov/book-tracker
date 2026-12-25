@@ -43,7 +43,7 @@ async function assertPortIsFree(host: string, port: number) {
   await close(server);
 }
 
-async function prepareDatabase() {
+export async function createTestDatabase() {
   const [container]: Container[] = JSON.parse(
     execFileSync("docker", ["inspect", "--type", "container", "book-db"], {
       encoding: "utf8",
@@ -154,17 +154,7 @@ async function prepareDatabase() {
 
     execFileSync("docker", ["exec", container.Id, "createdb", ...postgres]);
     createdDatabase = true;
-    execFileSync(
-      process.execPath,
-      [require.resolve("prisma/build/index.js"), "migrate", "deploy"],
-      {
-        cwd: resolve(__dirname, "../../apps/api"),
-        env: { ...process.env, DATABASE_URL: databaseUrl },
-        stdio: "inherit",
-      },
-    );
-    process.env.DATABASE_URL = databaseUrl;
-    return cleanup;
+    return { databaseUrl, cleanup };
   } catch (error) {
     try {
       cleanup();
@@ -176,6 +166,26 @@ async function prepareDatabase() {
     }
     throw error;
   }
+}
+
+async function prepareDatabase() {
+  const { databaseUrl, cleanup } = await createTestDatabase();
+  try {
+    execFileSync(
+      process.execPath,
+      [require.resolve("prisma/build/index.js"), "migrate", "deploy"],
+      {
+        cwd: resolve(__dirname, "../../apps/api"),
+        env: { ...process.env, DATABASE_URL: databaseUrl },
+        stdio: "inherit",
+      },
+    );
+  } catch (error) {
+    cleanup();
+    throw error;
+  }
+  process.env.DATABASE_URL = databaseUrl;
+  return cleanup;
 }
 
 export default async function setup() {

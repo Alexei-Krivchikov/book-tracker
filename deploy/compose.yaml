@@ -1,0 +1,73 @@
+name: book-tracker
+
+x-api: &api
+  image: book-tracker-api
+  build:
+    context: ..
+    dockerfile: apps/api/Dockerfile
+  extra_hosts:
+    - host.docker.internal:host-gateway
+  init: true
+
+services:
+  migrate:
+    <<: *api
+    command: ["npm", "run", "db:migrate"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
+
+  api:
+    <<: *api
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      UI_URL: ${WEB_ORIGIN:?set WEB_ORIGIN}
+      PORT: "38471"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:38471/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 1s
+
+  web:
+    image: book-tracker-web
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+    init: true
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:38471
+      WEB_ORIGIN: ${WEB_ORIGIN:?set WEB_ORIGIN}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/ru').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 1s
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  caddy-data:
+  caddy-config:

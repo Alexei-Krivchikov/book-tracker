@@ -102,6 +102,10 @@ npm run test:e2e       # сквозные Playwright-сценарии с API и 
 
 Секреты не коммитятся в репозиторий и не передаются в чат.
 
+## Свой сервер
+
+Оба приложения запускаются в контейнерах за HTTPS-прокси с внешней PostgreSQL. Переменные, команды запуска и проверка: [docs/self-hosting.md](docs/self-hosting.md).
+
 ## Документация
 
 - [Архитектура](docs/architecture.md)
@@ -189,6 +193,10 @@ npm run test:e2e       # end-to-end Playwright scenarios with API and PostgreSQL
 5. Deploy Next.js. Readers with a legacy web session sign in again with their existing accounts. Verify that a saved book remains on the shelf after signing in and reloading.
 
 Secrets are never committed to the repository or shared in chat.
+
+### Self-hosting
+
+Both apps run in containers behind an HTTPS proxy with an external PostgreSQL. Variables, commands and the verification run (in Russian): [docs/self-hosting.md](docs/self-hosting.md).
 
 ### Documentation
 

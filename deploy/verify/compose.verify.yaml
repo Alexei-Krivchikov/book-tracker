@@ -1,0 +1,7 @@
+# Paths are relative to deploy/, the directory of the first compose file.
+services:
+  api:
+    command: ["node", "--require", "/verify/catalogs.cjs", "dist/src/main.js"]
+    volumes:
+      - ../tests/e2e/catalogs.cjs:/verify/catalogs.cjs:ro
+      - ../node_modules:/verify/node_modules:ro

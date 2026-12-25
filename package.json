@@ -24,7 +24,8 @@
     "db:migrate": "npm run db:migrate -w book-tracker-api",
     "test:showcase": "playwright test -c playwright.showcase.config.ts",
     "openapi:generate": "npm run build:api && node apps/api/scripts/openapi.mjs",
-    "openapi:check": "npm run build:api && node apps/api/scripts/openapi.mjs --check"
+    "openapi:check": "npm run build:api && node apps/api/scripts/openapi.mjs --check",
+    "test:deploy": "playwright test -c deploy/verify/playwright.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
