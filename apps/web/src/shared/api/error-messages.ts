@@ -8,6 +8,7 @@ const messages = {
     EMAIL_ALREADY_REGISTERED: "Этот email уже зарегистрирован",
     INVALID_CREDENTIALS: "Неверный email или пароль",
     NETWORK_ERROR: "Нет связи с сервером. Попробуйте ещё раз",
+    API_UNAVAILABLE: "Нет связи с сервером. Попробуйте ещё раз",
     generic: "Что-то пошло не так. Попробуйте ещё раз",
     requestId: "Идентификатор запроса",
     retry: "Повторить",
@@ -25,6 +26,7 @@ const messages = {
     EMAIL_ALREADY_REGISTERED: "This email is already registered",
     INVALID_CREDENTIALS: "Incorrect email or password",
     NETWORK_ERROR: "Could not reach the server. Try again",
+    API_UNAVAILABLE: "Could not reach the server. Try again",
     generic: "Something went wrong. Try again",
     requestId: "Request ID",
     retry: "Retry",
@@ -43,11 +45,15 @@ export function errorMessage(error: unknown, locale: Locale) {
   if (error instanceof ApiError) {
     switch (error.code) {
       case "BOOK_ALREADY_ADDED":
-      case "CATALOG_UNAVAILABLE":
       case "EMAIL_ALREADY_REGISTERED":
       case "INVALID_CREDENTIALS":
       case "NETWORK_ERROR":
         return copy[error.code];
+      case "CATALOG_UNAVAILABLE":
+      case "API_UNAVAILABLE":
+        return error.requestId
+          ? `${copy[error.code]} (${copy.requestId}: ${error.requestId})`
+          : copy[error.code];
     }
 
     if (error.requestId) return `${copy.generic} (${copy.requestId}: ${error.requestId})`;

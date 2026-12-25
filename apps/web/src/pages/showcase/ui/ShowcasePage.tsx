@@ -9,7 +9,7 @@ import { LocalizedText } from "@shared/i18n/LocalizedText";
 
 import styles from "./ShowcasePage.module.scss";
 
-const stack = ["Next.js", "React", "NestJS", "PostgreSQL", "Prisma", "Auth.js", "Playwright"];
+const stack = ["Next.js", "React", "NestJS", "PostgreSQL", "Prisma", "Playwright"];
 
 const features = [
   ["searchTitle", "searchDescription"],

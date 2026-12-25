@@ -1,11 +1,12 @@
 import { Controller, Get, Query, UseGuards } from "@nestjs/common";
 import { BooksService } from "./books.service";
-import { JwtAuthGuard } from "../../auth/jwt-auth.guard";
+import { ReaderAuthGuard } from "../../auth/reader-auth.guard";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { ApiProblemResponse } from "../../common/http-errors/api-problem-response";
 
 import {
   ApiBearerAuth,
+  ApiSecurity,
   ApiOperation,
   ApiQuery,
   ApiResponse,
@@ -15,8 +16,9 @@ import { BookSearchResponseDto } from "./dto/search.dto";
 
 @ApiTags("books")
 @ApiBearerAuth("access-token")
+@ApiSecurity("web-session")
 @Controller("books")
-@UseGuards(JwtAuthGuard)
+@UseGuards(ReaderAuthGuard)
 export class BooksController {
   constructor(private readonly booksService: BooksService) {}
 

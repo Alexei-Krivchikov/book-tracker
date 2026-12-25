@@ -25,16 +25,15 @@ authentication.
   Preserve input after a failed submission. If
   registration succeeds and automatic sign-in fails, return to sign-in with
   the email, a clear password field, and a localized explanation.
-- Submit credentials through the Auth.js server action and return only the
-  result needed by the form. This keeps errors inside the localized flow
-  when the browser cannot load the Auth.js providers list.
+- Submit credentials to the same-origin BFF and return only the reader details
+  needed by the web app. The form handles the errors in the current locale.
+  [ADR 009](009-nestjs-web-sessions.md) defines session ownership.
 - Reserve space for field and submission errors from the first render so that
   validation, pending requests, and failed requests leave controls in place.
 - An anonymous visit to `/{locale}/books` or `/{locale}/library` opens
-  `/{locale}/login`. A successful sign-in or registration, or an active session
-  visiting the sign-in page, opens `/{locale}/books`. Legacy paths resolve to
-  their Russian equivalents. The return destination for an expired session
-  belongs to the BFF change in ADR 007.
+  `/{locale}/login` with a return destination. Sign-in and registration return
+  to the validated private route or open `/{locale}/books` in the same locale.
+  Legacy paths resolve to their Russian equivalents.
 - This step connects both localized private URLs to the existing search and
   library screens and preserves the locale in their navigation. #9 owns
   translation and restyling of the private screens and navigation.

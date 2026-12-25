@@ -3,7 +3,7 @@ import { Test } from "@nestjs/testing";
 import { Prisma } from "@prisma/client";
 import request from "supertest";
 import { App } from "supertest/types";
-import { JwtAuthGuard } from "../../auth/jwt-auth.guard";
+import { ReaderAuthGuard } from "../../auth/reader-auth.guard";
 import { PrismaService } from "../../prisma/prisma.service";
 import { configureHttpErrors } from "../../common/http-errors/configure-http-errors";
 import { UserBooksController } from "./user-books.controller";
@@ -40,7 +40,7 @@ describe("UserBooksController", () => {
         },
       ],
     })
-      .overrideGuard(JwtAuthGuard)
+      .overrideGuard(ReaderAuthGuard)
       .useValue({
         canActivate(context: ExecutionContext) {
           const request = context

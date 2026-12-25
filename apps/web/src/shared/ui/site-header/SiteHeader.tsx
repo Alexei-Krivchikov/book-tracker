@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { type LinkProps } from "next/link";
 import type { ReactNode } from "react";
 
 import { locales, localizedPath, type Locale, type LocalizedSection } from "@shared/config/locale";
@@ -13,7 +13,9 @@ type Props = {
   labels: { language: string; theme: string; sections?: string };
   navigation?: ReactNode;
   actions?: ReactNode;
+  feedback?: ReactNode;
   languageDisabled?: boolean;
+  languageHref?: (language: Locale) => LinkProps["href"];
 };
 
 export function SiteHeader({
@@ -22,7 +24,9 @@ export function SiteHeader({
   labels,
   navigation,
   actions,
+  feedback,
   languageDisabled = false,
+  languageHref,
 }: Props) {
   return (
     <header className={styles.header}>
@@ -51,7 +55,7 @@ export function SiteHeader({
             {locales.map((language) => (
               <Link
                 key={language}
-                href={localizedPath(language, section)}
+                href={languageHref?.(language) ?? localizedPath(language, section)}
                 scroll={false}
                 hrefLang={language}
                 lang={language}
@@ -69,6 +73,7 @@ export function SiteHeader({
           {actions && <div className={styles.actions}>{actions}</div>}
         </div>
       </div>
+      {feedback}
     </header>
   );
 }

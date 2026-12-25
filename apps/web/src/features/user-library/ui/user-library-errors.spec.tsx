@@ -4,8 +4,6 @@ import { afterEach, expect, test, vi } from "vitest";
 
 import { UserLibrary } from "./UserLibrary";
 
-vi.mock("next-auth/react", () => ({ getSession: async () => null }));
-
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
