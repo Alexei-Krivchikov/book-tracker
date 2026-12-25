@@ -43,7 +43,9 @@ async function assertPortIsFree(host: string, port: number) {
   await close(server);
 }
 
-export async function createTestDatabase() {
+export async function createTestDatabase(
+  prepare?: (databaseUrl: string) => void,
+) {
   const [container]: Container[] = JSON.parse(
     execFileSync("docker", ["inspect", "--type", "container", "book-db"], {
       encoding: "utf8",
@@ -154,6 +156,7 @@ export async function createTestDatabase() {
 
     execFileSync("docker", ["exec", container.Id, "createdb", ...postgres]);
     createdDatabase = true;
+    prepare?.(databaseUrl);
     return { databaseUrl, cleanup };
   } catch (error) {
     try {
@@ -169,21 +172,17 @@ export async function createTestDatabase() {
 }
 
 async function prepareDatabase() {
-  const { databaseUrl, cleanup } = await createTestDatabase();
-  try {
+  const { databaseUrl, cleanup } = await createTestDatabase((url) => {
     execFileSync(
       process.execPath,
       [require.resolve("prisma/build/index.js"), "migrate", "deploy"],
       {
         cwd: resolve(__dirname, "../../apps/api"),
-        env: { ...process.env, DATABASE_URL: databaseUrl },
+        env: { ...process.env, DATABASE_URL: url },
         stdio: "inherit",
       },
     );
-  } catch (error) {
-    cleanup();
-    throw error;
-  }
+  });
   process.env.DATABASE_URL = databaseUrl;
   return cleanup;
 }

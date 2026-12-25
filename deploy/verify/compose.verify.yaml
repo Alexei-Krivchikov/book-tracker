@@ -1,6 +1,12 @@
 # Paths are relative to deploy/, the directory of the first compose file.
+# Own tags, so a verification run never replaces the deployed images.
 services:
+  migrate:
+    image: book-tracker-api-verify
+  web:
+    image: book-tracker-web-verify
   api:
+    image: book-tracker-api-verify
     command: ["node", "--require", "/verify/catalogs.cjs", "dist/src/main.js"]
     volumes:
       - ../tests/e2e/catalogs.cjs:/verify/catalogs.cjs:ro
