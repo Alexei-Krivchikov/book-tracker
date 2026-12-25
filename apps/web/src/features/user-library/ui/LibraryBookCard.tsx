@@ -2,6 +2,8 @@
 
 import { Star, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { updateSearchMembership } from "@entities/book/api/search-membership";
 import { useDeleteUserBookMutation, useUpdateUserBookMutation } from "@entities/user-book/api";
 import { UserBookStatus, type UserBook } from "@entities/user-book/model/models";
 import { errorMessage, retryMessage } from "@shared/api/error-messages";
@@ -26,14 +28,17 @@ export function LibraryBookCard({ book, locale }: { book: UserBook; locale: Loca
   const copy = libraryMessages[locale];
   const alternateLocale = otherLocale(locale);
   const alternate = libraryMessages[alternateLocale];
+  const queryClient = useQueryClient();
   const updateBook = useUpdateUserBookMutation();
-  const deleteBook = useDeleteUserBookMutation();
+  const deleteBook = useDeleteUserBookMutation(book.id, (externalId) =>
+    updateSearchMembership(queryClient, externalId, false),
+  );
   const [failure, setFailure] = useState<{ error: unknown; action: BookAction }>();
   const inFlight = useRef(false);
   const pending = updateBook.isPending || deleteBook.isPending;
 
   async function run(action: BookAction) {
-    if (inFlight.current) return;
+    if (inFlight.current || pending) return;
     inFlight.current = true;
     setFailure(undefined);
     try {

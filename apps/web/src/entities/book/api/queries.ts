@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { bookKeys } from "@entities/book/model/keys";
-import { searchBooks } from "./searchBooks";
+import { mergeSearchResults, searchWithMembership } from "./search-membership";
 
 export const useSearchBooksQuery = (query: string) => {
   return useQuery({
     queryKey: bookKeys.search(query),
-    queryFn: () => searchBooks(query),
+    queryFn: ({ client }) => searchWithMembership(client, query),
+    structuralSharing: mergeSearchResults,
     enabled: !!query,
     retry: false,
   });
