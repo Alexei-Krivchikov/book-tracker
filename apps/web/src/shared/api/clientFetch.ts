@@ -5,6 +5,10 @@ import { queryClient } from "./query-client";
 
 let readerRequests = new AbortController();
 
+export function readerRequestSignal() {
+  return readerRequests.signal;
+}
+
 export function clearReaderData() {
   readerRequests.abort();
   void queryClient.cancelQueries();

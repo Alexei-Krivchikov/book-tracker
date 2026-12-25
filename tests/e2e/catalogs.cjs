@@ -11,7 +11,7 @@ const googleVolume = (id, title, authors) => ({
 nock("https://www.googleapis.com")
   .persist()
   .get("/books/v1/volumes")
-  .query(({ q }) => q === "Солярис")
+  .query(({ q }) => q === "Солярис" || q === "Лем")
   .reply(200, {
     kind: "books#volumes",
     totalItems: 1,

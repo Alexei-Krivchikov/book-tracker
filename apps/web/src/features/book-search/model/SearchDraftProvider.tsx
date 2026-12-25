@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { useSearchBooksQuery } from "@entities/book/api/queries";
+import { useSearchBooksQuery } from "@entities/book/api";
 
 function useSearchDraftState() {
   const [query, setQuery] = useState("");

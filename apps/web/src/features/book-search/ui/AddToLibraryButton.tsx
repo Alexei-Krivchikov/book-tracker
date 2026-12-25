@@ -1,8 +1,10 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { errorMessage, retryMessage } from "@shared/api/error-messages";
 import { defaultLocale, locales, otherLocale, type Locale } from "@shared/config/locale";
 import type { Book } from "@entities/book/model/book";
+import { updateSearchMembership } from "@entities/book/api";
 import { StableText } from "@shared/ui/stable-text/StableText";
 import { UserBookStatus } from "@entities/user-book/model/models";
 import { useAddUserBookMutation } from "@entities/user-book/api";
@@ -20,7 +22,10 @@ type Props = {
 
 export const AddToLibraryButton = ({ book, locale = defaultLocale }: Props) => {
   const copy = bookSearchMessages[locale];
-  const addBook = useAddUserBookMutation();
+  const queryClient = useQueryClient();
+  const addBook = useAddUserBookMutation(book.externalId, (externalId) =>
+    updateSearchMembership(queryClient, externalId, true),
+  );
   const { isAdded } = book;
 
   const handleAdd = () => {
