@@ -14,21 +14,29 @@ import { deleteUserBook } from "./deleteUserBook";
 import { getUserBooks } from "./getUserBooks";
 import { updateUserBook } from "./updateUserBook";
 
-function membershipAttempt<Book>(book: Book, previousError: unknown) {
-  const retryAfterUnconfirmedWrite =
-    previousError instanceof ApiError
-      ? previousError.code === "NETWORK_ERROR" || (previousError.status ?? 0) >= 500
-      : previousError instanceof TypeError || previousError instanceof SyntaxError;
-  return { book, retryAfterUnconfirmedWrite, readerSignal: readerRequestSignal() };
+type WriteAttempt<Action> = {
+  action: Action;
+  retryAfterUnconfirmedWrite: boolean;
+  readerSignal: AbortSignal;
+};
+
+type ShelfAction =
+  { kind: "update"; payload: { status?: UserBookStatus; rating?: number } } | { kind: "delete" };
+
+function wasUnconfirmed(error: unknown) {
+  return error instanceof ApiError
+    ? error.code === "NETWORK_ERROR" || (error.status ?? 0) >= 500
+    : error instanceof TypeError || error instanceof SyntaxError;
 }
 
-type MembershipAttempt<Book> = ReturnType<typeof membershipAttempt<Book>>;
-type BookToDelete = Pick<UserBook, "id" | "externalId">;
-
-function useLatestAttempt(mutationKey: readonly unknown[]) {
+function useLatestAttempt<Action>(mutationKey: readonly unknown[]) {
   return useMutationState({
     filters: { mutationKey, exact: true },
-    select: ({ state: { status, error } }) => ({ status, error }),
+    select: ({ state: { status, error, variables } }) => ({
+      status,
+      error,
+      attempt: variables as WriteAttempt<Action> | undefined,
+    }),
   }).at(-1);
 }
 
@@ -50,14 +58,14 @@ export const useAddUserBookMutation = (
   const queryClient = useQueryClient();
   const mutationKey = [userBookKeys.all, mutationKeys.add, externalId];
   const filters = { mutationKey, exact: true };
-  const lastAttempt = useLatestAttempt(mutationKey);
+  const lastAttempt = useLatestAttempt<NewUserBook>(mutationKey);
 
   const mutation = useMutation({
     mutationFn: async ({
-      book,
+      action: book,
       retryAfterUnconfirmedWrite,
       readerSignal,
-    }: MembershipAttempt<NewUserBook>) => {
+    }: WriteAttempt<NewUserBook>) => {
       readerSignal.throwIfAborted();
       try {
         return await addUserBook(book);
@@ -76,7 +84,7 @@ export const useAddUserBookMutation = (
       }
     },
     mutationKey,
-    onSuccess: (savedBook, { book, readerSignal }) => {
+    onSuccess: (savedBook, { action: book, readerSignal }) => {
       if (readerSignal.aborted) return;
       onAdded(book.externalId);
       return updateShelf(queryClient, readerSignal, (books) => [
@@ -90,45 +98,40 @@ export const useAddUserBookMutation = (
     error: lastAttempt?.error,
     isPending: lastAttempt?.status === "pending",
     mutate: (book: NewUserBook) => {
-      if (!queryClient.isMutating(filters))
-        mutation.mutate(membershipAttempt(book, lastAttempt?.error));
+      if (queryClient.isMutating(filters)) return;
+      mutation.mutate({
+        action: book,
+        readerSignal: readerRequestSignal(),
+        retryAfterUnconfirmedWrite:
+          lastAttempt?.status === "error" &&
+          (wasUnconfirmed(lastAttempt.error) ||
+            Boolean(lastAttempt.attempt?.retryAfterUnconfirmedWrite)),
+      });
     },
   };
 };
 
-export const useUpdateUserBookMutation = () => {
+export const useShelfBookMutation = (
+  { id, externalId }: Pick<UserBook, "id" | "externalId">,
+  onDeleted: (externalId: string) => void,
+) => {
   const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({
-      id,
-      payload,
-    }: {
-      id: string;
-      payload: {
-        status?: UserBookStatus;
-        rating?: number;
-      };
-    }) => updateUserBook(id, payload),
-    mutationKey: [userBookKeys.all, mutationKeys.patch],
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: userBookKeys.all }),
-  });
-};
-
-export const useDeleteUserBookMutation = (id: string, onDeleted: (externalId: string) => void) => {
-  const queryClient = useQueryClient();
-  const mutationKey = [userBookKeys.all, mutationKeys.delete, id];
-  const lastAttempt = useLatestAttempt(mutationKey);
+  const mutationKey = [userBookKeys.all, id];
+  const lastAttempt = useLatestAttempt<ShelfAction>(mutationKey);
 
   const mutation = useMutation({
     mutationFn: async ({
-      book,
+      action,
       retryAfterUnconfirmedWrite,
       readerSignal,
-    }: MembershipAttempt<BookToDelete>) => {
+    }: WriteAttempt<ShelfAction>) => {
       readerSignal.throwIfAborted();
+      if (action.kind === "update") {
+        await updateUserBook(id, action.payload);
+        return;
+      }
       try {
-        await deleteUserBook(book.id);
+        await deleteUserBook(id);
       } catch (error) {
         if (retryAfterUnconfirmedWrite && error instanceof ApiError && error.code === "NOT_FOUND")
           return;
@@ -136,8 +139,10 @@ export const useDeleteUserBookMutation = (id: string, onDeleted: (externalId: st
       }
     },
     mutationKey,
-    onSuccess: (_, { book: { id, externalId }, readerSignal }) => {
+    onSuccess: (_, { action, readerSignal }) => {
       if (readerSignal.aborted) return;
+      if (action.kind === "update")
+        return queryClient.invalidateQueries({ queryKey: userBookKeys.all });
       if (externalId) onDeleted(externalId);
       return updateShelf(queryClient, readerSignal, (books) =>
         books.filter((book) => book.id !== id),
@@ -145,10 +150,26 @@ export const useDeleteUserBookMutation = (id: string, onDeleted: (externalId: st
     },
   });
 
+  function mutate(action: ShelfAction) {
+    if (queryClient.isMutating({ mutationKey, exact: true })) return;
+    mutation.mutate({
+      action,
+      readerSignal: readerRequestSignal(),
+      retryAfterUnconfirmedWrite:
+        action.kind === "delete" &&
+        lastAttempt?.status === "error" &&
+        lastAttempt.attempt?.action.kind === "delete" &&
+        (wasUnconfirmed(lastAttempt.error) || lastAttempt.attempt.retryAfterUnconfirmedWrite),
+    });
+  }
+
   return {
     error: lastAttempt?.error,
     isPending: lastAttempt?.status === "pending",
-    mutateAsync: (book: BookToDelete) =>
-      mutation.mutateAsync(membershipAttempt(book, lastAttempt?.error)),
+    mutate,
+    retry: () => {
+      if (lastAttempt?.status === "error" && lastAttempt.attempt)
+        mutate(lastAttempt.attempt.action);
+    },
   };
 };

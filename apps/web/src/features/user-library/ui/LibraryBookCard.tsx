@@ -1,10 +1,9 @@
 "use client";
 
 import { Star, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { updateSearchMembership } from "@entities/book/api";
-import { useDeleteUserBookMutation, useUpdateUserBookMutation } from "@entities/user-book/api";
+import { useShelfBookMutation } from "@entities/user-book/api";
 import { UserBookStatus, type UserBook } from "@entities/user-book/model/models";
 import { errorMessage, retryMessage } from "@shared/api/error-messages";
 import { otherLocale, type Locale } from "@shared/config/locale";
@@ -22,41 +21,19 @@ const statusClasses = {
   [UserBookStatus.DROPPED]: styles.dropped,
 };
 
-type BookAction = () => Promise<unknown>;
-
 export function LibraryBookCard({ book, locale }: { book: UserBook; locale: Locale }) {
   const copy = libraryMessages[locale];
   const alternateLocale = otherLocale(locale);
   const alternate = libraryMessages[alternateLocale];
   const queryClient = useQueryClient();
-  const updateBook = useUpdateUserBookMutation();
-  const deleteBook = useDeleteUserBookMutation(book.id, (externalId) =>
+  const {
+    mutate,
+    retry,
+    error,
+    isPending: pending,
+  } = useShelfBookMutation(book, (externalId) =>
     updateSearchMembership(queryClient, externalId, false),
   );
-  const [failure, setFailure] = useState<{ error: unknown; action: BookAction }>();
-  const [dismissedDeleteError, setDismissedDeleteError] = useState<unknown>();
-  const inFlight = useRef(false);
-  const pending = updateBook.isPending || deleteBook.isPending;
-  const remove = () => deleteBook.mutateAsync(book);
-  const visibleFailure =
-    failure ??
-    (deleteBook.error && deleteBook.error !== dismissedDeleteError
-      ? { error: deleteBook.error, action: remove }
-      : undefined);
-
-  async function run(action: BookAction) {
-    if (inFlight.current || pending) return;
-    inFlight.current = true;
-    setFailure(undefined);
-    setDismissedDeleteError(deleteBook.error);
-    try {
-      await action();
-    } catch (error) {
-      setFailure({ error, action });
-    } finally {
-      inFlight.current = false;
-    }
-  }
 
   return (
     <article
@@ -84,12 +61,7 @@ export function LibraryBookCard({ book, locale }: { book: UserBook; locale: Loca
             value={book.status}
             disabled={pending}
             onValueChange={(value) =>
-              void run(() =>
-                updateBook.mutateAsync({
-                  id: book.id,
-                  payload: { status: value as UserBookStatus },
-                }),
-              )
+              mutate({ kind: "update", payload: { status: value as UserBookStatus } })
             }
           >
             <SelectTrigger
@@ -117,7 +89,7 @@ export function LibraryBookCard({ book, locale }: { book: UserBook; locale: Loca
             className="size-11 shrink-0 text-muted-foreground hover:text-destructive"
             aria-label={copy.remove(book.title)}
             disabled={pending}
-            onClick={() => void run(remove)}
+            onClick={() => mutate({ kind: "delete" })}
           >
             <Trash2 aria-hidden="true" />
           </Button>
@@ -132,9 +104,7 @@ export function LibraryBookCard({ book, locale }: { book: UserBook; locale: Loca
               disabled={pending}
               aria-label={copy.rate(value)}
               aria-pressed={book.rating === value}
-              onClick={() =>
-                void run(() => updateBook.mutateAsync({ id: book.id, payload: { rating: value } }))
-              }
+              onClick={() => mutate({ kind: "update", payload: { rating: value } })}
             >
               <Star
                 className={
@@ -152,19 +122,15 @@ export function LibraryBookCard({ book, locale }: { book: UserBook; locale: Loca
             <StableText text={copy.saving} alternatives={[alternate.saving]} />
           </p>
         )}
-        {visibleFailure && (
+        {error && (
           <div className={styles.errorRow}>
             <p role="alert" className={styles.errorText}>
               <StableText
-                text={errorMessage(visibleFailure.error, locale)}
-                alternatives={[errorMessage(visibleFailure.error, alternateLocale)]}
+                text={errorMessage(error, locale)}
+                alternatives={[errorMessage(error, alternateLocale)]}
               />
             </p>
-            <button
-              type="button"
-              className="paper-button"
-              onClick={() => void run(visibleFailure.action)}
-            >
+            <button type="button" className="paper-button" onClick={retry}>
               <StableText
                 text={retryMessage(locale)}
                 alternatives={[retryMessage(alternateLocale)]}

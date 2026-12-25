@@ -39,9 +39,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test.each([false, true])(
-  "delayed search respects removal when the first response fails (already deleted: %s)",
-  async (alreadyDeleted) => {
+test.each([
+  { alreadyDeleted: false, revisit: true },
+  { alreadyDeleted: true, revisit: true },
+  { alreadyDeleted: true, revisit: false },
+])(
+  "delayed search respects removal after a failed response (already deleted: $alreadyDeleted, revisited: $revisit)",
+  async ({ alreadyDeleted, revisit }) => {
     const delayedSearch = Promise.withResolvers<Response>();
     const delayedRemoval = Promise.withResolvers<Response>();
     let shelf = [savedBook];
@@ -77,8 +81,10 @@ test.each([false, true])(
     await waitFor(() => expect(remove.disabled).toBe(true));
     fireEvent.click(remove);
     expect(attempts).toBe(1);
-    showScreens(true, false);
-    showScreens(true, true);
+    if (revisit) {
+      showScreens(true, false);
+      showScreens(true, true);
+    }
     const restoredRemove = screen.getByRole<HTMLButtonElement>("button", { name: /^Remove / });
     expect(restoredRemove.disabled).toBe(true);
     delayedRemoval.reject(new TypeError("fetch failed"));
@@ -112,6 +118,8 @@ test.each([false, true])(
           if (alreadyAdded) shelf = [savedBook];
           return delayedAdd.promise;
         }
+        if (alreadyAdded && attempts === 2)
+          return Response.json({ code: "HTTP_429" }, { status: 429 });
         if (shelf.length) return Response.json({ code: "BOOK_ALREADY_ADDED" }, { status: 409 });
         shelf = [savedBook];
         return Response.json(savedBook, { status: 201 });
@@ -143,8 +151,12 @@ test.each([false, true])(
     );
     expect(screen.queryByRole("button", { name: /^Remove / })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    if (alreadyAdded) {
+      await screen.findByText("Something went wrong. Try again");
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    }
     await screen.findByRole("button", { name: "In library" });
     await screen.findByRole("button", { name: /^Remove / });
-    expect(attempts).toBe(2);
+    expect(attempts).toBe(alreadyAdded ? 3 : 2);
   },
 );
