@@ -561,7 +561,7 @@ test("private and utility pages are noindex in delivered HTML", async ({ page })
   }
 
   await page.goto("/ru/books");
-  await expect(page).toHaveURL(/\/ru\/login$/);
+  await expect(page).toHaveURL("/ru/login?next=%2Fru%2Fbooks");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
 
   const publicResponse = await page.context().request.get("/ru");
