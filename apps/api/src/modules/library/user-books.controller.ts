@@ -10,13 +10,14 @@ import {
 } from "@nestjs/common";
 import { UserBooksService } from "./user-books.service";
 import { AddUserBookDto } from "./dto/add-user-book.dto";
-import { JwtAuthGuard } from "../../auth/jwt-auth.guard";
+import { ReaderAuthGuard } from "../../auth/reader-auth.guard";
 import { UpdateUserBookDto } from "./dto/update-user-book.dto";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { ApiProblemResponse } from "../../common/http-errors/api-problem-response";
 
 import {
   ApiBearerAuth,
+  ApiSecurity,
   ApiOperation,
   ApiParam,
   ApiResponse,
@@ -29,9 +30,10 @@ import {
 
 @ApiTags("user-books")
 @ApiBearerAuth("access-token")
+@ApiSecurity("web-session")
 @ApiProblemResponse(401, "Authentication required")
 @Controller("user-books")
-@UseGuards(JwtAuthGuard)
+@UseGuards(ReaderAuthGuard)
 export class UserBooksController {
   constructor(private readonly userBooksService: UserBooksService) {}
 

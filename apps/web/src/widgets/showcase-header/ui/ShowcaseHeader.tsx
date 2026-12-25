@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 
 import { useAuthSubmissionPending } from "@features/auth/model/AuthDraftProvider";
+import { returnPath } from "@shared/auth/session-paths";
 import {
   localizedPath,
   otherLocale,
@@ -13,6 +15,8 @@ import { headerMessages } from "../model/messages";
 
 export function ShowcaseHeader({ locale, section }: { locale: Locale; section: ShowcaseSection }) {
   const copy = headerMessages[locale];
+  const search = useSearchParams();
+  const next = section === "login" ? search?.get("next") : null;
 
   return (
     <SiteHeader
@@ -20,6 +24,14 @@ export function ShowcaseHeader({ locale, section }: { locale: Locale; section: S
       section={section}
       labels={copy}
       languageDisabled={useAuthSubmissionPending()}
+      languageHref={
+        next
+          ? (language) => ({
+              pathname: localizedPath(language, section),
+              query: { next: returnPath(next, language) },
+            })
+          : undefined
+      }
       actions={
         section !== "login" && (
           <Link href={localizedPath(locale, "login")}>

@@ -1,7 +1,9 @@
-import { auth } from "@shared/auth/auth";
-import { isLocale, localizedPath } from "@shared/config/locale";
-import { notFound, redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { isLocale } from "@shared/config/locale";
+import { notFound } from "next/navigation";
 import { Navbar } from "@widgets/navbar/ui/Navbar";
+import { sessionUnavailableHeader } from "@shared/api/server-api";
+import { SessionUnavailable } from "@features/auth/ui/SessionUnavailable";
 import React from "react";
 
 export async function ProtectedLayout({
@@ -13,16 +15,18 @@ export async function ProtectedLayout({
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const session = await auth();
-
-  if (!session?.user || session.error) {
-    redirect(localizedPath(locale, "login"));
-  }
+  const unavailable = (await headers()).get(sessionUnavailableHeader);
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <Navbar locale={locale} />
-      <main className="showcase-width flex-1 pt-5 pb-12 md:pt-8">{children}</main>
+      <main className="showcase-width flex-1 pt-5 pb-12 md:pt-8">
+        {unavailable === null ? (
+          children
+        ) : (
+          <SessionUnavailable locale={locale} requestId={unavailable} />
+        )}
+      </main>
     </div>
   );
 }

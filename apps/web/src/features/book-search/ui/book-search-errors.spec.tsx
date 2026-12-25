@@ -6,8 +6,6 @@ import { AddToLibraryButton } from "./AddToLibraryButton";
 import { BookSearch } from "./BookSearch";
 import { SearchDraftProvider } from "../model/SearchDraftProvider";
 
-vi.mock("next-auth/react", () => ({ getSession: async () => null }));
-
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();

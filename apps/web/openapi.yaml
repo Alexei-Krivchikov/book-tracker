@@ -1,0 +1,83 @@
+openapi: 3.0.3
+info:
+  title: Book Tracker web session API
+  version: 1.0.0
+  description: Browser-facing session endpoints on the Next.js origin.
+paths:
+  /api/bff/auth/web-session:
+    post:
+      summary: Sign in and set the HttpOnly web session cookie
+      parameters:
+        - $ref: "#/components/parameters/SiteOrigin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../api/openapi.json#/components/schemas/LoginDto"
+      responses:
+        "201":
+          $ref: "#/components/responses/Reader"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "415":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    get:
+      summary: Get the reader for the current web session
+      security:
+        - WebSession: []
+      responses:
+        "200":
+          $ref: "#/components/responses/Reader"
+        "401":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      summary: End the current web session and clear its cookie
+      security:
+        - WebSession: []
+        - {}
+      parameters:
+        - $ref: "#/components/parameters/SiteOrigin"
+      responses:
+        "204":
+          description: The session is revoked or was already absent or ended.
+        "403":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+components:
+  parameters:
+    SiteOrigin:
+      name: Origin
+      in: header
+      required: true
+      description: Exact origin of the Next.js site.
+      schema:
+        type: string
+  responses:
+    Reader:
+      description: Current reader.
+      content:
+        application/json:
+          schema:
+            $ref: "../api/openapi.json#/components/schemas/WebSessionReaderDto"
+    Problem:
+      description: The request failed.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "../api/openapi.json#/components/schemas/ProblemDetailsDto"
+  securitySchemes:
+    WebSession:
+      type: apiKey
+      in: cookie
+      name: __Host-book-tracker-session
+      description: Production cookie, named book-tracker-session in development.
